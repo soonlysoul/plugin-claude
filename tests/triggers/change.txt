@@ -1,0 +1,9 @@
+# change — phrases that must trigger it, then near phrases that must not.
++ modifie le plugin
++ ajoute un skill au plugin
++ mets ce plugin au modèle
++ reprends la modification du plugin
+- crée un plugin
+- désactive le plugin
+- désinstalle le plugin
+- publie le plugin

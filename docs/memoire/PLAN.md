@@ -124,7 +124,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/static/test_skills.sh` (en-têtes, règles clés en tête, chemins cités existants, déclencheurs), rouge tant que les skills manquent
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: skills new, change, check, release et reaudit`
-- statut : à faire
+- statut : fait
 
 ### 14. Documentation et contrôles finaux
 
@@ -167,3 +167,5 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - 2026-12-07 : étape 8 : l'ajout des composants (forge.sh add, dix-sept sortes) confié à un troisième sous-agent dans une copie de travail ; la charpente (scaffold) est écrite par Claude
 - 2026-12-07 : ordre : pendant que les sous-agents tiennent les étapes 4, 6 et 8, Claude avance les parties indépendantes des étapes 5 (check), 7 (hook d'accord) et 9 ; les commits suivent l'ordre où les étapes se terminent
 - 2026-12-07 : étape 8 : le sous-agent des composants a été coupé par la limite d'usage, sa suite à 188 cas verts ; Claude a relu son travail, appliqué la décision sur bin/ (add bin refuse, check relève un bin/ existant) et l'a intégré
+- 2026-12-07 : étape 13 : la garde refuse aussi un commit sans accord aux phases bilan et terminé (pas seulement travail) : en mode hypothèses, arriver au bilan ne lève pas la règle ; test vu rouge puis vert dans tests/hooks/test_guard.sh
+- 2026-12-07 : étape 13 : les cas d'évaluation de check et de change portent un case.yaml et un fixture.sh (plugin d'essai posé par --scaffold) ; la suite lance ces fixtures sans coût, jamais les cas

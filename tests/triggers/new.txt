@@ -1,0 +1,9 @@
+# new — phrases that must trigger it, then near phrases that must not.
++ crée un plugin
++ je veux un plugin
++ nouveau plugin
++ reprends la création du plugin
+- installe un plugin
+- crée un skill
+- modifie le plugin
+- mets à jour mes plugins

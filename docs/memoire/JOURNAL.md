@@ -66,3 +66,8 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 12 | bash tests/integration/test_release.sh (rouge, avant scripts/lib/release.sh) | 1 | préparer une publication : 29 réussis, 53 échoués, 0 sautés
 2026-12-07 | 12 | bash tests/integration/test_release.sh | 0 | préparer une publication : 82 réussis, 0 échoués, 0 sautés
 2026-12-07 | 12 | bash tests/run-all.sh | 0 | suite verte : 24 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 13 | bash tests/static/test_skills.sh (rouge, avant les skills) | 1 | skills : 2 réussis, 8 échoués, 0 sautés
+2026-12-07 | 13 | bash tests/hooks/test_guard.sh (rouge, avant la règle du commit au bilan) | 1 | garde des gestes interdits : 373 réussis, 2 échoués, 0 sautés
+2026-12-07 | 13 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 375 réussis, 0 échoués, 0 sautés
+2026-12-07 | 13 | bash tests/static/test_skills.sh | 0 | skills : 109 réussis, 0 échoués, 0 sautés
+2026-12-07 | 13 | bash tests/run-all.sh | 0 | suite verte : 26 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

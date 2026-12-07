@@ -2,8 +2,8 @@
 
 - mode : créer
 - phase : travail
-- étape suivante : 13. Skills
-- dernière vérification verte : 2026-12-07, étape 12
+- étape suivante : 14. Documentation et contrôles finaux
+- dernière vérification verte : 2026-12-07, étape 13
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

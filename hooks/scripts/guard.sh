@@ -199,9 +199,10 @@ judge_git() {
     filter-branch | filter-repo) deny "git $sub" "$R_DELETE" ;;
     commit)
       [[ $CTX == market ]] && deny "git commit dans une copie de la marketplace soon" "$R_MARKET"
-      # The work phase without approval is a session that could not ask: it commits nothing.
-      if [[ $CTX == managed ]] && grep -q '^- phase : travail$' "$ROOT/docs/memoire/ETAT.md" 2>/dev/null; then
-        need_accord "git commit pendant le travail"
+      # Once the work has begun, a session without approval is one that could not ask: it
+      # commits nothing, and reaching the report does not lift the rule.
+      if [[ $CTX == managed ]] && grep -qE '^- phase : (travail|bilan|terminé)$' "$ROOT/docs/memoire/ETAT.md" 2>/dev/null; then
+        need_accord "git commit une fois le travail commencé"
       fi ;;
     tag)
       for arg in "$@"; do

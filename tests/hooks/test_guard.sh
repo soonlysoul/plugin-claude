@@ -410,6 +410,12 @@ has "la raison du refus nomme l'accord" "$HOOK_STDERR" "accord"
 refused "git -C $pending commit -am x" "$other"
 refused 'git add -A && git commit -m "feat: skill review"' "$stale"
 allowed 'git commit -m "feat: skill review"' "$managed"
+# The report does not lift the rule: without an approval the generated plugin stays uncommitted.
+phase "$pending" bilan; phase "$managed" bilan
+refused 'git commit -m "docs(memoire): état au bilan"' "$pending"
+allowed 'git commit -m "docs(memoire): état au bilan"' "$managed"
+phase "$pending" terminé
+refused 'git commit -m "docs(memoire): terminé"' "$pending"
 phase "$pending" plan
 allowed 'git commit -m "docs(memoire): plan"' "$pending"
 nojq=$W/bin-accord-sans-jq; mkdir -p "$nojq"; ln -s "$(command -v git)" "$nojq/git"; ln -s "$(command -v grep)" "$nojq/grep"

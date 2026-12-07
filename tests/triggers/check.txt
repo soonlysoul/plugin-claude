@@ -1,0 +1,7 @@
+# check — phrases that must trigger it, then near phrases that must not.
++ vérifie le plugin
++ ce plugin suit-il le modèle
++ quels écarts au modèle
+- corrige le plugin
+- vérifie mon code
+- valide ma PR
