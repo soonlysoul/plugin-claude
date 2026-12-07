@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 5. Règles des skills : gestes sous accord valide, un contexte par étape
-- dernière vérification verte : 2026-12-07, étape 4
+- étape suivante : 6. Mémoire à l'usage d'un plugin généré
+- dernière vérification verte : 2026-12-07, étape 5
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

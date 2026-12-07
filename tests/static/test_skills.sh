@@ -74,7 +74,9 @@ for skill in new change; do
   for ref in "${REFS[@]}"; do has "skill $skill : lit $ref" "$text" "\${CLAUDE_PLUGIN_ROOT}/$ref"; done
   has "skill $skill : la question de l'accord, mot pour mot" "$text" "Approuver le plan ?"
   has "skill $skill : la reprise en fait partie" "$text" "forge.sh resume"
-  has "skill $skill : sans AskUserQuestion, rien n'est commité" "$text" "AskUserQuestion"
+  # The two cases and the switch are pinned in test_parcours.sh.
+  has "skill $skill : sans AskUserQuestion, l'accord sur le disque décide" "$text" "Without \`AskUserQuestion\`"
+  has "skill $skill : sans AskUserQuestion ni accord valide, rien n'est commité" "$text" "commit nothing, push nothing"
 done
 
 # The approval, as accord.sh and guard.sh read it.
@@ -88,7 +90,8 @@ if [[ -s $PLUGIN_ROOT/docs/QUESTIONS.md ]]; then
   has "QUESTIONS : jamais de réponse remplie par Claude" "$text" "Never set \`answers\`"
   has "QUESTIONS : l'arrêt de l'interview" "$text" "ça suffit, génère"
   has "QUESTIONS : l'option recommandée" "$text" "(Recommandé)"
-  has "QUESTIONS : sans AskUserQuestion" "$text" "commit nothing, push nothing"
+  has "QUESTIONS : sans AskUserQuestion, sous accord valide, le travail continue" "$text" "commits each step"
+  has "QUESTIONS : sans AskUserQuestion ni accord valide, rien n'est commité" "$text" "commit nothing, push nothing"
 fi
 if [[ -s $PLUGIN_ROOT/docs/PARCOURS.md ]]; then
   text=$(<"$PLUGIN_ROOT/docs/PARCOURS.md")
