@@ -142,7 +142,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : aucun ; la suite verte de l'étape 14 fait foi
 - vérification : `git status --short` vide, puis `gh api repos/soonlysoul/plugin-claude/pulls` montre la PR
 - commit : aucun
-- statut : en cours
+- statut : fait
 
 ## Hypothèses et risques
 

@@ -3,7 +3,7 @@
 - mode : créer
 - phase : bilan
 - étape suivante : bilan
-- dernière vérification verte : 2026-12-07, étape 14
+- dernière vérification verte : 2026-12-07, étape 15
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

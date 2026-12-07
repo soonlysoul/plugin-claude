@@ -79,3 +79,4 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 14 | bash tests/run-all.sh | 0 | suite verte : 28 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-07 | 15 | bash -c gh api "repos/soonlysoul/plugin-claude/pulls?head=soonlysoul:ccr-1d15b1e4-uabpsb&state=open" --jq ".[0].number // empty" ¦ grep -q . && echo "PR ouverte" || { echo "aucune PR ouverte pour la  | 1 | aucune PR ouverte pour la branche ccr-1d15b1e4-uabpsb (rouge, avant la livraison)
 2026-12-07 | 15 | forge.sh lessons add (10 leçons) | 0 | faits de plateforme : 4, pièges : 5, préférences : 1, contre le modèle : 0
+2026-12-07 | 15 | bash -c n=$(gh api "repos/soonlysoul/plugin-claude/pulls?head=soonlysoul:ccr-1d15b1e4-uabpsb&state=open" --jq ".[0].number // empty"); [[ -n $n ]] && echo "PR #$n ouverte vers main pour la branche ccr | 0 | PR #1 ouverte vers main pour la branche ccr-1d15b1e4-uabpsb
