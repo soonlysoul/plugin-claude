@@ -2,8 +2,8 @@
 
 - mode : créer
 - phase : travail
-- étape suivante : 4. Base de faits et ré-audit
-- dernière vérification verte : 2026-12-07, étape 6
+- étape suivante : 5. Modèle et contrôle des écarts
+- dernière vérification verte : 2026-12-07, étape 4
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

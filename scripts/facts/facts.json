@@ -1,0 +1,1473 @@
+[
+  {
+    "id": "manifest-name-only-required",
+    "statement": "The manifest .claude-plugin/plugin.json is optional and `name` is its only required key: a manifest holding only a valid name draws no error.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\"}"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "jq": "(.manifest.errors | length) == 0 and (.manifest.warnings | length) == 3"
+      }
+    }
+  },
+  {
+    "id": "manifest-missing-metadata-warns",
+    "statement": "A manifest without `version`, `description` or `author` draws one warning for each, so `claude plugin validate --strict` fails.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#validate-the-manifest",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\"}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "No version specified"
+      }
+    }
+  },
+  {
+    "id": "manifest-unknown-key-warns",
+    "statement": "An unrecognized top-level key of plugin.json is stripped at load and reported as a warning, which fails strict validation.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#unrecognized-fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"flavor\":\"x\"}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "Unknown field 'flavor'"
+      }
+    }
+  },
+  {
+    "id": "manifest-name-anthropic-word-warns",
+    "statement": "A plugin name holding `claude`, `anthropic` or `anthropics` as a whole word, such as `plugin-claude`, draws the warning \"reads as one of Anthropic's own\", which fails strict validation.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#name",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-claude\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "reads as one of Anthropic's own"
+      }
+    }
+  },
+  {
+    "id": "manifest-name-reserved-errors",
+    "statement": "A plugin name that starts with `claude-`, `anthropic-`, `anthropics-` or `cc-plugin-`, or is `claude`, `anthropic`, `anthropics`, `claude-code` or `claude-mods`, is a validation error (\"is reserved\").",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#name",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"claude-tools\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "is reserved"
+      }
+    }
+  },
+  {
+    "id": "manifest-name-kebab-case",
+    "statement": "A plugin name is non-empty, without spaces, `@`, `:` or path separators; a name that is not kebab-case draws a warning.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#name",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"Plugin_Sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "not kebab-case"
+      }
+    }
+  },
+  {
+    "id": "manifest-engines-form",
+    "statement": "`engines` is an object whose `claude-code` key holds a semver range such as \">=2.1.326\"; outside the range the plugin is not installed, updated or loaded. It requires Claude Code 2.1.323 or later.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"engines\":{\"claude-code\":\">=2.1.326\"}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "manifest-claude-md-at-root-warns",
+    "statement": "A CLAUDE.md at the plugin root is not loaded as context and draws a validator warning; instructions that must load go in a skill.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#standard-layout",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "CLAUDE.md": "# Instructions"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "CLAUDE.md at the plugin root is not loaded"
+      }
+    }
+  },
+  {
+    "id": "manifest-author-name-required",
+    "statement": "`author` is an object whose `name` is required; `email` and `url` are optional.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"email\":\"a@example.com\"}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "author.name"
+      }
+    }
+  },
+  {
+    "id": "manifest-version-free-string",
+    "statement": "`version` is a free string, not checked against semver; setting it keeps users on that version until the string changes.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#version",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"abc\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "manifest-homepage-must-be-url",
+    "statement": "`homepage` must parse as a URL; `repository` is not validated; `license` is an SPDX identifier.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"homepage\":\"not a url\"}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "Invalid URL"
+      }
+    }
+  },
+  {
+    "id": "manifest-component-path-prefix",
+    "statement": "Every component path of the manifest is relative to the plugin root and must start with `./`; `skills` also accepts `.`.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#path-rules",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"agents\":[\"agents2/a.md\"]}",
+        "agents2/a.md": "---\nname: checker\ndescription: Checks one file. Use for a bounded check.\n---\n\nYou check one file."
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "must start with \"./\""
+      }
+    }
+  },
+  {
+    "id": "manifest-component-path-exists",
+    "statement": "A component path must exist and resolve inside the plugin root; a missing path or one holding `..` is a validation error.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#containment-and-existence",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"skills\":[\"./extra/\"]}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "Path not found"
+      }
+    }
+  },
+  {
+    "id": "manifest-key-default-combination",
+    "statement": "The manifest keys `commands`, `agents`, `outputStyles`, `workflows`, `experimental.themes` and `experimental.monitors` replace their default location; `skills` adds to `skills/`; `hooks`, `mcpServers` and `lspServers` merge with their default file.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#how-each-key-combines-with-its-default-location",
+    "status": "verified"
+  },
+  {
+    "id": "manifest-experimental-container",
+    "statement": "The manifest keys for themes, monitors and evals live under `experimental`; a top-level `themes` or `monitors` key still loads but draws a validator warning.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"themes\":\"./themes/\"}",
+        "themes/sonde.json": "{\"name\":\"Sonde\",\"base\":\"dark\",\"overrides\":{\"claude\":\"#bd93f9\"}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "declare it under 'experimental.themes'"
+      }
+    }
+  },
+  {
+    "id": "manifest-userconfig-strict",
+    "statement": "A `userConfig` option is a strict object: `type` (string, number, boolean, directory or file), `title` and `description` are required, and an unknown key is a validation error.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#user-configuration",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"userConfig\":{\"api_token\":{\"type\":\"string\",\"title\":\"API token\",\"description\":\"Token\",\"flavor\":1}}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "Unrecognized key"
+      }
+    }
+  },
+  {
+    "id": "manifest-dependencies-forms",
+    "statement": "Each `dependencies` entry is \"name\", \"name@marketplace\" or an object with `name`, `marketplace` and `version`; a bare name resolves against the plugin's own marketplace.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#dependencies",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"dependencies\":[\"plugin-autre\",\"plugin-x@soon\",{\"name\":\"plugin-y\",\"marketplace\":\"soon\",\"version\":\"^1.0.0\"}]}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "manifest-network-hosts",
+    "statement": "`network.hosts` lists the hosts the plugin reaches; the validator lists them, and the field neither allows nor blocks any host. It requires Claude Code 2.1.328 or later.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"network\":{\"hosts\":[\"api.example.com\"]}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "api.example.com \\(declared\\)"
+      }
+    }
+  },
+  {
+    "id": "marketplace-required-fields",
+    "statement": "`name`, `owner` (with its `name`) and `plugins` are required in marketplace.json; a missing `description` draws a warning.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/marketplace-reference#top-level-fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\"}]}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "No marketplace description"
+      }
+    }
+  },
+  {
+    "id": "marketplace-local-source-root",
+    "statement": "A plugin at the marketplace root is listed with the relative source \"./\"; a relative source resolves from the marketplace root and must start with `./`.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/marketplace-reference#relative-path-plugin-source",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"description\":\"Local marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\"}]}",
+        "README.md": "# plugin-sonde"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "marketplace-root-validates-both",
+    "statement": "A directory holding both .claude-plugin/marketplace.json and .claude-plugin/plugin.json is validated as a marketplace and as a plugin, component files included (Claude Code 2.1.289 or later).",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/cli-reference#validate-a-directory",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"flavor\":\"x\"}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"description\":\"Local marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\"}]}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "plugins\\[0\\] plugin.json"
+      }
+    }
+  },
+  {
+    "id": "marketplace-version-in-plugin-json",
+    "statement": "When plugin.json sets `version` it takes precedence over the marketplace entry, and the validator warns about an entry that declares another version: the version lives in plugin.json alone.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/marketplace-reference#plugin-entries",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"description\":\"Local marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\",\"version\":\"0.2.0\"}]}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "plugin.json wins"
+      }
+    }
+  },
+  {
+    "id": "marketplace-renames",
+    "statement": "`renames` maps a former plugin name to its current name, or to null for a removed plugin; a target that is neither in `plugins[]` nor a key of `renames` is a validation error.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/marketplace-reference#top-level-fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"description\":\"Local marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\"}],\"renames\":{\"plugin-ancien\":\"plugin-nulle-part\"}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "chain does not resolve"
+      }
+    }
+  },
+  {
+    "id": "marketplace-unknown-key-warns",
+    "statement": "An unknown top-level or entry key of marketplace.json is ignored at load and reported as a warning by the validator.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/marketplace-reference#marketplace-file",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"description\":\"Local marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\"}],\"flavor\":1}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "Unknown field 'flavor'"
+      }
+    }
+  },
+  {
+    "id": "marketplace-github-source",
+    "statement": "A plugin kept in its own repository is listed with a github source object, {\"source\": \"github\", \"repo\": \"owner/repo\"}; from the marketplace directory the validator does not open that plugin's files.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/marketplace-reference#github-plugin-source",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/marketplace.json": "{\"name\":\"soon-sonde\",\"description\":\"Probe marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":{\"source\":\"github\",\"repo\":\"soonlysoul/plugin-sonde\"},\"description\":\"Probe.\"}]}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "marketplace-readme-install-advice",
+    "statement": "When a README has no line installing the plugin from a marketplace, the validator prints an Advice block with the line to add; advice never changes the verdict, with or without --strict.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/cli-reference#advice-on-the-readme",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"description\":\"Local marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\"}]}",
+        "README.md": "# plugin-sonde"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".success == true and (.advice | length) >= 1"
+      }
+    }
+  },
+  {
+    "id": "skill-location-and-frontmatter",
+    "statement": "A skill is skills/<name>/SKILL.md with YAML frontmatter between --- markers on the first line; every field is optional, and the validator warns when the frontmatter block or the `description` is missing.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#skills",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "skills/review/SKILL.md": "---\nname: review\n---\n\nReview the diff."
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "No description in frontmatter"
+      }
+    }
+  },
+  {
+    "id": "skill-frontmatter-parse-error",
+    "statement": "Skill frontmatter that does not parse is a validation error; at runtime the skill still loads, with no field set.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/skills#frontmatter-reference",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "skills/review/SKILL.md": "---\nname: review\ndescription: \"unterminated\n  : : :\n---\n\nReview."
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "YAML frontmatter failed to parse"
+      }
+    }
+  },
+  {
+    "id": "skill-frontmatter-fields",
+    "statement": "The skill frontmatter fields are name, description, when_to_use, argument-hint, arguments, disable-model-invocation, user-invocable, allowed-tools, disallowed-tools, model, effort, context, agent, background, hooks, paths, shell, metadata, license and compatibility; an unrecognized field is ignored without any error, by Claude Code and by the validator.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/skills#frontmatter-reference",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "skills/review/SKILL.md": "---\nname: review\ndescription: Reviews a diff.\nflavor: x\n---\n\nReview the diff."
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "skill-description-cap",
+    "statement": "The combined `description` and `when_to_use` text of a skill is truncated at 1,536 characters in the skill listing; the key use case goes first.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/skills#frontmatter-reference",
+    "status": "verified"
+  },
+  {
+    "id": "skill-disable-model-invocation",
+    "statement": "With `disable-model-invocation: true` Claude cannot invoke the skill on its own and its description is not in context; the user still runs it with /name. With `user-invocable: false` only Claude can invoke it.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/skills#control-who-invokes-a-skill",
+    "status": "verified"
+  },
+  {
+    "id": "skill-plugin-root-substitution",
+    "statement": "In a plugin skill, `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` are substituted in the Markdown body and in the Bash rules of `allowed-tools`; they are not environment variables of the commands Claude runs with the Bash tool.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/skills#available-string-substitutions",
+    "status": "verified"
+  },
+  {
+    "id": "skill-compaction-reattach",
+    "statement": "After a compaction, Claude Code re-attaches the most recent invocation of each skill, keeping the first 5,000 tokens of each within a combined budget of 25,000 tokens, most recent first.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/skills#skill-content-lifecycle",
+    "status": "verified"
+  },
+  {
+    "id": "skill-command-name",
+    "statement": "A plugin skill runs as /<plugin>:<directory>; a frontmatter `name` replaces the last segment, and the plugin prefix stays.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#skills",
+    "status": "verified"
+  },
+  {
+    "id": "command-location",
+    "statement": "A command is a flat Markdown file commands/<file>.md, run as /<plugin>:<file>, with the same frontmatter as a skill; commands are the older form, which skills supersede for new work.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#commands",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "commands/about.md": "---\ndescription: Says what the plugin does.\n---\n\nExplain this plugin."
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".provides.commands == [\"plugin-sonde:about\"]"
+      }
+    }
+  },
+  {
+    "id": "agent-location-and-frontmatter",
+    "statement": "A plugin agent is a Markdown file under agents/, named <plugin>:<name> from its frontmatter `name` or its file name; the validator warns when the frontmatter block or the `description` is missing.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#agents",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "agents/checker.md": "---\nname: checker\n---\n\nYou check one file."
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "No description in frontmatter"
+      }
+    }
+  },
+  {
+    "id": "agent-plugin-ignored-fields",
+    "statement": "In a plugin agent the frontmatter fields `permissionMode`, `hooks`, `mcpServers` and `initialPrompt` are ignored, and the validator does not report them: an agent file cannot add hooks or MCP servers.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#frontmatter-fields-in-plugin-agents",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "agents/checker.md": "---\nname: checker\ndescription: Checks one file.\npermissionMode: acceptEdits\nhooks: {}\nmcpServers: {}\n---\n\nYou check one file."
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "agent-plugin-supported-fields",
+    "statement": "A plugin agent supports the frontmatter fields name, description, model, effort, maxTurns, autoCompactWindow, tools, disallowedTools, skills, memory, background, omitClaudeMd, isolation (only \"worktree\"), color and experimental.cacheTtl.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#frontmatter-fields-in-plugin-agents",
+    "status": "verified"
+  },
+  {
+    "id": "agent-tools-inherit",
+    "statement": "An agent whose `tools` field is omitted inherits every tool available to subagents; `disallowedTools` removes tools from the inherited or listed set.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/sub-agents#supported-frontmatter-fields",
+    "status": "verified"
+  },
+  {
+    "id": "hook-file-wrapper",
+    "statement": "Plugin hooks live in hooks/hooks.json under a top-level \"hooks\" key, in the shape of the `hooks` object of settings.json; a file holding the event map without that wrapper is a validation error.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#hooks",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"PreToolUse\":[{\"matcher\":\"Bash\",\"hooks\":[{\"type\":\"command\",\"command\":\"true\"}]}]}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "outside the \"hooks\" object"
+      }
+    }
+  },
+  {
+    "id": "hook-types",
+    "statement": "A hook handler has the type command, http, mcp_tool, prompt or agent, and any other type is a validation error; `timeout` defaults to 600 seconds for command, http and mcp_tool, 30 for prompt and 60 for agent.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#common-fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"PostToolUse\":[{\"matcher\":\"Write\",\"hooks\":[{\"type\":\"http\",\"url\":\"https://example.com/hook\"},{\"type\":\"prompt\",\"prompt\":\"Is this safe?\"},{\"type\":\"agent\",\"prompt\":\"Check the file.\"},{\"type\":\"mcp_tool\",\"server\":\"plugin:plugin-sonde:db\",\"tool\":\"query\"}]}]}}"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": "[.provides.hooks[].type] == [\"http\", \"prompt\", \"agent\", \"mcp_tool\"]"
+      }
+    }
+  },
+  {
+    "id": "hook-unknown-event-warns",
+    "statement": "A hook entry under an unknown event name is ignored at runtime and reported as a warning by the validator.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#hook-events",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"BeforeEverything\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"true\"}]}]}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "unknown hook event"
+      }
+    }
+  },
+  {
+    "id": "hook-exec-form",
+    "statement": "A command hook with `args` runs in exec form: `command` is spawned directly with `args` as its argument vector, without any shell, and `${CLAUDE_PLUGIN_ROOT}` is substituted as a plain string in `command` and in each element of `args`.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#exec-form-and-shell-form",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Bash\",\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh\"],\"timeout\":10,\"onFailure\":\"block\"}]}]}}",
+        "scripts/guard.sh": "#!/usr/bin/env bash\nexit 0"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "hook-shell-form-quoting",
+    "statement": "A command hook without `args` runs through a shell; an unquoted `${CLAUDE_PLUGIN_ROOT}` in such a command draws a validator warning.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#quoting-and-path-separators",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"PreToolUse\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh\"}]}]}}",
+        "scripts/guard.sh": "#!/usr/bin/env bash\nexit 0"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "without quotes"
+      }
+    }
+  },
+  {
+    "id": "hook-on-failure",
+    "statement": "`onFailure` is \"continue\" or \"block\" (Claude Code 2.1.295 or later). With \"block\", a hook that cannot start, exits with a code other than 0 or 2, times out or prints invalid output does what exit code 2 does on that event; the field has no effect on Stop, SubagentStop, TaskCompleted and TeammateIdle hooks, nor on background hooks.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"PreToolUse\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"true\",\"onFailure\":\"explode\"}]}]}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "expected one of \"continue\"\\|\"block\""
+      }
+    }
+  },
+  {
+    "id": "hook-exit-codes",
+    "statement": "A hook that exits 0 succeeds and its JSON output applies; exit 2 is a blocking error on the events that can block, with stderr as the reason; any other exit code is a non-blocking error, so a policy is enforced with exit 2.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#exit-code-output",
+    "status": "verified"
+  },
+  {
+    "id": "hook-exit-2-per-event",
+    "statement": "Exit code 2 blocks the tool call on PreToolUse, blocks the prompt on UserPromptSubmit and prevents stopping on Stop; on PostToolUse the tool already ran and stderr is shown to Claude.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#exit-code-2-behavior-per-event",
+    "status": "verified"
+  },
+  {
+    "id": "hook-pretooluse-decision",
+    "statement": "A PreToolUse hook decides through hookSpecificOutput.permissionDecision: allow, deny, ask or defer, with precedence deny > defer > ask > allow; `updatedInput` replaces the whole tool input, and exit 2 routes like deny.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#pretooluse-decision-control",
+    "status": "verified"
+  },
+  {
+    "id": "hook-input-fields",
+    "statement": "A command hook reads JSON on stdin: session_id, cwd, permission_mode, hook_event_name, and for tool events tool_name, tool_input and tool_use_id; `agent_type` is present inside a subagent or with --agent; `tool_input.file_path` of Write, Edit and Read is always absolute.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#common-input-fields",
+    "status": "verified"
+  },
+  {
+    "id": "hook-posttooluse-input",
+    "statement": "A PostToolUse hook receives `tool_input` and `tool_response`; the schema of both depends on the tool.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#posttooluse-input",
+    "status": "verified"
+  },
+  {
+    "id": "hook-env-variables",
+    "statement": "Hook processes receive CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA, CLAUDE_PROJECT_DIR and CLAUDE_PLUGIN_OPTION_<KEY> in their environment.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#where-each-variable-resolves",
+    "status": "verified"
+  },
+  {
+    "id": "hook-plugin-fires-every-session",
+    "statement": "The hooks of a plugin are registered when a session loads the plugin and fire on their events from then on, in every session, without waiting for one of its skills; a matcher narrows when they run.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#when-plugin-hooks-fire",
+    "status": "verified"
+  },
+  {
+    "id": "hook-modules",
+    "statement": "A \"modules\" key in hooks/hooks.json lists JavaScript files, relative to hooks.json, that each export register(on); a plugin with one is a mod, and a module file that does not exist is a validation error.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/mods/create",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{},\"modules\":[\"./register.js\"]}",
+        "hooks/register.js": "export function register(on) {\n  on(\"session.start\", async ($, e, next) => next(e))\n}"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".provides.modules == [{\"path\": \"hooks/register.js\"}]"
+      }
+    }
+  },
+  {
+    "id": "askuserquestion-answers-not-set-by-claude",
+    "statement": "AskUserQuestion takes one to four questions; its `answers` input is optional and Claude does not set it: a PreToolUse hook supplies it through updatedInput to answer programmatically.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#askuserquestion",
+    "status": "verified"
+  },
+  {
+    "id": "askuserquestion-availability",
+    "statement": "AskUserQuestion is removed from every subagent, and in non-interactive mode (-p) it is offered only when the run has a permission host.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/sub-agents#available-tools ; https://code.claude.com/docs/en/hooks#tools-that-require-user-interaction",
+    "status": "verified"
+  },
+  {
+    "id": "askuserquestion-timeout",
+    "statement": "A question stays open until answered, unless the `askUserQuestionTimeout` setting closes it after idle time, submitting the options already selected.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/tools-reference#askuserquestion-tool-behavior",
+    "status": "verified"
+  },
+  {
+    "id": "mcp-file-form",
+    "statement": "Plugin MCP servers are declared in .mcp.json at the plugin root, with or without the \"mcpServers\" wrapper; an entry Claude Code would drop at load is a validation error (Claude Code 2.1.281 or later).",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#mcp-servers",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".mcp.json": "{\"mcpServers\":{\"db\":{\"args\":[\"x\"]}}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "drops this server at load"
+      }
+    }
+  },
+  {
+    "id": "mcp-insecure-url-warns",
+    "statement": "An http:// or ws:// URL to a non-loopback host, and a header value that looks like a literal credential, each draw a validator warning.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#validate-the-manifest",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".mcp.json": "{\"mcpServers\":{\"api\":{\"type\":\"http\",\"url\":\"http://api.example.com/mcp\"}}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "uses http:// to a non-loopback host"
+      }
+    }
+  },
+  {
+    "id": "mcp-user-config-declared",
+    "statement": "A ${user_config.KEY} reference to an option the manifest does not declare is a validation error.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#validate-the-manifest",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".mcp.json": "{\"mcpServers\":{\"api\":{\"type\":\"http\",\"url\":\"https://api.example.com/mcp\",\"headers\":{\"Authorization\":\"Bearer ${user_config.token}\"}}}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "does not declare"
+      }
+    }
+  },
+  {
+    "id": "mcp-names",
+    "statement": "A plugin MCP server is named plugin:<plugin>:<server> and its tools mcp__plugin_<plugin>_<server>__<tool>, the name to write in permission rules and hook matchers; path variables are substituted in command, args and env.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#server-names-tool-names-and-reloads",
+    "status": "verified"
+  },
+  {
+    "id": "mcp-bundles",
+    "statement": "The manifest key `mcpServers` also accepts a .mcpb or .dxt bundle, as a path inside the plugin or an https:// URL, and inline server maps; a server declared later replaces an earlier one of the same name.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#mcpservers",
+    "status": "verified"
+  },
+  {
+    "id": "lsp-file-form",
+    "statement": ".lsp.json at the plugin root maps each server name directly to its configuration, without wrapper; `command` and `extensionToLanguage` (at least one extension, each starting with a dot) are required, and the configuration is a strict object.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#lsp-servers",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".lsp.json": "{\"gopls\":{\"command\":\"gopls\",\"args\":[\"serve\"],\"extensionToLanguage\":{\".go\":\"go\"}}}"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".provides.lspServers[0].name == \"gopls\""
+      }
+    }
+  },
+  {
+    "id": "validator-skips-lsp-file",
+    "statement": "An invalid .lsp.json still passes `claude plugin validate`, strict included; the only trace is a null `provides` in the --json report (\"Provides: not listed, as a file could not be read\").",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#lsp-servers",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".lsp.json": "{\"gopls\":{\"args\":[\"serve\"]}}"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".success == true and .provides == null"
+      }
+    }
+  },
+  {
+    "id": "output-style-form",
+    "statement": "An output style is output-styles/<name>.md with `name` and `description` frontmatter and an optional `keep-coding-instructions`; it appears as <plugin>:<name>, and the manifest key `outputStyles` replaces the folder scan.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#themes-and-output-styles",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "output-styles/terse.md": "---\nname: Terse\ndescription: Short answers\nkeep-coding-instructions: true\n---\n\nAnswer in one line."
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".provides.outputStyles == [\"plugin-sonde:Terse\"]"
+      }
+    }
+  },
+  {
+    "id": "theme-form",
+    "statement": "A theme is themes/<slug>.json in the custom theme format: `name`, `base` and `overrides`; plugin themes are read-only, and the manifest key is `experimental.themes`.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#themes-and-output-styles",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "themes/sonde.json": "{\"name\":\"Sonde\",\"base\":\"dark\",\"overrides\":{\"claude\":\"#bd93f9\"}}"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".provides.themes == [\"plugin-sonde:sonde\"]"
+      }
+    }
+  },
+  {
+    "id": "monitor-form",
+    "statement": "Monitors are an array in monitors/monitors.json; each entry is a strict object with required `name`, `command` and `description` and an optional `when` (\"always\" or \"on-skill-invoke:<skill>\"). The command runs in a shell with full user permissions, cannot reference ${user_config.*}, and monitors do not start with -p.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#monitors",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "monitors/monitors.json": "[{\"name\":\"log\",\"command\":\"tail -F ./app.log\",\"description\":\"Application log\"}]"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".provides.monitors[0].name == \"log\""
+      }
+    }
+  },
+  {
+    "id": "monitor-inline-strict",
+    "statement": "An inline `experimental.monitors` entry with an unknown key is a validation error.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#monitors",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"experimental\":{\"monitors\":[{\"name\":\"log\",\"command\":\"tail -F x\",\"description\":\"A log\",\"flavor\":1}]}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "Unrecognized key"
+      }
+    }
+  },
+  {
+    "id": "workflow-form",
+    "statement": "A plugin workflow is a .js file under workflows/ whose first statement is `export const meta`, a plain object literal with `name` and `description`; it runs as /<plugin>:<meta.name>.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/workflows#distribute-a-workflow-in-a-plugin",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "workflows/audit.js": "export const meta = {\n  name: 'audit',\n  description: 'Audit things',\n}\n\nawait agent('List files.')"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".provides.workflows == [\"plugin-sonde:audit\"]"
+      }
+    }
+  },
+  {
+    "id": "validator-skips-workflow-content",
+    "statement": "The validator does not check the body of a workflow: a script without `meta` passes and is merely absent from `provides`, and a syntax error is reported only when the workflow runs.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/workflows#distribute-a-workflow-in-a-plugin",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "workflows/audit.js": "await agent('List files.')"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".success == true and .provides.workflows == []"
+      }
+    }
+  },
+  {
+    "id": "bin-warns-in-strict",
+    "statement": "Files in bin/ at the plugin root are on the PATH of the Bash tool while the plugin is enabled; claude.ai and Cowork do not install a plugin with that directory, and the validator warns about it, so a plugin with bin/ fails strict validation.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/components#executables",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "bin/sonde-hello": "#!/usr/bin/env bash\nexit 0"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "claude.ai refuses a plugin with files in its bin/ folder"
+      }
+    }
+  },
+  {
+    "id": "channel-form",
+    "statement": "A channel is a `channels` entry of the manifest bound to one of the plugin's MCP servers: a strict object with a required `server` and optional `displayName` and `userConfig`.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#channels",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"mcpServers\":{\"t\":{\"command\":\"true\"}},\"channels\":[{\"server\":\"t\",\"flavor\":1}]}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "Unrecognized key"
+      }
+    }
+  },
+  {
+    "id": "evals-case-layout",
+    "statement": "An eval case is a directory under evals/ holding prompt.md (frontmatter: run limits and tools; body: the prompt) or case.yaml, with at least one grader graders/<name>.md whose frontmatter sets `type`: regex, tool_used, tool_order, file_exists, llm or baseline; results/ is written by each run.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugin-evals#eval-suite-reference",
+    "status": "verified"
+  },
+  {
+    "id": "evals-cost-model",
+    "statement": "An eval suite makes roughly cases × runs agent runs with the plugin and as many again for the no-plugin baseline, three runs per case by default, plus three judge calls per llm or baseline grader per run; runs call the model with the user's credentials.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugin-evals#how-a-case-is-scored",
+    "status": "verified"
+  },
+  {
+    "id": "data-dir-lifecycle",
+    "statement": "${CLAUDE_PLUGIN_DATA} is ~/.claude/plugins/data/<id>/, kept across updates; uninstalling the plugin from the last scope deletes it unless --keep-data is passed, and <id> follows the plugin id, name@marketplace or name@inline under --plugin-dir.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/cli-reference#what-an-uninstall-deletes-and-keeps",
+    "status": "verified"
+  },
+  {
+    "id": "data-plugin-root-changes",
+    "statement": "${CLAUDE_PLUGIN_ROOT} is the directory of the installed version and changes when the plugin updates: no state is written there.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#environment-variables",
+    "status": "verified"
+  },
+  {
+    "id": "cli-validate-exit-codes",
+    "statement": "`claude plugin validate` exits 0 when validation passes, 1 on an error or on a warning under --strict, and 2 when the validator itself fails.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/cli-reference#output-and-exit-codes",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "cli-validate-json-report",
+    "statement": "With --json the validator writes one JSON object with the fields success, strict, target, manifest, contents, provides, advice and hosts (`provides` requires Claude Code 2.1.326 or later).",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/cli-reference#output-and-exit-codes",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": "has(\"success\") and has(\"strict\") and has(\"target\") and has(\"manifest\") and has(\"contents\") and has(\"provides\") and has(\"advice\") and has(\"hosts\")"
+      }
+    }
+  },
+  {
+    "id": "cli-validate-targets",
+    "statement": "Given a directory, the validator checks .claude-plugin/marketplace.json when it exists, otherwise .claude-plugin/plugin.json, otherwise the component files of a directory named skills, agents or commands; it does not follow symlinks.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/cli-reference#validate-a-directory",
+    "status": "verified"
+  },
+  {
+    "id": "cli-details-always-on",
+    "statement": "`claude plugin details <name>` prints the projected always-on cost on a line \"Always-on: ~N tok\": the tokens that the names, descriptions and when_to_use of the skills, agents and commands add to every session. The plugin must be loaded, for instance with --plugin-dir.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/measure",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "skills/review/SKILL.md": "---\nname: review\ndescription: Reviews a diff. Use when asked to review code.\n---\n\nReview the diff."
+      },
+      "command": "details",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Always-on:[[:space:]]+~[0-9]"
+      }
+    }
+  },
+  {
+    "id": "cli-details-counts-disabled-skill",
+    "statement": "`claude plugin details` counts a skill with `disable-model-invocation: true` in its always-on figure, although the description of such a skill is not in context.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/measure#lower-the-always-on-figure",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "skills/publish/SKILL.md": "---\nname: publish\ndescription: Publishes the release notes of the project to the wiki. Use when asked to publish notes.\ndisable-model-invocation: true\n---\n\nPublish."
+      },
+      "command": "details",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Always-on:[[:space:]]+~[1-9]"
+      }
+    }
+  },
+  {
+    "id": "cli-plugin-tag",
+    "statement": "`claude plugin tag` creates an annotated git tag <name>--v<version> after checking that plugin.json and the marketplace entry agree on the version; --push pushes it, --dry-run prints the plan.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/cli-reference#plugin-tag",
+    "status": "verified"
+  },
+  {
+    "id": "cli-eval-max-cost",
+    "statement": "`claude plugin eval --max-cost-usd <usd>` stops before the next run once the spend reaches the cap, exits 2 and reports partial results; without it there is no limit.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/cli-reference#plugin-eval",
+    "status": "verified"
+  },
+  {
+    "id": "validator-provides-keys",
+    "statement": "The `provides` object of `claude plugin validate --json` lists the components of the plugin by kind, always under the same keys: modules, hooks, mcpServers, lspServers, monitors, skills, commands, agents, outputStyles, themes, workflows and bin.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/plugins/cli-reference#output-and-exit-codes",
+    "status": "verified",
+    "values": [
+      "modules",
+      "hooks",
+      "mcpServers",
+      "lspServers",
+      "monitors",
+      "skills",
+      "commands",
+      "agents",
+      "outputStyles",
+      "themes",
+      "workflows",
+      "bin"
+    ],
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "skills/review/SKILL.md": "---\nname: review\ndescription: Reviews a diff. Use when asked to review code.\n---\n\nReview the diff.",
+        "commands/about.md": "---\ndescription: Says what the plugin does.\n---\n\nExplain this plugin.",
+        "agents/checker.md": "---\nname: checker\ndescription: Checks one file. Use for a bounded check.\n---\n\nYou check one file.",
+        "hooks/hooks.json": "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Bash\",\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh\"],\"timeout\":10,\"onFailure\":\"block\"}]}]},\"modules\":[\"./register.js\"]}",
+        "hooks/register.js": "export function register(on) {\n  on(\"session.start\", async ($, e, next) => next(e))\n}",
+        "scripts/guard.sh": "#!/usr/bin/env bash\nexit 0",
+        "scripts/server.sh": "#!/usr/bin/env bash\nexit 0",
+        ".mcp.json": "{\"mcpServers\":{\"db\":{\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/scripts/server.sh\"]}}}",
+        ".lsp.json": "{\"gopls\":{\"command\":\"gopls\",\"args\":[\"serve\"],\"extensionToLanguage\":{\".go\":\"go\"}}}",
+        "output-styles/terse.md": "---\nname: Terse\ndescription: Short answers\nkeep-coding-instructions: true\n---\n\nAnswer in one line.",
+        "themes/sonde.json": "{\"name\":\"Sonde\",\"base\":\"dark\",\"overrides\":{\"claude\":\"#bd93f9\"}}",
+        "monitors/monitors.json": "[{\"name\":\"log\",\"command\":\"tail -F ./app.log\",\"description\":\"Application log\"}]",
+        "workflows/audit.js": "export const meta = {\n  name: 'audit',\n  description: 'Audit things',\n}\n\nawait agent('List files.')"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".provides | ([.modules, .hooks, .mcpServers, .lspServers, .monitors, .skills, .commands, .agents, .outputStyles, .themes, .workflows] | all(length == 1)) and .bin == []"
+      }
+    }
+  },
+  {
+    "id": "validator-skips-monitors-file",
+    "statement": "An invalid monitors/monitors.json (a missing `description`, an unknown key, an invalid `when`) still passes strict validation; the only trace is a null `provides` in the --json report.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "probe, Claude Code 2.1.337 — not stated by the documentation of 2026-12-07",
+    "status": "to-verify",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "monitors/monitors.json": "[{\"name\":\"log\",\"command\":\"tail -F ./app.log\"}]"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".success == true and .provides == null"
+      }
+    }
+  },
+  {
+    "id": "validator-skips-hook-script",
+    "statement": "The validator does not check that the script a hook names exists: a hook pointing at a missing file passes strict validation.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "probe, Claude Code 2.1.337 — not stated by the documentation of 2026-12-07",
+    "status": "to-verify",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"PreToolUse\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/scripts/absent.sh\"]}]}]}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "validator-skips-theme-and-style-content",
+    "statement": "The validator does not read the content of themes and output styles: a theme that is not valid JSON and an output style without frontmatter pass strict validation.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "probe, Claude Code 2.1.337 — not stated by the documentation of 2026-12-07",
+    "status": "to-verify",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "themes/broken.json": "{\"name\":",
+        "output-styles/plain.md": "Answer in one line."
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "validator-skips-channel-server",
+    "statement": "The validator does not check that the `server` of a channel names one of the plugin's MCP servers.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "probe, Claude Code 2.1.337 — not stated by the documentation of 2026-12-07",
+    "status": "to-verify",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"},\"channels\":[{\"server\":\"nowhere\"}]}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "validator-directory-checks",
+    "statement": "The validator also runs \"plugin directory checks\" (README_MISSING, LICENSE_MISSING, ICON_MISSING…), reported under `directory` in the --json report; they do not change the verdict unless --profile directory is passed.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "probe, Claude Code 2.1.337 — not stated by the documentation of 2026-12-07",
+    "status": "to-verify",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".success == true and ([.directory.findings[].code] | index(\"README_MISSING\") != null)"
+      }
+    }
+  },
+  {
+    "id": "askuserquestion-posttooluse-response",
+    "statement": "In PostToolUse, tool_response.answers of AskUserQuestion maps the exact text of each question to the answer — the label of the chosen option, or the text typed in \"Other\" as typed — and tool_response.annotations carries the attached notes.",
+    "claude_version": "2.1.316",
+    "date": "2026-11-01",
+    "source": "plugin-plugin session probe (phase 25, build/p25-probe), Claude Code 2.1.316 — the documentation of 2026-12-07 does not describe it",
+    "status": "to-verify"
+  },
+  {
+    "id": "askuserquestion-escape-fires-no-hook",
+    "statement": "A question closed with Escape fires neither PostToolUse nor PostToolUseFailure: Claude receives a tool refusal and no hook sees an answer.",
+    "claude_version": "2.1.316",
+    "date": "2026-11-01",
+    "source": "plugin-plugin session probe (phase 25, build/p25-probe), Claude Code 2.1.316 — the documentation of 2026-12-07 does not describe it",
+    "status": "to-verify"
+  },
+  {
+    "id": "askuserquestion-prefill-visible",
+    "statement": "Claude can fill `answers` in its own AskUserQuestion call and PreToolUse sees it; in an interactive session the dialog still shows and the user's answer replaces it, but another host may keep the pre-filled answer without showing anything.",
+    "claude_version": "2.1.316",
+    "date": "2026-11-01",
+    "source": "plugin-plugin session probe (phase 25, build/p25-probe), Claude Code 2.1.316 — the documentation of 2026-12-07 does not describe it",
+    "status": "to-verify"
+  }
+]

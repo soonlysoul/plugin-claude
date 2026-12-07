@@ -43,7 +43,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/static/test_facts.sh` et `tests/integration/test_reaudit.sh`, rouges tant que la base manque ; une sonde faussée est relevée
 - vérification : `bash scripts/forge.sh reaudit` puis `bash tests/run-all.sh`
 - commit : `feat: base de faits datée, sondes et ré-audit`
-- statut : à faire
+- statut : fait
 
 ### 5. Modèle et contrôle des écarts
 
