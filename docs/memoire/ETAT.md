@@ -1,8 +1,8 @@
 # État — plugin-forge
 
 - mode : créer
-- phase : travail
-- étape suivante : 15. Livraison
+- phase : bilan
+- étape suivante : bilan
 - dernière vérification verte : 2026-12-07, étape 14
 - mis à jour : 2026-12-07
 
