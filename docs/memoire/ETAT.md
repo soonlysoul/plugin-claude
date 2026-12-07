@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 7. Reprise et bascule dans un plugin généré
-- dernière vérification verte : 2026-12-07, étape 6
+- étape suivante : 8. Modèle, interview et contrôle des écarts
+- dernière vérification verte : 2026-12-07, étape 7
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

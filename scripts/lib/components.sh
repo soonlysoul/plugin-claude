@@ -5,8 +5,9 @@
 # Every form below was read in the documentation of 2026-12-07 and, where the validator can tell,
 # probed with `claude plugin validate --strict` (Claude Code 2.1.337). What goes INTO the plugin
 # (skill bodies, agent prompts, comments) is written in English; what Soon reads is in French.
-# One kind is the model's own, not the platform's: usage-memory, the state a plugin keeps for its
-# users — its check, test and write functions are in usage.sh.
+# Two kinds are the model's own, not the platform's: usage-memory, the state a plugin keeps for its
+# users, and resume, the SessionStart hook that gives that state back to a fresh session, with the
+# switch rule of a skill — their check, test and write functions are in usage.sh.
 
 # kind|when to propose it|what it costs
 KIND_TABLE=$(cat <<'EOF'
@@ -16,6 +17,7 @@ agent|une tâche déléguée bornée, dans son propre contexte, sans question à
 hook|un contrôle déterministe à un moment du cycle : refuser, vérifier, noter — sans dépendre du jugement de Claude|aucun token ; le script s'exécute dans chaque session : hors périmètre il doit rester sous 10 ms ; les types prompt et agent appellent un modèle à chaque déclenchement, http un service externe
 script|un traitement déterministe que les skills appellent par son chemin|aucun token ; bash, git, jq
 usage-memory|un état que le plugin tient pour ses utilisateurs d'une session à l'autre, quand le besoin montre un état à tenir ou un travail long ; un plugin à geste unique n'en porte pas|aucun token ; un fichier borné sur le poste de l'utilisateur (--scope user) ou dans son projet (--scope project), jamais dans le dossier du plugin ; un script d'état en bash seul et le test de sa forme
+resume|un travail qui s'étend sur plusieurs sessions ou plusieurs contextes, dans un plugin qui tient une mémoire à l'usage : un hook rend l'état (--memory, à nommer quand le plugin en tient plusieurs) à chaque session neuve et un skill (--skill) reçoit la règle de bascule ; un plugin à geste unique n'en porte pas|aucun token permanent ; un hook SessionStart s'exécute au démarrage de chaque session et reste inerte sans état, sur les seuls builtins de bash ; l'état qu'il rend entre au contexte de la session, borné ; la règle de bascule s'ajoute au corps du skill, chargé à l'appel
 bin|une commande nue dans le PATH de l'outil Bash — refusée par le modèle : script la remplace|la validation stricte échoue dès qu'un dossier bin/ existe (claude.ai et Cowork refusent un tel plugin) ; forge.sh add le refuse
 mcp|un système externe dont le serveur MCP existe déjà|les noms et descriptions de ses outils entrent au contexte ; dépend du lanceur ou du service distant, que le plugin n'installe pas
 mcp-server|un système externe sans serveur MCP : le serveur est écrit dans le plugin, en bash et jq|les noms et descriptions de ses outils entrent au contexte ; un processus par session
@@ -59,7 +61,7 @@ add_options() {
       --manual | --sensitive) OPT[${1#--}]=1; shift; continue ;;
       --phrase | --near | --arg | --ext | --rule | --description | --tools | --event | --matcher | --mode | --catch | --pass | \
         --type | --url | --server | --tool | --prompt | --model | --command | --base | --when | --title | --marketplace | \
-        --skill | --criteria | --scope | --max | --step) ;;
+        --skill | --criteria | --scope | --max | --memory | --step) ;;
       *) die "option « $1 » inconnue — forge.sh kinds liste les sortes, docs/MODELE.md leurs formes" ;;
     esac
     (($# >= 2)) || die "option $1 sans valeur"

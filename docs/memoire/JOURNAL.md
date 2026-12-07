@@ -164,3 +164,13 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 6 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
 2026-12-07 | 6 | bash scripts/forge.sh cost . --alert | 0 | change : 150 en permanence, 2400 à l'appel
 2026-12-07 | 6 | bash tests/run-all.sh | 0 | suite verte : 33 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | bascule | forge.sh handoff | - | consigne de l'étape 7 donnée à un contexte neuf : Reprise et bascule dans un plugin généré
+2026-12-07 | 7 | bash tests/integration/test_context_plugin.sh | 1 | reprise et bascule dans un plugin généré : 90 réussis, 135 échoués, 1 sautés
+2026-12-07 | 7 | bash tests/static/test_independence.sh | 1 | indépendance de la suite : 42 réussis, 1 échoués, 0 sautés
+2026-12-07 | 7 | bash tests/integration/test_context_plugin.sh | 0 | reprise et bascule dans un plugin généré : 228 réussis, 0 échoués, 1 sautés
+2026-12-07 | 7 | bash tests/static/test_independence.sh | 0 | indépendance de la suite : 43 réussis, 0 échoués, 0 sautés
+2026-12-07 | 7 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 7 | bash tests/integration/test_context_plugin.sh | 0 | reprise et bascule dans un plugin généré : 231 réussis, 0 échoués, 1 sautés
+2026-12-07 | 7 | bash tests/static/test_independence.sh | 0 | indépendance de la suite : 43 réussis, 0 échoués, 0 sautés
+2026-12-07 | 7 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 7 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
