@@ -1,171 +1,126 @@
 # Plan — plugin-forge
 
-Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1e4-uabpsb`. Chaque étape : son test vu rouge puis vert, la vérification, un commit local. Les sorties rouges et vertes vont au journal.
-
 ## Accord
 
-- accord : « Oui » — 2026-12-07T09:28:48Z — cadrage b3e6241722bac25d438ec57203d4403692ddd203
-- question : « Approuver le plan ? » ; réponse de Soon recopiée mot pour mot, sans note ; recopiée par Claude, les hooks de plugin-forge n'étant pas chargés dans cette session
+- accord : « Oui » — 2026-12-07T14:31:20Z — cadrage fb73ec10f4f28e82a665eb41209464b438d1b319
+- question : « Approuver le plan ? » ; réponse de Soon, « Oui », recopiée mot pour mot, sans note ; ligne recopiée par Claude depuis `forge.sh accord-line`, le hook d'accord de plugin-forge n'étant pas chargé dans cette session
 
 ## Étapes
 
-### 1. Charpente du plugin
+### 1. Sondes de session et faits de plateforme du contexte
 
-- but : un plugin `plugin-forge` 0.1.0 chargeable et validé en strict, avec son harnais de tests
-- fichiers : `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `LICENSE`, `CHANGELOG.md`, `.gitignore`, `tests/lib.sh`, `tests/run-all.sh`, `tests/static/test_manifest.sh`
-- test : `tests/static/test_manifest.sh`, rouge tant que les manifestes manquent
-- vérification : `bash tests/run-all.sh`
-- commit : `feat: charpente de plugin-forge`
-- statut : fait
-
-### 2. Mémoire en fichiers Markdown
-
-- but : écrire, tenir et contrôler `docs/memoire/` — `ETAT.md` (40 lignes au plus), `CADRAGE.md` (source et date par ligne), `PLAN.md`, `DECISIONS.md`, `JOURNAL.md` (compacté au-delà de 300 lignes), reprise sans question répétée
-- fichiers : `scripts/forge.sh`, `scripts/lib/common.sh`, `scripts/lib/memory.sh`, `tests/memory-form.sh`, `tests/static/test_memory.sh`, `tests/integration/test_memory.sh`
-- test : `tests/integration/test_memory.sh` et `tests/static/test_memory.sh`, rouges tant que l'outil manque ; copies faussées de chaque fichier refusées
-- vérification : `bash tests/run-all.sh`
-- commit : `feat: mémoire docs/memoire/ et contrôle de sa forme`
-- statut : fait
-
-### 3. Leçons transverses
-
-- but : `LECONS.md` sous `${XDG_DATA_HOME:-~/.local/share}/plugin-forge/` — faits de plateforme (version, date, source), pièges, préférences ; lu à l'inventaire, complété au bilan ; une leçon contre le modèle est marquée, jamais appliquée
-- fichiers : `scripts/lib/lessons.sh`, `tests/integration/test_lessons.sh`
-- test : `tests/integration/test_lessons.sh`, rouge tant que la commande manque
-- vérification : `bash tests/run-all.sh`
-- commit : `feat: leçons transverses LECONS.md`
-- statut : fait
-
-### 4. Base de faits et ré-audit
-
-- but : les faits de plateforme que le modèle cite, chacun daté (2.1.337, 2026-12-07) avec sa source — page de la documentation ou sonde relancée par `claude plugin validate --strict` ; `reaudit` relance les sondes, compare les sortes de composants que le validateur déclare, liste les faits à revérifier
+- but : la base de faits porte les faits vérifiés ce jour sur `SessionStart` (sources, entrée, sortie), les hooks de compaction, l'absence de mesure du remplissage, `claude -p` et ses options, les sous-agents ; trois sortes de sondes gratuites de plus — `init-only`, `print-offline`, `help` — que `reaudit` relance ; un fait sans sonde gratuite reste « à vérifier », avec son secours
 - fichiers : `scripts/facts/facts.json`, `scripts/facts/probes/`, `scripts/lib/facts.sh`, `tests/static/test_facts.sh`, `tests/integration/test_reaudit.sh`
-- test : `tests/static/test_facts.sh` et `tests/integration/test_reaudit.sh`, rouges tant que la base manque ; une sonde faussée est relevée
+- test : `tests/static/test_facts.sh` et `tests/integration/test_reaudit.sh`, rouges tant que les trois sortes de sondes et les faits du contexte manquent ; une sonde de session faussée est relevée ; aucune sonde ne peut dépenser (adresse locale fermée, clé factice, HOME isolé)
 - vérification : `bash scripts/forge.sh reaudit` puis `bash tests/run-all.sh`
-- commit : `feat: base de faits datée, sondes et ré-audit`
-- statut : fait
+- commit : `feat(facts): sondes de session et faits de plateforme du contexte`
+- statut : à faire
 
-### 5. Modèle et contrôle des écarts
+### 2. Hook de reprise au démarrage de session et avant compaction
 
-- but : `docs/MODELE.md`, chaque règle avec son contrôle, sa raison et sa source ; `check` liste les écarts d'un plugin sans rien modifier, sur tous les composants que la plateforme accepte
-- fichiers : `docs/MODELE.md`, `scripts/lib/check.sh`, `tests/static/test_model.sh`, `tests/integration/test_check.sh`, `tests/helpers/plugin.sh`
-- test : `tests/static/test_model.sh` (règle sans contrôle, raison ou source ; fait cité absent) et `tests/integration/test_check.sh` (un plugin d'essai faussé par catégorie d'écart), rouges d'abord
+- but : critère a — dans un dépôt géré, toute session neuve (démarrage, reprise, `/clear`, compaction, fork) reçoit le point de reprise lu sur le disque, borné, sans rien écrire ; avant une compaction, la consigne de ce que le résumé doit garder ; hors d'un dépôt géré et en phase terminé : silence, sortie 0, moins de 10 ms ; fail-open
+- fichiers : `hooks/hooks.json`, `hooks/scripts/resume.sh`, `tests/hooks/test_resume.sh`
+- test : `tests/hooks/test_resume.sh` sur entrées simulées, rouge tant que le script manque : chaque source dans un dépôt géré, `PreCompact`, hors dépôt géré (silence, médiane sous 10 ms), phase terminé, entrée malformée
+- vérification : `bash tests/run-all.sh` (les tests de hooks passent seuls d'abord : latence de la garde inchangée) et `claude plugin validate . --strict`
+- commit : `feat(hooks): point de reprise injecté au démarrage de session et avant compaction`
+- statut : à faire
+
+### 3. Bascule à la frontière d'étape
+
+- but : critères b et c — `forge.sh handoff` décide sur le disque : étape en cours, il refuse (pas avant le seuil) ; étape finie, il donne la consigne complète de l'étape suivante pour un contexte neuf et la journalise ; plan fini, il renvoie au bilan ; `step done` annonce la frontière ; un contexte neuf qui ne reçoit que cette consigne et la sortie du hook reprend sans question répétée ni fait perdu
+- fichiers : `scripts/lib/handoff.sh`, `scripts/forge.sh`, `scripts/lib/memory.sh`, `tests/integration/test_handoff.sh`
+- test : `tests/integration/test_handoff.sh`, rouge tant que la commande manque : refus au milieu d'une étape, consigne à la frontière, bascule simulée entre deux processus sans environnement commun
 - vérification : `bash tests/run-all.sh`
-- commit : `feat: modèle docs/MODELE.md et contrôle des écarts`
-- statut : fait
+- commit : `feat: bascule vers un contexte neuf à la frontière d'étape (handoff)`
+- statut : à faire
 
-### 6. Garde des gestes interdits
+### 4. Chaîne de sessions claude -p
 
-- but : un hook `PreToolUse` qui refuse, dans un dépôt géré et dans une copie de la marketplace `soon`, fusion, push sur `main`, push forcé, réécriture d'historique, étiquette, release, suppression de dépôt, modification de la marketplace hors publication et réponse pré-remplie à une question ; inerte ailleurs en moins de 10 ms
-- fichiers : `hooks/hooks.json`, `hooks/scripts/guard.sh`, `tests/hooks/test_guard.sh`
-- test : `tests/hooks/test_guard.sh` sur entrées simulées — chaque geste interdit refusé, chaque geste permis passé, texte cité entre guillemets ignoré, latence hors contexte — rouge tant que le hook manque
-- vérification : `bash tests/hooks/test_guard.sh` puis `bash tests/run-all.sh`
-- commit : `feat: garde PreToolUse des gestes interdits`
-- statut : fait
-
-### 7. Accord unique
-
-- but : un hook `PostToolUse` sur `AskUserQuestion` inscrit lui-même dans `PLAN.md` le « Oui » sans note à « Approuver le plan ? », daté et lié à l'empreinte de `CADRAGE.md` ; la garde refuse tout geste sortant (push, PR, création de dépôt) sans cet accord valide, et refuse que Claude écrive la ligne
-- fichiers : `hooks/scripts/accord.sh`, `hooks/hooks.json`, `hooks/scripts/guard.sh`, `scripts/lib/memory.sh`, `tests/hooks/test_accord.sh`, `tests/hooks/test_guard.sh`
-- test : `tests/hooks/test_accord.sh` (« Oui » inscrit ; « Non », note, autre question, réponse lue dans l'entrée : rien) et cas d'accord de `test_guard.sh`, rouges d'abord
+- but : `forge.sh relay` enchaîne une session `claude -p` neuve par étape, après l'accord ; refusée sans accord valide, sans la ligne « relais payant » du cadrage ou sans plafond `--budget` ; annonce le coût maximal avant de lancer ; deux sessions sans finir l'étape la bloquent et arrêtent la chaîne ; les options de permission viennent de Soon, passées telles quelles
+- fichiers : `scripts/lib/relay.sh`, `scripts/forge.sh`, `tests/helpers/fake-claude.sh`, `tests/integration/test_relay.sh`
+- test : `tests/integration/test_relay.sh` avec un faux `claude` dans le PATH, rouge tant que la commande manque : refus sans accord, sans ligne, sans plafond ; une session par étape ; pas de session suivante avant la frontière ; blocage après deux sessions sans avancer ; aucune vraie session lancée
 - vérification : `bash tests/run-all.sh`
-- commit : `feat: accord unique inscrit par un hook`
-- statut : fait
+- commit : `feat: relais de sessions claude -p, une étape par session (relay)`
+- statut : à faire
 
-### 8. Charpente et composants d'un plugin généré
+### 5. Règles des skills : gestes sous accord valide, un contexte par étape
 
-- but : poser la charpente d'un plugin (manifestes, licence, README, CHANGELOG, harnais, mémoire) et ajouter chaque sorte de composant que la plateforme accepte — skill, commande, agent, hook, script, exécutable `bin/`, serveur MCP déclaré ou écrit, serveur LSP, style de sortie, thème, moniteur, workflow, channel, option `userConfig`, dépendance, module de hooks, cas d'évaluation — avec son test et l'annonce de son coût
-- fichiers : `scripts/lib/scaffold.sh`, `scripts/lib/components.sh`, `scripts/templates/`, `tests/integration/test_scaffold.sh`, `tests/integration/test_components.sh`
-- test : `tests/integration/test_components.sh` — un plugin d'essai portant toutes les sortes passe la validation stricte et sa propre suite ; chaque test de composant vu rouge avant le composant — rouge tant que les commandes manquent
+- but : les skills `new` et `change`, `docs/PARCOURS.md` et `docs/QUESTIONS.md` prennent la règle de la garde — sous accord valide sur le disque, une session sans `AskUserQuestion` commite, pousse la branche et ouvre la PR que le plan liste ; sans accord valide, mode hypothèses inchangé — et la règle de bascule : un contexte ne fait qu'une étape, la session principale confie chaque étape à un sous-agent neuf, relit, lance la suite et commite
+- fichiers : `skills/new/SKILL.md`, `skills/change/SKILL.md`, `docs/PARCOURS.md`, `docs/QUESTIONS.md`, `tests/static/test_parcours.sh`
+- test : `tests/static/test_parcours.sh`, rouge tant que les deux règles manquent ou que l'ancienne (« ne commite rien », sans condition) reste
+- vérification : `bash tests/run-all.sh` et `bash scripts/forge.sh cost . --alert`
+- commit : `feat(skills): gestes sous accord valide sans interlocuteur, un contexte par étape`
+- statut : à faire
+
+### 6. Mémoire à l'usage d'un plugin généré
+
+- but : critère e — `forge.sh add <dir> usage-memory <nom>` pose l'état que le plugin tient pour ses utilisateurs : un script qui le lit et l'écrit, portée utilisateur (`${XDG_DATA_HOME:-~/.local/share}/<plugin>/`) ou projet (`.claude/<plugin>/` du projet), borné en lignes, avec le test de sa forme ; le test est écrit et vu rouge d'abord
+- fichiers : `scripts/lib/components.sh`, `scripts/lib/usage.sh`, `scripts/lib/scaffold.sh`, `tests/usage-form.sh`, `tests/integration/test_usage_memory.sh`
+- test : `tests/integration/test_usage_memory.sh`, rouge tant que la sorte manque : un plugin d'essai reçoit l'état, la borne tient au-delà de la limite, les deux portées, le test de forme refuse un état faussé, la suite du plugin d'essai est verte
 - vérification : `bash tests/run-all.sh`
-- commit : `feat: charpente et composants d'un plugin généré`
-- statut : fait
+- commit : `feat: mémoire à l'usage d'un plugin généré (usage-memory)`
+- statut : à faire
 
-### 9. Déclencheurs et coût
+### 7. Reprise et bascule dans un plugin généré
 
-- but : contrôle statique et gratuit des déclencheurs de chaque skill (phrases attendues présentes, phrases proches absentes, aucune chez un autre skill, frontière écrite) ; mesure du coût en contexte permanent, échec au-delà de 1 000 tokens pour `plugin-forge`, alerte pour un plugin généré
-- fichiers : `scripts/lib/triggers.sh`, `scripts/lib/cost.sh`, `tests/integration/test_triggers.sh`, `tests/integration/test_cost.sh`, `tests/run-all.sh`
-- test : `tests/integration/test_triggers.sh` et `tests/integration/test_cost.sh`, rouges d'abord
+- but : critère d — `forge.sh add <dir> resume <nom> --skill <skill>` pose le hook `SessionStart` qui réinjecte l'état à l'usage (inerte sans état, borné, fail-open), son test sur entrées simulées et la règle de bascule dans le skill nommé ; refusé sans mémoire à l'usage ; un plugin d'essai créé de bout en bout avec ces mécanismes passe la validation stricte et sa propre suite ; un plugin à geste unique n'en porte aucun
+- fichiers : `scripts/lib/components.sh`, `scripts/lib/usage.sh`, `tests/integration/test_context_plugin.sh`, `tests/static/test_independence.sh`
+- test : `tests/integration/test_context_plugin.sh`, rouge tant que la sorte manque : hook et test posés, silence sans état, état réinjecté, règle dans le skill, validation stricte et suite du plugin d'essai ; relancé depuis le poste piégé
 - vérification : `bash tests/run-all.sh`
-- commit : `feat: contrôle des déclencheurs et mesure du coût`
-- statut : fait
+- commit : `feat: hook de reprise et règle de bascule d'un plugin généré (resume)`
+- statut : à faire
 
-### 10. Créer de bout en bout, reprendre après une coupure
+### 8. Modèle, interview et contrôle des écarts
 
-- but : critères a et d — un plugin d'essai créé en mode hypothèses dans un dossier temporaire, sans commit ni push, vert en strict et sur sa propre suite ; après une coupure simulée, la reprise part de `ETAT.md`, donne l'étape suivante et ne redemande aucune ligne consignée
-- fichiers : `scripts/lib/memory.sh`, `scripts/lib/scaffold.sh`, `tests/integration/test_create.sh`, `tests/integration/test_resume.sh`
-- test : `tests/integration/test_create.sh` et `tests/integration/test_resume.sh`, rouges d'abord
+- but : `docs/MODELE.md` dit où vit la mémoire à l'usage, comment elle est bornée et testée, et ce que tient un hook de reprise — règles nouvelles avec contrôle, raison et source ; `check` relève leurs écarts ; l'interview propose ces mécanismes quand le besoin montre un travail long ou un état à tenir (ligne « mémoire à l'usage » du cadrage, valeur recommandée « aucune ») ; « relais payant » n'est demandé que si Soon veut la chaîne ; `forge.sh kinds` liste les deux sortes
+- fichiers : `docs/MODELE.md`, `docs/QUESTIONS.md`, `scripts/lib/check.sh`, `scripts/lib/memory.sh`, `scripts/lib/components.sh`, `tests/components-form.sh`, `tests/static/test_model.sh`, `tests/integration/test_check.sh`, `tests/integration/test_memory.sh`
+- test : `tests/static/test_model.sh`, `tests/integration/test_check.sh` et `tests/integration/test_memory.sh`, rouges d'abord : règle sans contrôle, raison ou source ; plugin d'essai faussé (état sans borne, sans test de forme, hook de reprise sans test) ; ligne du cadrage absente
 - vérification : `bash tests/run-all.sh`
-- commit : `feat: création en mode hypothèses et reprise depuis ETAT.md`
-- statut : fait
+- commit : `feat(modele): règles de la mémoire à l'usage et de la reprise, interview et contrôle`
+- statut : à faire
 
-### 11. Modifier : audit, import de mémoire, mise au modèle
+### 9. Documentation et vérifications finales
 
-- but : critères b et c — `AUDIT.md` (état trouvé, écarts, mémoire à importer, origine) ; import sans perte d'une mémoire au format de plugin-plugin (`docs/FICHE.md`, `PROGRESS.md`, `.plugin-plugin/`) ; mise au modèle d'un plugin tiers en commits séparés et premiers, licence et attribution d'origine conservées
-- fichiers : `scripts/lib/audit.sh`, `scripts/lib/import.sh`, `scripts/lib/conform.sh`, `tests/helpers/foreign.sh`, `tests/integration/test_change.sh`, `tests/integration/test_import.sh`
-- test : `tests/integration/test_change.sh` (faux plugin tiers non conforme : commits `chore(modele)` avant le commit fonctionnel, zéro écart ensuite) et `tests/integration/test_import.sh` (chaque octet d'origine retrouvé), rouges d'abord
-- vérification : `bash tests/run-all.sh`
-- commit : `feat: audit, import de mémoire et mise au modèle`
-- statut : fait
+- but : README et CHANGELOG disent la gestion du contexte : le hook de reprise, `handoff`, `relay` et son coût, les deux sortes de composants, ce que la plateforme rend impossible ; critère f — suite verte, validation stricte verte, `check` sans écart, coût sous 1 000 tokens, latence de la garde inchangée
+- fichiers : `README.md`, `CHANGELOG.md`, `tests/integration/test_self.sh`
+- test : `tests/integration/test_self.sh`, rouge tant que le README ne dit pas ces commandes et ces limites
+- vérification : `bash tests/run-all.sh`, `claude plugin validate . --strict`, `bash scripts/forge.sh check .`, `bash scripts/forge.sh triggers .`, `bash scripts/forge.sh cost . --alert`, `bash scripts/forge.sh memory-check .`
+- commit : `docs: gestion du contexte et bascule dans le README et le CHANGELOG`
+- statut : à faire
 
-### 12. Préparer une publication
+### 10. Livraison
 
-- but : répétition d'une publication (arbre propre, suite et validation vertes, zéro écart), numéro de version selon les commits, CHANGELOG, README, entrée de la marketplace `soon` ; tout part en branches et PR, et le bilan donne à Soon les commandes exactes d'étiquette et de fusion
-- fichiers : `scripts/lib/release.sh`, `hooks/scripts/guard.sh`, `tests/integration/test_release.sh`, `tests/hooks/test_guard.sh`
-- test : `tests/integration/test_release.sh` sur un plugin d'essai et une fausse marketplace `soon`, rouge d'abord ; cas « marketplace hors publication » de la garde
-- vérification : `bash tests/run-all.sh`
-- commit : `feat: préparation d'une publication par PR`
-- statut : fait
-
-### 13. Skills
-
-- but : `new` (créer, reprendre), `change` (modifier, reprendre), `check` (lecture seule), `release` et `reaudit` (sur demande, `disable-model-invocation`) ; règles clés en tête de chacun ; discipline des questions écrite une fois ; déclencheurs et cas d'évaluation écrits, non lancés
-- fichiers : `skills/new/SKILL.md`, `skills/change/SKILL.md`, `skills/check/SKILL.md`, `skills/release/SKILL.md`, `skills/reaudit/SKILL.md`, `docs/QUESTIONS.md`, `docs/PARCOURS.md`, `tests/triggers/`, `evals/`, `tests/static/test_skills.sh`
-- test : `tests/static/test_skills.sh` (en-têtes, règles clés en tête, chemins cités existants, déclencheurs), rouge tant que les skills manquent
-- vérification : `bash tests/run-all.sh`
-- commit : `feat: skills new, change, check, release et reaudit`
-- statut : fait
-
-### 14. Documentation et contrôles finaux
-
-- but : README (succession de plugin-plugin, installation, usage, sécurité, dépannage), CHANGELOG ; `check` sans écart sur `plugin-forge` lui-même ; suite verte, validation stricte verte, coût sous 1 000 tokens ; la suite ne lit aucun plugin réel
-- fichiers : `README.md`, `CHANGELOG.md`, `tests/static/test_independence.sh`, `tests/integration/test_self.sh`
-- test : `tests/integration/test_self.sh` (zéro écart sur soi) et `tests/static/test_independence.sh`, rouges d'abord
-- vérification : `bash tests/run-all.sh`
-- commit : `docs: README, CHANGELOG et contrôles finaux`
-- statut : fait
-
-### 15. Livraison
-
-- but : pousser la branche et ouvrir la PR vers `main`, corps repris du plan et du bilan
-- fichiers : aucun
-- test : aucun ; la suite verte de l'étape 14 fait foi
-- vérification : `git status --short` vide, puis `gh api repos/soonlysoul/plugin-claude/pulls` montre la PR
-- commit : aucun
-- statut : fait
+- but : la branche poussée et une PR ouverte sur `soonlysoul/plugin-claude`, dont le corps reprend le plan et le bilan ; rien n'est fusionné
+- fichiers : `docs/memoire/` (état au bilan)
+- test : aucun — gestes sortants ; preuve : la PR existe et porte le dernier commit de la branche
+- vérification : `gh api repos/soonlysoul/plugin-claude/pulls/<n>` : `head.sha` égal à `git rev-parse HEAD`
+- commit : `docs(memoire): état au bilan`
+- statut : à faire
 
 ## Hypothèses et risques
 
-- hypothèse : évals payantes de `plugin-forge` non lancées ; les cas sont écrits et contrôlés sans coût
-- hypothèse : Soon renommera le dépôt en `soonlysoul/plugin-forge` ; `homepage` et `repository` portent déjà ce nom, et la ligne d'installation du README aussi
-- hypothèse : version de départ 0.1.0 ; `engines` exige Claude Code 2.1.326 ou plus
-- hypothèse : coreutils, sed, awk et grep sont présents avec bash, comme pour plugin-plugin ; toute autre commande serait signalée
-- hypothèse : la forme de la réponse d'`AskUserQuestion` reçue en `PostToolUse` (`tool_response.answers`, notes dans `annotations`) vient de la sonde de plugin-plugin (2.1.316) ; la doc du jour ne la décrit pas et aucune session interactive n'est possible ici ; à vérifier par Soon au premier accord, secours documenté (Soon colle lui-même la ligne que donne `forge.sh accord-line`)
-- risque : la garde arrête un geste tapé par erreur, pas un contournement délibéré (un script qui pousse) ; dit dans le README
-- risque : la mesure de latence dépend de la charge de la machine ; médiane de plusieurs passages
-- risque : cette session cloud ne charge pas les hooks de `plugin-forge` ; la méthode y est appliquée à la main, et l'accord est recopié par Claude dans ce fichier
+- hypothèse : évals payantes de plugin-claude : « Non », inchangée — les cas restent écrits et contrôlés sans coût, jamais lancés
+- hypothèse : sources `clear` et `compact` de `SessionStart`, entrées de `PreCompact` et `PostCompact` : documentation du jour seule, aucune sonde gratuite ne les déclenche — ces faits entrent « à vérifier » ; secours : le hook traite toute source de la même façon et ne dépend d'aucun champ propre à la compaction
+- hypothèse : que le modèle lise bien le point de reprise injecté ne se prouve que par une vraie session, payante : non lancée ; la suite prouve ce que le hook imprime, la sonde `init-only` prouve que la plateforme l'exécute
+- hypothèse : `forge.sh relay` n'est jamais lancée en vrai ici : testée avec un faux `claude` ; son premier essai réel est une dépense, qui reste à Soon (« Non » par défaut)
+- hypothèse : le hook d'accord n'est pas chargé dans cette session : après le « Oui » sans note de Soon, Claude recopie telle quelle la ligne que donne `forge.sh accord-line`, et le note sous `## Accord`, comme au plan précédent
+- hypothèse : version : reste 0.1.0, non publiée ; le CHANGELOG est complété sous cette entrée
+- risque : aucune mesure garantie du remplissage du contexte (aucun hook ni variable ne la donne ; le format du transcript est interne) : le seuil est la frontière d'étape, lue sur le disque
+- risque : ni Claude, ni un hook, ni un skill ne lance `/clear` ou `/compact` : dans une session interactive, le contexte neuf est celui d'un sous-agent par étape ; une session vraiment neuve ne vient que de `relay` ou de Soon
+- risque : l'outil ne distingue pas un sous-agent de sa session (même identifiant de session, pas d'identifiant d'agent hors des hooks) : la règle « un contexte, une étape » tient par la consigne des skills et par la construction de `relay`, pas par un refus
+- risque : une session `claude -p` démarre en mode Manuel : sans options de permission passées par Soon, une session du relais ne peut rien écrire ; `relay` s'arrête après deux sessions sans avancer, sous le plafond annoncé
+- risque : portée projet de la mémoire à l'usage : `.claude/<plugin>/` est écrit par le script du plugin dans le projet de l'utilisateur ; l'ignorer ou le versionner reste le choix du projet, le README du plugin généré le dit
+- risque : coût permanent : 606 tokens sur 1 000, `change` déjà à la limite d'alerte de 150 ; les règles nouvelles vont dans le corps des skills et dans `docs/`, pas dans les descriptions
+- risque : les sondes de session allongent la suite de quelques secondes ; elles ne joignent aucun service (adresse locale fermée)
+- risque : la plateforme de cette session peut refuser le push d'une autre branche que `ccr-1d15b1e4-uabpsb` : le repli est listé dans les gestes sortants
 
 ## Gestes sortants
 
-- push de la branche `ccr-1d15b1e4-uabpsb` vers `soonlysoul/plugin-claude`
-- ouverture d'une PR de cette branche vers `main`
-- aucun autre : ni fusion, ni étiquette, ni release, ni création ou renommage de dépôt, ni changement de la marketplace `soon`
+- push de la branche `feat/contexte-bascule` vers `origin` (`soonlysoul/plugin-claude`), sans `--force`
+- pull request `feat/contexte-bascule` → `ccr-1d15b1e4-uabpsb` (branche de la PR #1, non fusionnée) sur `soonlysoul/plugin-claude` ; son corps reprend le plan et le bilan
+- repli, seulement si la plateforme refuse cette branche : push des mêmes commits sur `ccr-1d15b1e4-uabpsb`, sans `--force`, et section « Contexte et bascule » (plan et bilan) ajoutée au corps de la PR #1
+- rien d'autre : aucun dépôt créé, aucune fusion, aucune étiquette, aucune release, aucun changement de la marketplace `soon`, aucune session `claude -p` payante
 
 ## Écarts après l'accord
 
-- 2026-12-07 : étapes 4 (base de faits) et 6 (garde) confiées à deux sous-agents en mode hypothèses, chacun dans une copie de travail hors du dépôt ; Claude relit, intègre et commite
-- 2026-12-07 : étape 8 : l'ajout des composants (forge.sh add, dix-sept sortes) confié à un troisième sous-agent dans une copie de travail ; la charpente (scaffold) est écrite par Claude
-- 2026-12-07 : ordre : pendant que les sous-agents tiennent les étapes 4, 6 et 8, Claude avance les parties indépendantes des étapes 5 (check), 7 (hook d'accord) et 9 ; les commits suivent l'ordre où les étapes se terminent
-- 2026-12-07 : étape 8 : le sous-agent des composants a été coupé par la limite d'usage, sa suite à 188 cas verts ; Claude a relu son travail, appliqué la décision sur bin/ (add bin refuse, check relève un bin/ existant) et l'a intégré
-- 2026-12-07 : étape 13 : la garde refuse aussi un commit sans accord aux phases bilan et terminé (pas seulement travail) : en mode hypothèses, arriver au bilan ne lève pas la règle ; test vu rouge puis vert dans tests/hooks/test_guard.sh
-- 2026-12-07 : étape 13 : les cas d'évaluation de check et de change portent un case.yaml et un fixture.sh (plugin d'essai posé par --scaffold) ; la suite lance ces fixtures sans coût, jamais les cas
+- aucun

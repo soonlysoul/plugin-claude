@@ -1,8 +1,8 @@
 # État — plugin-forge
 
-- mode : créer
-- phase : bilan
-- étape suivante : bilan
+- mode : modifier
+- phase : travail
+- étape suivante : 1. Sondes de session et faits de plateforme du contexte
 - dernière vérification verte : 2026-12-07, étape 15
 - mis à jour : 2026-12-07
 
