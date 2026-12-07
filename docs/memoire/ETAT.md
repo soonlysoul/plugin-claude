@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 2. Hook de reprise au démarrage de session et avant compaction
-- dernière vérification verte : 2026-12-07, étape 1
+- étape suivante : 3. Bascule à la frontière d'étape
+- dernière vérification verte : 2026-12-07, étape 2
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

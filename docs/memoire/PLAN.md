@@ -23,7 +23,7 @@
 - test : `tests/hooks/test_resume.sh` sur entrées simulées, rouge tant que le script manque : chaque source dans un dépôt géré, `PreCompact`, hors dépôt géré (silence, médiane sous 10 ms), phase terminé, entrée malformée
 - vérification : `bash tests/run-all.sh` (les tests de hooks passent seuls d'abord : latence de la garde inchangée) et `claude plugin validate . --strict`
 - commit : `feat(hooks): point de reprise injecté au démarrage de session et avant compaction`
-- statut : à faire
+- statut : fait
 
 ### 3. Bascule à la frontière d'étape
 
@@ -115,6 +115,7 @@
 - risque : la plateforme de cette session peut refuser le push d'une autre branche que `ccr-1d15b1e4-uabpsb` : le repli est listé dans les gestes sortants
 - hypothèse : étape 1 : « to-verify » couvre aussi un fait que la documentation du jour dit mais qu'aucune sonde gratuite ne prouve ; son énoncé porte alors « Fallback: … » et facts check le refuse sans ce secours. La définition de « à vérifier » et la phrase sur les sondes en tête de docs/MODELE.md, non touchées ici, sont à élargir à l'étape des règles du modèle
 - hypothèse : étape 1 : les faits de sortie de SessionStart (contexte ajouté, plafond de 10 000 caractères, initialUserMessage) sont prouvés hors ligne par le transcript de la session de sonde, dont la documentation dit le format interne et changeant ; un changement de format se lira comme un ÉCART au ré-audit, jamais comme un « ok » à tort
+- hypothèse : étape 2 : le hook de reprise borne sa sortie à 4 000 octets et 60 lignes (600 octets par ligne du point de reprise), coupée entre deux caractères ; il lit une entrée sans événement comme un démarrage de session ; quand forge.sh ne peut pas tourner, le contenu d'ETAT.md tient lieu de point de reprise ; un dépôt est géré dès que docs/memoire/ETAT.md existe
 
 ## Gestes sortants
 
@@ -126,3 +127,4 @@
 ## Écarts après l'accord
 
 - 2026-12-07 : étape 1 : le dossier scripts/facts/probes/ prévu au plan n'est pas créé ; les fichiers des sondes de session restent en ligne dans facts.json (probe.files), comme ceux des sondes du validateur, et le lanceur hors ligne vit dans scripts/lib/facts.sh
+- 2026-12-07 : étape 2 : forge.sh resume réécrit ETAT.md (state_write) alors que le hook de reprise ne doit rien écrire ; scripts/lib/memory.sh, hors des fichiers de l'étape, reçoit donc l'option « resume <dir> --read-only », qui dit le même point de reprise depuis le plan et le cadrage sans rien écrire (state_text) ; resume sans option garde son comportement ; l'option est couverte par tests/hooks/test_resume.sh

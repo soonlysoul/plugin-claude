@@ -102,3 +102,10 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 1 | bash scripts/forge.sh reaudit | 0 | bilan : 77 sonde(s), 77 ok, 0 écart(s), 20 fait(s) à revérifier — Claude Code 2.1.337
 2026-12-07 | 1 | bash tests/run-all.sh | 0 | suite verte : 28 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-07 | 1 | bash tests/run-all.sh | 0 | suite verte : 28 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 2 | bash tests/hooks/test_resume.sh | 2 | tests/hooks/test_resume.sh: line 330: unexpected EOF while looking for matching `''
+2026-12-07 | 2 | bash tests/hooks/test_resume.sh | 1 | hook de reprise : 12 réussis, 128 échoués, 1 sautés
+2026-12-07 | 2 | bash tests/hooks/test_resume.sh | 0 | hook de reprise : 140 réussis, 0 échoués, 1 sautés
+2026-12-07 | 2 | bash tests/run-all.sh | 0 | suite verte : 29 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 2 | bash tests/hooks/test_resume.sh | 0 | hook de reprise : 141 réussis, 0 échoués, 1 sautés
+2026-12-07 | 2 | bash tests/run-all.sh | 0 | suite verte : 29 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 2 | bash tests/run-all.sh | 0 | suite verte : 29 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
