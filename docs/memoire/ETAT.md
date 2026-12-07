@@ -2,8 +2,8 @@
 
 - mode : créer
 - phase : travail
-- étape suivante : 3. Leçons transverses
-- dernière vérification verte : 2026-12-07, étape 2
+- étape suivante : 4. Base de faits et ré-audit
+- dernière vérification verte : 2026-12-07, étape 3
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

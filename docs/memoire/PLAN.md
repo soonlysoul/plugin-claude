@@ -34,7 +34,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/integration/test_lessons.sh`, rouge tant que la commande manque
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: leçons transverses LECONS.md`
-- statut : à faire
+- statut : fait
 
 ### 4. Base de faits et ré-audit
 

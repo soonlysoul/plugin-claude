@@ -16,3 +16,6 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 2 | bash tests/integration/test_memory.sh (rouge, avant scripts/lib/memory.sh) | 1 | mémoire docs/memoire/ : 16 réussis, 68 échoués, 0 sautés
 2026-12-07 | 2 | bash tests/run-all.sh | 0 | alertes : 0
 2026-12-07 | 2 | bash tests/run-all.sh | 0 | suite verte : 6 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 3 | bash tests/integration/test_lessons.sh (rouge, avant scripts/lib/lessons.sh) | 1 | leçons transverses : 9 réussis, 19 échoués, 0 sautés
+2026-12-07 | 3 | bash tests/integration/test_lessons.sh | 0 | leçons transverses : 28 réussis, 0 échoués, 0 sautés
+2026-12-07 | 3 | bash tests/run-all.sh | 0 | suite verte : 7 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
