@@ -52,3 +52,4 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 11 | bash tests/integration/test_import.sh | 0 | import d'une mémoire au format de plugin-plugin : 36 réussis, 0 échoués, 0 sautés
 2026-12-07 | 11 | bash tests/integration/test_replan.sh | 0 | nouveau plan sur un plugin déjà géré : 19 réussis, 0 échoués, 0 sautés
 2026-12-07 | 8 | bash tests/run-all.sh | 0 | suite verte : 21 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 11 | bash tests/run-all.sh | 0 | suite verte : 21 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes

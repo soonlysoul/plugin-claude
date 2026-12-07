@@ -106,7 +106,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/integration/test_change.sh` (faux plugin tiers non conforme : commits `chore(modele)` avant le commit fonctionnel, zéro écart ensuite) et `tests/integration/test_import.sh` (chaque octet d'origine retrouvé), rouges d'abord
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: audit, import de mémoire et mise au modèle`
-- statut : à faire
+- statut : fait
 
 ### 12. Préparer une publication
 

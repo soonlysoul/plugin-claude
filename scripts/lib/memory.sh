@@ -128,6 +128,31 @@ cmd_state() {
   say "ETAT.md : phase $(state_get "$d" phase), étape suivante : $(state_get "$d" 'étape suivante')"
 }
 
+# plan_template <name>: a plan without step, its approval pending.
+plan_template() {
+  cat <<EOF
+# Plan — $1
+
+## Accord
+
+- en attente
+
+## Étapes
+
+## Hypothèses et risques
+
+- aucun
+
+## Gestes sortants
+
+- aucun
+
+## Écarts après l'accord
+
+- aucun
+EOF
+}
+
 # @cmd memory-init <dir> <créer|modifier> <nom> — pose docs/memoire/ : ETAT, CADRAGE, PLAN, DECISIONS, JOURNAL
 cmd_memory_init() {
   local d mode=${2:-} name=${3:-} m
@@ -177,27 +202,7 @@ Chaque ligne porte sa source — \`[dit]\` Soon l'a dit, \`[proposé]\` Claude l
 - nom : à demander
 - visibilité du dépôt : à demander
 EOF
-  [[ -e $m/PLAN.md ]] || cat >"$m/PLAN.md" <<EOF
-# Plan — $name
-
-## Accord
-
-- en attente
-
-## Étapes
-
-## Hypothèses et risques
-
-- aucun
-
-## Gestes sortants
-
-- aucun
-
-## Écarts après l'accord
-
-- aucun
-EOF
+  [[ -e $m/PLAN.md ]] || plan_template "$name" >"$m/PLAN.md"
   [[ -e $m/DECISIONS.md ]] || cat >"$m/DECISIONS.md" <<EOF
 # Décisions — $name
 
@@ -313,6 +318,26 @@ cmd_plan_note() {
   say "plan : $kind noté"
 }
 
+# @cmd plan-new <dir> <mode> [--abandon] — ouvre un nouveau plan sur un plugin déjà géré : l'ancien est gardé sous docs/memoire/plans/, l'accord revient en attente ; refuse si l'ancien garde des étapes à faire, sauf --abandon quand Soon le demande
+cmd_plan_new() {
+  local d mode=${2:-} f to n=1 open steps
+  d=$(mem_dir "${1:-}") || exit 2
+  [[ $mode =~ ^($MODES)$ ]] || die "mode « $mode » inconnu — ${MODES//|/, }"
+  [[ -z ${3:-} || $3 == --abandon ]] || die "usage : plan-new <dir> <mode> [--abandon]"
+  f=$d/$MEMORY/PLAN.md
+  open=$(grep -cE '^- statut : (à faire|en cours)$' "$f")
+  steps=$(grep -c '^### ' "$f")
+  ((open == 0)) || [[ ${3:-} == --abandon ]] \
+    || die "le plan en cours garde $open étape(s) à faire : forge.sh resume le reprend ; --abandon seulement si Soon demande de le laisser"
+  to=$d/$MEMORY/plans/PLAN-$(today).md
+  while [[ -e $to ]]; do n=$((n + 1)); to=$d/$MEMORY/plans/PLAN-$(today)-$n.md; done
+  mkdir -p "$d/$MEMORY/plans" && mv "$f" "$to" || die "ancien plan impossible à garder sous $MEMORY/plans/"
+  plan_template "$(sed -n '1s/^# Plan — //p' "$to")" >"$f"
+  journal_add "$d" plan "forge.sh plan-new" - "nouveau plan en mode $mode ; l'ancien, $steps étape(s)$( ((open)) && echo " dont $open abandonnée(s)"), est gardé dans $MEMORY/plans/${to##*/}"
+  state_write "$d" "$mode" inventaire
+  say "nouveau plan ouvert — l'ancien est dans $MEMORY/plans/${to##*/} ; l'accord est en attente"
+}
+
 # plan_field <file> <n> <key>: the value of a key of step n.
 plan_field() {
   H="### $2. " K="- $3 : " awk 'index($0, "### ") == 1 { inside = (index($0, ENVIRON["H"]) == 1) }
@@ -350,9 +375,11 @@ cmd_accord_line() {
   say "- accord : « Oui » — $(now_iso) — cadrage $(cadrage_hash "$d")"
 }
 
-# red_then_green <dir> <n>: the journal shows, for the step, a failing run then a passing one.
+# red_then_green <dir> <n>: the journal shows, for the step, a failing run then a passing one —
+# since the current plan was opened: the proofs of an earlier plan do not count.
 red_then_green() {
-  awk -F ' [|] ' -v n="$2" '$2 == n && $4 ~ /^[0-9]+$/ { if ($4 != 0) red = 1; else if (red) green = 1 }
+  awk -F ' [|] ' -v n="$2" '$2 == "plan" { red = 0; green = 0 }
+    $2 == n && $4 ~ /^[0-9]+$/ { if ($4 != 0) red = 1; else if (red) green = 1 }
     END { exit !green }' "$1/$MEMORY/JOURNAL.md"
 }
 

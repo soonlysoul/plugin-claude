@@ -85,7 +85,7 @@ gaps_root() {
   if adopted "$d"; then
     [[ -n $(find "$d" -maxdepth 1 -type f \( -name 'LICENSE*' -o -name 'COPYING*' \) -size +0 2>/dev/null) ]] \
       || echo "[racine] LICENSE absente : la licence du plugin d'origine est gardée telle quelle"
-    grep -qE '^## Origine' "$d/README.md" 2>/dev/null \
+    grep -qE '^## Origine?$' "$d/README.md" 2>/dev/null \
       || echo "[racine] README.md sans section « ## Origine » : l'auteur, la source et la licence du plugin d'origine"
   else
     { [[ -f $d/LICENSE ]] && grep -q '^MIT License' "$d/LICENSE" && grep -qE 'Copyright \(c\) [0-9]{4} Soon$' "$d/LICENSE"; } \
@@ -100,7 +100,7 @@ gaps_root() {
   [[ -f $d/.gitignore ]] || echo "[racine] .gitignore absent"
   [[ ! -e $d/CLAUDE.md ]] || echo "[racine] CLAUDE.md à la racine : un plugin ne le charge pas"
   while IFS= read -r entry; do
-    [[ -z $entry || $entry == .* ]] && continue
+    [[ -z $entry || $entry == .* || " ${FOREIGN_MEMORY[*]} " == *" $entry "* ]] && continue
     if [[ -d $d/$entry ]]; then [[ $ROOT_DIRS == *" $entry "* ]] && continue
     else [[ $ROOT_FILES == *" $entry "* || $entry == LICENSE.* || $entry == COPYING* ]] && continue; fi
     echo "[arborescence] $entry hors modèle — à la racine : les dossiers de composants de la plateforme, scripts, servers, tests, docs, assets et les fichiers du modèle"
@@ -108,7 +108,12 @@ gaps_root() {
 }
 
 # M6 memory.
-gaps_memory() { memory_form_errors "$1" | sed 's/^/[mémoire] /'; }
+gaps_memory() {
+  local foreign
+  memory_form_errors "$1" | sed 's/^/[mémoire] /'
+  foreign=$(foreign_memory "$1" | tr '\n' ' ')
+  [[ -z $foreign ]] || echo "[mémoire] mémoire d'un autre format, à reprendre sans rien perdre (forge.sh import-memory) : ${foreign% }"
+}
 
 # M16 harness.
 gaps_harness() {
