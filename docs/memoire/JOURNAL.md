@@ -9,3 +9,4 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | inventaire | claude --plugin-dir . plugin details plugin-essai (sonde) | 0 | Always-on: ~68 tok ; un skill à disable-model-invocation est compté
 2026-12-07 | inventaire | lecture de soonlysoul/plugin-plugin 96ab13f | 0 | REPRISE-PLUGIN-PLUGIN.md écrit
 2026-12-07 | plan | écriture de docs/memoire/PLAN.md | 0 | 15 étapes, accord en attente
+2026-12-07 | accord | AskUserQuestion « Approuver le plan ? » | 0 | « Oui », sans note

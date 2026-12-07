@@ -1,8 +1,8 @@
 # État — plugin-forge
 
 - mode : créer
-- phase : accord
-- étape suivante : présenter le cadrage et le plan, demander « Approuver le plan ? »
+- phase : travail
+- étape suivante : 1. Charpente du plugin
 - dernière vérification verte : aucune
 - mis à jour : 2026-12-07
 

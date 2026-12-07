@@ -4,7 +4,8 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 
 ## Accord
 
-- en attente
+- accord : « Oui » — 2026-12-07T09:28:48Z — cadrage b3e6241722bac25d438ec57203d4403692ddd203
+- question : « Approuver le plan ? » ; réponse de Soon recopiée mot pour mot, sans note ; recopiée par Claude, les hooks de plugin-forge n'étant pas chargés dans cette session
 
 ## Étapes
 
