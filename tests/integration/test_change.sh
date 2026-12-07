@@ -26,7 +26,13 @@ ko "check relève les écarts" forge check "$d"
 git -C "$d" add -A; git -C "$d" commit -q -m "docs(memoire): audit"
 
 forge cadrage-set "$d" nom dit plugin-sql >/dev/null
-git -C "$d" add -A; git -C "$d" commit -q -m "docs(memoire): nom"
+# The model commits are steps of the plan: they wait for Soon's approval like any other.
+ko "sans accord, conform --commit est refusé" forge conform "$d" --commit
+has "le refus nomme l'accord" "$OUT" "accord"
+forge plan-add "$d" "Mise au modèle" "le plugin suit docs/MODELE.md" "tout le plugin" "forge.sh check" "bash tests/run-all.sh" "chore(modele): une sorte de correction par commit" >/dev/null
+line=$(forge accord-line "$d"); sed -i "s/^- en attente\$/${line//\//\\/}/" "$m/PLAN.md"
+forge state "$d" phase=travail >/dev/null
+git -C "$d" add -A; git -C "$d" commit -q -m "docs(memoire): cadrage, plan et accord"
 ko "conform corrige ce qui est mécanique et dit ce qui reste" forge conform "$d" --commit
 remaining=$OUT
 same "conform laisse un arbre propre" "$(git -C "$d" status --porcelain)" ""
@@ -79,6 +85,17 @@ fi
 count=$(git -C "$d" rev-list --count HEAD)
 ok "un second conform ne trouve plus rien" forge conform "$d" --commit
 same "un second conform ne commite rien" "$(git -C "$d" rev-list --count HEAD)" "$count"
+
+has "l'accord vaut toujours après la mise au modèle : le cadrage n'a pas bougé" "$(forge accord "$d")" "accord valide"
+
+# A memory in another format is imported before the approval: the import completes the cadrage.
+g=$TMP/avec-memoire
+make_foreign "$g"; add_pp_memory "$g"
+forge audit "$g" >/dev/null
+line=$(forge accord-line "$g"); sed -i "s/^- en attente\$/${line//\//\\/}/" "$g/docs/memoire/PLAN.md"
+git -C "$g" add -A; git -C "$g" commit -q -m "docs(memoire): audit et accord"
+ko "conform --commit refuse tant qu'une mémoire d'un autre format reste à reprendre" forge conform "$g" --commit
+has "le refus renvoie à import-memory" "$OUT" "import-memory"
 
 # Without --commit, and outside a repository: fixes applied, nothing committed.
 e=$TMP/sans-depot

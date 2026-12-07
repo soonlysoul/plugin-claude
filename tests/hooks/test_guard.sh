@@ -401,6 +401,17 @@ refused "echo '$line' >> docs/memoire/PLAN.md" "$pending"
 refused "sed -i 's/^- en attente/$line/' docs/memoire/PLAN.md" "$pending"
 refused "printf '%s\\n' \"$line\" >> $plan" "$other"
 allowed 'git commit -m "docs(memoire): accord de Soon"' "$pending"
+# During the work nothing is committed without a valid approval: a session that cannot ask
+# (subagent, claude -p) works on hypotheses, generates, and commits nothing.
+phase() { printf '# État — essai\n\n- mode : créer\n- phase : %s\n' "$2" >"$1/docs/memoire/ETAT.md"; }
+phase "$pending" travail; phase "$stale" travail; phase "$managed" travail
+refused 'git commit -m "feat: skill review"' "$pending"
+has "la raison du refus nomme l'accord" "$HOOK_STDERR" "accord"
+refused "git -C $pending commit -am x" "$other"
+refused 'git add -A && git commit -m "feat: skill review"' "$stale"
+allowed 'git commit -m "feat: skill review"' "$managed"
+phase "$pending" plan
+allowed 'git commit -m "docs(memoire): plan"' "$pending"
 nojq=$W/bin-accord-sans-jq; mkdir -p "$nojq"; ln -s "$(command -v git)" "$nojq/git"; ln -s "$(command -v grep)" "$nojq/grep"
 run_hook "$GUARD" "$(tool_input Edit "$(jq -nc --arg p "$plan" --arg t "$line" '{file_path: $p, new_string: $t}')" "$pending")" "PATH=$nojq"
 expect_blocked "refusé : jq absent, Edit de PLAN.md qui parle d'accord"

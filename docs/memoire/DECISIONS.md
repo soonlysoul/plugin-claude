@@ -49,3 +49,19 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : la validation stricte verte est une condition de fin (critère f) ; claude.ai et Cowork refusent un plugin qui porte bin/ (fait bin-warns-in-strict, 2.1.337)
 - tranché par : Claude
 - révisable : oui — à confirmer par Soon au bilan
+
+## 2026-12-07 — Comment garantir qu'une session sans AskUserQuestion ne commite rien ?
+
+- choix : la garde refuse git commit dans un dépôt géré dès que ETAT.md dit « phase : travail » sans accord valide ; forge.sh conform --commit exige le même accord ; avant le travail, les commits de mémoire restent permis
+- alternatives écartées : s'en remettre à la seule consigne du skill ; refuser tout commit avant l'accord, mémoire comprise
+- raison : le mode hypothèses génère sans jamais avoir d'accord : c'est le seul cas où le travail commence sans lui, et un contrôle déterministe vaut mieux qu'une consigne
+- tranché par : Claude, dans le cadre du plan approuvé
+- révisable : oui
+
+## 2026-12-07 — Comment modifier un plugin déjà géré dont le plan est terminé ?
+
+- choix : forge.sh plan-new : l'ancien plan est gardé sous docs/memoire/plans/, l'accord revient en attente, les preuves rouge-vert de l'ancien plan ne comptent plus
+- alternatives écartées : ajouter des étapes au plan terminé ; réécrire PLAN.md à la main
+- raison : un nouveau changement demande un nouvel accord ; sans remise à zéro, « step done 1 » passerait sur les preuves de l'ancienne étape 1
+- tranché par : Claude, dans le cadre du plan approuvé
+- révisable : oui

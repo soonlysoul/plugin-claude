@@ -57,17 +57,13 @@ fix_harness() { copy_harness "$1" --missing; }
 
 # M1, M3: the name the cadrage holds, Soon as author, the dedicated repository.
 fix_manifest() {
-  local d=$1 pj=$1/.claude-plugin/plugin.json name old wanted repo licence file line cited
+  local d=$1 pj=$1/.claude-plugin/plugin.json name old wanted repo licence file cited
   name=$(plugin_name "$d") old=$name
   wanted=$(sed -n -E 's/^- nom : (.+) — \[(dit|proposé|hypothèse)\] [0-9-]+$/\1/p' "$d/$MEMORY/CADRAGE.md" | head -n 1)
   if [[ -n $wanted && $wanted != "$name" && -z $(name_error "$wanted") ]]; then
     json_edit "$pj" --arg n "$wanted" '.name = $n'
     name=$wanted
     echo "nom : $old → $name"
-    for file in "$d/$MEMORY"/{ETAT,CADRAGE,PLAN,DECISIONS,JOURNAL,AUDIT}.md; do
-      line=$(head -n 1 "$file" 2>/dev/null)
-      [[ $line != '# '*' — '* ]] || replace_line "$file" '# ' "${line%% — *} — $name"
-    done
     cited=$(visible_files "$d" | grep -vE "^($MEMORY/|CHANGELOG\.md$|\.claude-plugin/)" | while IFS= read -r file; do
       grep -qIwF -- "$old" "$d/$file" 2>/dev/null && printf '%s ' "$file"; done)
     [[ -z $cited ]] || echo "l'ancien nom « $old » reste cité, à relire : ${cited% }"
@@ -289,6 +285,12 @@ cmd_conform() {
     --commit)
       CONFORM_COMMIT=1
       git -C "$d" rev-parse --show-toplevel >/dev/null 2>&1 || die "pas de dépôt git dans $d : conform sans --commit, ou « git init » d'abord"
+      # The model commits are steps of the plan: no commit before Soon's approval. The import of
+      # another format's memory completes the cadrage, so it comes before the approval.
+      [[ $(accord_status "$d") == valide ]] \
+        || die "conform --commit attend l'accord de Soon sur le plan (forge.sh accord) ; sans accord, conform sans --commit corrige et ne commite rien"
+      [[ -z $(foreign_memory "$d") ]] \
+        || die "une mémoire d'un autre format reste à reprendre : forge.sh import-memory d'abord — l'import complète le cadrage, il précède l'accord"
       [[ -z $(git -C "$d" status --porcelain -- .) ]] \
         || die "arbre de travail non propre : commiter ou remiser d'abord, pour que chaque correction ait son commit" ;;
     *) die "usage : conform <dir> [--commit]" ;;

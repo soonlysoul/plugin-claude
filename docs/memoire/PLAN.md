@@ -97,7 +97,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/integration/test_create.sh` et `tests/integration/test_resume.sh`, rouges d'abord
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: création en mode hypothèses et reprise depuis ETAT.md`
-- statut : à faire
+- statut : fait
 
 ### 11. Modifier : audit, import de mémoire, mise au modèle
 

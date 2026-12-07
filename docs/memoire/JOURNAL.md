@@ -53,3 +53,13 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 11 | bash tests/integration/test_replan.sh | 0 | nouveau plan sur un plugin déjà géré : 19 réussis, 0 échoués, 0 sautés
 2026-12-07 | 8 | bash tests/run-all.sh | 0 | suite verte : 21 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
 2026-12-07 | 11 | bash tests/run-all.sh | 0 | suite verte : 21 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 10 | bash tests/integration/test_create.sh (rouge, avant inventory.sh et la reprise depuis le plan) | 1 | créer un plugin de bout en bout, en mode hypothèses : 36 réussis, 9 échoués, 0 sautés
+2026-12-07 | 10 | bash tests/integration/test_resume.sh (rouge, avant inventory.sh et la reprise depuis le plan) | 1 | reprendre après une coupure : 23 réussis, 4 échoués, 0 sautés
+2026-12-07 | 10 | bash tests/hooks/test_guard.sh (rouge, avant la règle du commit sans accord) | 1 | garde des gestes interdits : 368 réussis, 4 échoués, 0 sautés
+2026-12-07 | 10 | bash tests/integration/test_create.sh | 0 | créer un plugin de bout en bout, en mode hypothèses : 45 réussis, 0 échoués, 0 sautés
+2026-12-07 | 10 | bash tests/integration/test_resume.sh | 0 | reprendre après une coupure : 27 réussis, 0 échoués, 0 sautés
+2026-12-07 | 10 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 372 réussis, 0 échoués, 0 sautés
+2026-12-07 | 10 | bash tests/integration/test_change.sh (rouge, avant l'accord exigé par conform --commit) | 1 | modifier un plugin tiers : audit et mise au modèle : 43 réussis, 3 échoués, 0 sautés
+2026-12-07 | 10 | bash tests/integration/test_change.sh | 1 | modifier un plugin tiers : audit et mise au modèle : 45 réussis, 1 échoués, 0 sautés
+2026-12-07 | 10 | bash tests/integration/test_change.sh | 0 | modifier un plugin tiers : audit et mise au modèle : 46 réussis, 0 échoués, 0 sautés
+2026-12-07 | 10 | bash tests/run-all.sh | 0 | suite verte : 23 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes

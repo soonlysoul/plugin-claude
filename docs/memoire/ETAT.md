@@ -2,8 +2,8 @@
 
 - mode : créer
 - phase : travail
-- étape suivante : 10. Créer de bout en bout, reprendre après une coupure
-- dernière vérification verte : 2026-12-07, étape 11
+- étape suivante : 12. Préparer une publication
+- dernière vérification verte : 2026-12-07, étape 10
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

@@ -487,12 +487,14 @@ cmd_decide() {
   say "décision consignée"
 }
 
-# @cmd resume <dir> — où reprendre, depuis le disque : mode, phase, étape suivante, accord, lignes encore à demander, blocages
+# @cmd resume <dir> — où reprendre, depuis le disque : mode, phase, étape suivante, accord, lignes encore à demander, blocages ; remet ETAT.md d'accord avec le plan et le cadrage
 cmd_resume() {
-  local d m keys errors
+  local d m keys errors last
   d=$(abs_dir "${1:-}") || exit 2
   m=$d/$MEMORY
   [[ -f $m/ETAT.md ]] || die "pas de $MEMORY/ETAT.md dans $d : rien à reprendre"
+  # A cut may fall between two writes: the plan and the cadrage are the authority, ETAT.md follows.
+  [[ ! -f $m/PLAN.md || ! -f $m/CADRAGE.md ]] || state_write "$d"
   say "reprise de $(sed -n '1s/^# État — //p' "$m/ETAT.md") — mode $(state_get "$d" mode), phase $(state_get "$d" phase)"
   say "étape suivante : $(state_get "$d" 'étape suivante')"
   say "accord : $(accord_status "$d")"
@@ -501,6 +503,8 @@ cmd_resume() {
   say "blocages : $(awk '/^## / { inside = ($0 == "## Blocages ouverts") } inside && /^- / { sub(/^- /, ""); printf "%s%s", sep, $0; sep = " ; " }' "$m/ETAT.md")"
   say "hypothèses à confirmer : $(grep -cE ' — \[hypothèse\] [0-9-]+$' "$m/CADRAGE.md")"
   say "dernière vérification verte : $(state_get "$d" 'dernière vérification verte')"
+  last=$(grep -E '^[0-9]' "$m/JOURNAL.md" 2>/dev/null | tail -n 1)
+  say "dernier fait du journal : ${last:-aucun}"
   errors=$(memory_form_errors "$d")
   [[ -z $errors ]] || say "mémoire hors forme : $(grep -c . <<<"$errors") erreur(s) — forge.sh memory-check"
 }

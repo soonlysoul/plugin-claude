@@ -7,7 +7,8 @@
 # (no .git/plugin-forge-publication marker), and an AskUserQuestion whose answer Claude filled in.
 # In a managed repository, an outgoing gesture (a push, a pull request, a repository created) also
 # waits for Soon's approval, the line accord.sh writes in docs/memoire/PLAN.md; Claude may not
-# write that line itself.
+# write that line itself. Once ETAT.md says the work has begun, a commit waits for it too: a
+# session that could not ask works on hypotheses and commits nothing.
 # Only what runs is judged: the command is split into the simple commands the shell would run; a
 # quoted text, a comment and the body of a heredoc are data; $(…), `…`, <(…), bash -c and eval are
 # judged in turn; cd and git -C move the folder that decides the context. A variable is not
@@ -66,7 +67,7 @@ R_MERGE="Fusionner une PR est une décision de Soon. $SOON"
 R_DELETE="Un dépôt supprimé ou un historique réécrit ne se rattrape pas. $SOON"
 R_MARKET="La marketplace soon ne change que pendant une publication, que Soon demande (skill release)."
 R_UNREAD="Dans son contexte, la garde refuse ce qu'elle ne peut pas lire."
-R_ACCORD="Un geste sortant attend le « Oui » de Soon à « Approuver le plan ? », inscrit dans docs/memoire/PLAN.md pour le cadrage actuel (forge.sh accord)."
+R_ACCORD="Un geste sortant, et tout commit une fois le travail commencé, attend le « Oui » de Soon à « Approuver le plan ? », inscrit dans docs/memoire/PLAN.md pour le cadrage actuel (forge.sh accord)."
 R_WRITTEN="La ligne d'accord n'est écrite que par le hook, sur la réponse de Soon — ou par Soon lui-même (forge.sh accord-line)."
 
 # need_accord <gesture>: an outgoing gesture leaves a managed repository only once PLAN.md carries
@@ -196,7 +197,12 @@ judge_git() {
   case $sub in
     push) git_push "$target" "$@" ;;
     filter-branch | filter-repo) deny "git $sub" "$R_DELETE" ;;
-    commit) [[ $CTX == market ]] && deny "git commit dans une copie de la marketplace soon" "$R_MARKET" ;;
+    commit)
+      [[ $CTX == market ]] && deny "git commit dans une copie de la marketplace soon" "$R_MARKET"
+      # The work phase without approval is a session that could not ask: it commits nothing.
+      if [[ $CTX == managed ]] && grep -q '^- phase : travail$' "$ROOT/docs/memoire/ETAT.md" 2>/dev/null; then
+        need_accord "git commit pendant le travail"
+      fi ;;
     tag)
       for arg in "$@"; do
         case $arg in
