@@ -42,3 +42,13 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 9 | bash tests/integration/test_triggers.sh | 0 | déclencheurs des skills : 18 réussis, 0 échoués, 0 sautés
 2026-12-07 | 9 | bash tests/integration/test_cost.sh | 0 | coût en contexte : 19 réussis, 0 échoués, 0 sautés
 2026-12-07 | 9 | bash tests/run-all.sh | 0 | suite verte : 17 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 11 | bash tests/integration/test_import.sh (rouge, avant audit.sh, import.sh, conform.sh) | 1 | import d'une mémoire au format de plugin-plugin : 7 réussis, 29 échoués, 0 sautés
+2026-12-07 | 11 | bash tests/integration/test_change.sh (rouge, avant audit.sh, import.sh, conform.sh) | 1 | modifier un plugin tiers : audit et mise au modèle : 12 réussis, 27 échoués, 0 sautés
+2026-12-07 | 11 | bash tests/integration/test_replan.sh (rouge, avant plan-new) | 1 | nouveau plan sur un plugin déjà géré : 3 réussis, 16 échoués, 0 sautés
+2026-12-07 | 8 | bash tests/integration/test_components.sh (rouge, avant scripts/lib/components.sh — copie de travail du sous-agent) | 1 | composants d'un plugin généré : 31 réussis, 142 échoués, 0 sautés
+2026-12-07 | 8 | bash tests/integration/test_components.sh | 0 | composants d'un plugin généré : 189 réussis, 0 échoués, 0 sautés
+2026-12-07 | 8 | bash tests/integration/test_scaffold.sh | 0 | charpente d'un plugin généré : 34 réussis, 0 échoués, 0 sautés
+2026-12-07 | 11 | bash tests/integration/test_change.sh | 0 | modifier un plugin tiers : audit et mise au modèle : 41 réussis, 0 échoués, 0 sautés
+2026-12-07 | 11 | bash tests/integration/test_import.sh | 0 | import d'une mémoire au format de plugin-plugin : 36 réussis, 0 échoués, 0 sautés
+2026-12-07 | 11 | bash tests/integration/test_replan.sh | 0 | nouveau plan sur un plugin déjà géré : 19 réussis, 0 échoués, 0 sautés
+2026-12-07 | 8 | bash tests/run-all.sh | 0 | suite verte : 21 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes

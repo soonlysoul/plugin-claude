@@ -49,7 +49,7 @@ gaps_hooks() {
                  | map(tostring) | join("\u001f")' "$hooks_json")
   while IFS=$'\x1f' read -r event matcher type command arg0 on_failure argc timeout; do
     [[ -n $event ]] || continue
-    label="$event${matcher:+ [$matcher]} ${arg0##*/}"
+    label="$event${matcher:+ [$matcher]}${arg0:+ ${arg0##*/}}"
     # http, mcp_tool, prompt and agent hooks carry no script: the platform checks their form.
     [[ $type == command ]] || continue
     if [[ $command != bash || $argc != 1 ]]; then
@@ -163,8 +163,211 @@ gaps_mcp() {
   done < <(jq -r '(.mcpServers // .) | keys_unsorted[]' "$file")
 }
 
-# M15 the other kinds of components.
-gaps_kinds() { :; }
+# M15 the other kinds of components, in the form the documentation gives them. `claude plugin
+# validate` reads none of .lsp.json, monitors, themes, workflows, output styles, eval cases, nor
+# what a channel is bound to; what it does read (hooks without a script, the hooks module,
+# userConfig, dependencies) is checked here too, so a plugin's suite sees it without Claude Code.
+LSP_FIELDS='["command","extensionToLanguage","args","transport","env","initializationOptions","settings","workspaceFolder","startupTimeout","shutdownTimeout","requestTimeout","restartOnCrash","maxRestarts","diagnostics"]'
+OPTION_FIELDS='["type","title","description","required","default","options","multiple","sensitive","min","max"]'
+GRADER_TYPES='regex|tool_used|tool_order|file_exists|llm|baseline'
+EVAL_PROMPT_FIELDS='schema_version|name|description|tags|plugins|runs|expected_outcome|model|max_turns|timeout_seconds|allowed_tools|disallowed_tools|append_system_prompt|env'
+
+# _kinds_say <file>: stdin, one defect per line, as « [composants] <file> : <defect> ».
+_kinds_say() { sed "s#^#[composants] $1 : #"; }
+# _kinds_body <file>: fails when nothing but blank lines follows the frontmatter, if there is one.
+_kinds_body() {
+  awk 'NR == 1 && $0 == "---" { fm = 1; next } fm == 1 { if ($0 == "---") fm = 2; next } /[^ \t\r]/ { found = 1 } END { exit !found }' "$1" 2>/dev/null
+}
+
+# Hooks that carry no script, and the hooks module.
+_kinds_hooks() {
+  local d=$1 f=hooks/hooks.json module plugin
+  [[ -f $d/$f ]] && jq -e '(.hooks // {}) | type == "object"' "$d/$f" >/dev/null 2>&1 || return 0
+  plugin=$(jq -r '.name // "" | tostring' "$d/.claude-plugin/plugin.json" 2>/dev/null)
+  jq -r --arg p "plugin:$plugin:" --argjson own "$(jq -c '(.mcpServers // .) | keys' "$d/.mcp.json" 2>/dev/null || echo '[]')" '
+    ((.hooks // {}) | to_entries[] | .key as $event | .value[]? | (.matcher // "") as $m | .hooks[]?
+      | ($event + (if $m == "" then "" else " [" + $m + "]" end)) as $at
+      | if .type == "command" then empty
+        elif .type == "http" then
+          (if (.url | type) == "string" and (.url | test("^https://|^http://(localhost|127\\.0\\.0\\.1)")) then empty
+           else $at + " : hook http sans url en https" end)
+        elif .type == "mcp_tool" then
+          (if (.server | type) != "string" or (.tool | type) != "string" then $at + " : hook mcp_tool sans server ou sans tool"
+           elif (.server as $s | $own | index($s)) != null then
+             $at + " : hook mcp_tool, serveur « " + .server + " » nommé nu — pour un serveur du plugin, " + $p + .server + " attendu"
+           elif (.server | startswith($p)) and ((.server[($p | length):]) as $s | $own | index($s)) == null then
+             $at + " : hook mcp_tool, serveur « " + .server + " » absent de .mcp.json"
+           else empty end)
+        elif .type == "prompt" or .type == "agent" then
+          (if (.prompt | type) == "string" and (.prompt | length) > 0 then empty else $at + " : hook " + .type + " sans prompt" end)
+        else $at + " : type de hook « " + (.type // "" | tostring) + " » inconnu — command, http, mcp_tool, prompt ou agent" end),
+    (if (.modules // [] | type) != "array" then "modules : une liste d’un chemin attendue"
+     elif (.modules // [] | length) > 1 then "modules : " + (.modules | length | tostring) + " modules de hooks listés, la plateforme en accepte un seul par plugin"
+     else empty end)' "$d/$f" | _kinds_say "$f"
+  while IFS= read -r module; do
+    module=hooks/${module#./}
+    [[ ! -f $d/$module ]] || grep -qE 'export[[:space:]]+(async[[:space:]]+)?function[[:space:]]+register[^A-Za-z0-9_]|export[[:space:]]+(const|let|var)[[:space:]]+register[^A-Za-z0-9_]|export[[:space:]]*\{[^}]*register' "$d/$module" \
+      || echo "[composants] $module : module de hooks sans export de register(on) — la plateforme ne le charge pas"
+  done < <(jq -r '.modules[]? // empty | strings' "$d/$f" 2>/dev/null)
+}
+
+_kinds_lsp() {
+  local d=$1 f=.lsp.json
+  [[ -f $d/$f ]] || return 0
+  if ! jq -e 'type == "object"' "$d/$f" >/dev/null 2>&1; then
+    echo "[composants] $f : illisible — un objet JSON, un serveur de langage par clé"
+    return
+  fi
+  jq -r --argjson known "$LSP_FIELDS" 'to_entries[] | ("serveur " + .key + " : ") as $at | .value
+    | if type != "object" then $at + "un objet attendu"
+      else
+        (if (.command | type) != "string" or .command == "" then $at + "command absent — le binaire du serveur de langage"
+         elif (.command | test(" ")) and (.command | startswith("/") | not) then $at + "command avec des espaces — le binaire seul, ses arguments dans args"
+         else empty end),
+        (if (.extensionToLanguage | type) != "object" or (.extensionToLanguage | length) == 0 then
+           $at + "extensionToLanguage absent — au moins une extension, comme {\".go\": \"go\"}"
+         else (.extensionToLanguage | keys[] | select(startswith(".") | not) | $at + "extension « " + . + " » sans point en tête") end),
+        (keys[] | select(. as $k | $known | index($k) == null) | $at + "champ « " + . + " » inconnu de la plateforme")
+      end' "$d/$f" | _kinds_say "$f"
+}
+
+_kinds_styles_themes() {
+  local d=$1 file rel
+  for file in "$d"/output-styles/*.md; do
+    rel=${file#"$d"/}
+    # The platform takes a style without frontmatter; the model wants what the /config picker shows.
+    [[ -n $(fm_value "$file" name) && -n $(fm_value "$file" description) ]] \
+      || echo "[composants] $rel : en-tête sans name ou sans description — ce que le sélecteur /config affiche"
+    _kinds_body "$file" || echo "[composants] $rel : style sans consigne sous l'en-tête"
+  done
+  for file in "$d"/themes/*.json; do
+    rel=${file#"$d"/}
+    if ! jq -e 'type == "object"' "$file" >/dev/null 2>&1; then echo "[composants] $rel : illisible — un objet JSON avec name, base et overrides"; continue; fi
+    jq -r '(if (.name | type) != "string" or .name == "" then "name absent" else empty end),
+           (if (.base | type) != "string" or .base == "" then "base absent — le thème intégré dont il part, comme dark ou light" else empty end),
+           (if has("overrides") and (.overrides | type) != "object" then "overrides n’est pas un objet de couleurs" else empty end)' "$file" | _kinds_say "$rel"
+  done
+}
+
+_kinds_monitors() {
+  local d=$1 f=monitors/monitors.json name skill
+  [[ -f $d/$f ]] || return 0
+  if ! jq -e 'type == "array"' "$d/$f" >/dev/null 2>&1; then
+    echo "[composants] $f : illisible — une liste JSON de moniteurs"
+    return
+  fi
+  jq -r 'to_entries[] | ("moniteur " + (.value.name? // (.key + 1) | tostring) + " : ") as $at | .value
+    | if type != "object" then $at + "un objet attendu"
+      else
+        (("name", "command", "description") as $k | select((.[$k] | type) != "string" or .[$k] == "") | $at + $k + " absent"),
+        (keys[] | select(. != "name" and . != "command" and . != "description" and . != "when") | $at + "champ « " + . + " » inconnu de la plateforme"),
+        (select(has("when") and ((.when | type) != "string" or (.when | test("^(always|on-skill-invoke:.+)$") | not)))
+          | $at + "when hors forme — always ou on-skill-invoke:<skill>"),
+        (select((.command | type) == "string" and (.command | contains("${user_config.")))
+          | $at + "la commande lit ${user_config.…}, qu’un moniteur ne reçoit pas : il ne démarre pas")
+      end' "$d/$f" | _kinds_say "$f"
+  jq -r '[.[] | objects | .name | strings] | group_by(.)[] | select(length > 1) | "moniteur " + .[0] + " : nom en double"' "$d/$f" | _kinds_say "$f"
+  while IFS=$'\t' read -r name skill; do
+    [[ -z $skill || -f $d/skills/$skill/SKILL.md ]] || echo "[composants] $f : moniteur $name : when nomme le skill « $skill », absent du plugin"
+  done < <(jq -r '.[] | objects | select((.when | type) == "string" and (.when | startswith("on-skill-invoke:"))) | [(.name // "" | tostring), .when[16:]] | @tsv' "$d/$f")
+}
+
+_kinds_workflows() {
+  local d=$1 file
+  for file in "$d"/workflows/*.js; do
+    # meta is the first statement, a plain literal: comments and blank lines may come before it.
+    awk '
+      state == 0 {
+        if (comment) { if ($0 ~ /\*\//) comment = 0; next }
+        if ($0 ~ /^[ \t\r]*$/ || $0 ~ /^[ \t]*\/\//) next
+        if ($0 ~ /^[ \t]*\/\*/) { if ($0 !~ /\*\//) comment = 1; next }
+        if ($0 !~ /^export const meta = \{/) { exit }
+        state = 1; first = NR
+      }
+      state == 1 {
+        line = " " $0
+        if (line ~ /[^A-Za-z0-9_]name[ \t]*:/) name = 1
+        if (line ~ /[^A-Za-z0-9_]description[ \t]*:/) description = 1
+        if ($0 ~ /^\}/ || (NR == first && $0 ~ /\}[ \t;\r]*$/)) state = 2
+      }
+      END {
+        if (state == 0) { print "la première instruction n’est pas « export const meta = { … } »"; exit }
+        if (!name) print "meta sans name"
+        if (!description) print "meta sans description"
+      }' "$file" | _kinds_say "${file#"$d"/}"
+  done
+}
+
+# The manifest fields that declare components: channels, userConfig, dependencies.
+_kinds_manifest() {
+  local d=$1 f=.claude-plugin/plugin.json
+  jq -e 'type == "object"' "$d/$f" >/dev/null 2>&1 || return 0
+  jq -r --argjson known "$OPTION_FIELDS" --argjson servers "$(jq -c '(.mcpServers // .) | keys' "$d/.mcp.json" 2>/dev/null || echo '[]')" '
+    (if has("channels") | not then empty
+     elif (.channels | type) != "array" then "channels : une liste attendue"
+     else (.channels | to_entries[] | ("channels, entrée " + (.key + 1 | tostring) + " : ") as $at | .value
+       | if type != "object" or ((.server | type) != "string") then $at + "server absent — le serveur MCP du plugin qui porte le channel"
+         elif (.server as $s | $servers | index($s)) == null then $at + "serveur « " + .server + " » absent de .mcp.json"
+         else empty end) end),
+    (if has("userConfig") | not then empty
+     elif (.userConfig | type) != "object" then "userConfig : un objet attendu, une option par clé"
+     else (.userConfig | to_entries[] | ("userConfig, option " + .key + " : ") as $at
+       | (select(.key | test("^[A-Za-z_][A-Za-z0-9_]*$") | not) | $at + "clé hors forme — lettres, chiffres et _, sans chiffre en tête"),
+         (.value | if type != "object" then $at + "un objet attendu"
+           else
+             (select((.type | type) != "string" or (.type | test("^(string|number|boolean|directory|file)$") | not))
+               | $at + "type « " + (.type // "" | tostring) + " » inconnu — string, number, boolean, directory ou file"),
+             (("title", "description") as $k | select((.[$k] | type) != "string" or .[$k] == "") | $at + $k + " absent"),
+             (keys[] | select(. as $k | $known | index($k) == null) | $at + "champ « " + . + " » inconnu de la plateforme")
+           end)) end),
+    (if has("dependencies") | not then empty
+     elif (.dependencies | type) != "array" then "dependencies : une liste attendue"
+     else (.dependencies | to_entries[] | ("dependencies, entrée " + (.key + 1 | tostring) + " : ") as $at | .value
+       | if type == "string" then (select(test("^[A-Za-z0-9][A-Za-z0-9._-]*(@[A-Za-z0-9][A-Za-z0-9._-]*)?$") | not) | $at + "« " + . + " » hors forme — nom ou nom@marketplace")
+         elif type == "object" then (select((.name | type) != "string" or .name == "") | $at + "name absent")
+         else $at + "un nom de plugin ou un objet {name, marketplace} attendu" end) end)' "$d/$f" | _kinds_say "$f"
+}
+
+# Eval cases: a directory under evals/ that holds a prompt.md or a case.yaml.
+_kinds_evals() {
+  local d=$1 files=$2 file case_dir graders value
+  while IFS= read -r case_dir; do
+    [[ -n $case_dir ]] || continue
+    graders=0
+    while IFS= read -r file; do
+      [[ $file == "$case_dir"/graders/*.md && $file != "$case_dir"/graders/*/* ]] || continue
+      graders=$((graders + 1))
+      value=$(fm_value "$d/$file" type)
+      [[ $value =~ ^($GRADER_TYPES)$ ]] || echo "[composants] $file : type de grader « $value » inconnu — ${GRADER_TYPES//|/, }"
+    done <<<"$files"
+    ((graders)) || grep -qE '^graders:' "$d/$case_dir/case.yaml" 2>/dev/null \
+      || echo "[composants] $case_dir : cas sans grader — il ne se charge pas ; au moins un graders/<nom>.md"
+    if [[ -f $d/$case_dir/prompt.md ]]; then
+      _kinds_body "$d/$case_dir/prompt.md" || echo "[composants] $case_dir/prompt.md : prompt vide — le corps est la demande envoyée à Claude"
+      value=$(frontmatter "$d/$case_dir/prompt.md" 2>/dev/null | grep -oE '^[A-Za-z_][A-Za-z0-9_-]*:' | tr -d ':' | grep -vxE "$EVAL_PROMPT_FIELDS" | tr '\n' ' ')
+      [[ -z $value ]] || echo "[composants] $case_dir/prompt.md : clé d'en-tête inconnue de la plateforme, le cas ne se charge pas : $value"
+    else
+      grep -qE '^[[:space:]]+prompt:' "$d/$case_dir/case.yaml" 2>/dev/null \
+        || echo "[composants] $case_dir : cas sans prompt — prompt.md, ou execution.prompt dans case.yaml"
+    fi
+  done < <(grep -E '^evals/.+/(prompt\.md|case\.yaml)$' <<<"$files" | grep -vE '^evals/results/|/graders/' | sed -E 's#/[^/]+$##' | sort -u)
+}
+
+gaps_kinds() {
+  local d=$1 files=$2
+  shopt -s nullglob
+  _kinds_hooks "$d"
+  _kinds_lsp "$d"
+  _kinds_styles_themes "$d"
+  _kinds_monitors "$d"
+  _kinds_workflows "$d"
+  _kinds_manifest "$d"
+  _kinds_evals "$d" "$files"
+  shopt -u nullglob
+  # bin/ is accepted by Claude Code and makes the strict validation fail.
+  ! grep -qE '^bin/' <<<"$files" \
+    || echo "[composants] bin/ : la validation stricte échoue dès que ce dossier existe (claude.ai et Cowork refusent un tel plugin) — un exécutable se range sous scripts/"
+}
 
 components_form_errors() {
   local files=${2:-}

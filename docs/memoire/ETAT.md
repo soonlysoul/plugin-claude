@@ -2,8 +2,8 @@
 
 - mode : créer
 - phase : travail
-- étape suivante : 8. Charpente et composants d'un plugin généré
-- dernière vérification verte : 2026-12-07, étape 9
+- étape suivante : 10. Créer de bout en bout, reprendre après une coupure
+- dernière vérification verte : 2026-12-07, étape 8
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

@@ -79,7 +79,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/integration/test_components.sh` — un plugin d'essai portant toutes les sortes passe la validation stricte et sa propre suite ; chaque test de composant vu rouge avant le composant — rouge tant que les commandes manquent
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: charpente et composants d'un plugin généré`
-- statut : à faire
+- statut : fait
 
 ### 9. Déclencheurs et coût
 
@@ -166,3 +166,4 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - 2026-12-07 : étapes 4 (base de faits) et 6 (garde) confiées à deux sous-agents en mode hypothèses, chacun dans une copie de travail hors du dépôt ; Claude relit, intègre et commite
 - 2026-12-07 : étape 8 : l'ajout des composants (forge.sh add, dix-sept sortes) confié à un troisième sous-agent dans une copie de travail ; la charpente (scaffold) est écrite par Claude
 - 2026-12-07 : ordre : pendant que les sous-agents tiennent les étapes 4, 6 et 8, Claude avance les parties indépendantes des étapes 5 (check), 7 (hook d'accord) et 9 ; les commits suivent l'ordre où les étapes se terminent
+- 2026-12-07 : étape 8 : le sous-agent des composants a été coupé par la limite d'usage, sa suite à 188 cas verts ; Claude a relu son travail, appliqué la décision sur bin/ (add bin refuse, check relève un bin/ existant) et l'a intégré
