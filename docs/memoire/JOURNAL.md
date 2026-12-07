@@ -117,3 +117,17 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 3 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 181 réussis, 0 échoués, 0 sautés
 2026-12-07 | 3 | bash tests/run-all.sh | 0 | suite verte : 30 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-07 | 3 | bash tests/run-all.sh | 0 | suite verte : 30 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | bascule | forge.sh handoff | - | consigne de l'étape 4 donnée à un contexte neuf : Chaîne de sessions claude -p
+2026-12-07 | 4 | bash tests/integration/test_relay.sh | 1 | relais de sessions claude -p : 72 réussis, 169 échoués, 0 sautés
+2026-12-07 | 4 | bash tests/integration/test_relay.sh | 0 | relais de sessions claude -p : 241 réussis, 0 échoués, 0 sautés
+2026-12-07 | 4 | bash tests/integration/test_relay.sh | 0 | relais de sessions claude -p : 257 réussis, 0 échoués, 0 sautés
+2026-12-07 | 4 | bash tests/run-all.sh | 0 | suite verte : 31 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 4 | claude plugin validate . --strict | 0 | √ Validation passed
+2026-12-07 | 4 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-07 | 4 | bash tests/integration/test_relay.sh | 0 | relais de sessions claude -p : 257 réussis, 0 échoués, 0 sautés
+2026-12-07 | 4 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 181 réussis, 0 échoués, 0 sautés
+2026-12-07 | 4 | bash tests/integration/test_relay.sh | 0 | relais de sessions claude -p : 260 réussis, 0 échoués, 0 sautés
+2026-12-07 | 4 | bash tests/run-all.sh | 0 | suite verte : 31 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 4 | claude plugin validate . --strict | 0 | √ Validation passed
+2026-12-07 | 4 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-07 | 4 | bash tests/run-all.sh | 0 | suite verte : 31 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

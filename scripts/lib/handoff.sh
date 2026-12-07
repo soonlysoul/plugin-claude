@@ -61,13 +61,26 @@ handed_off() {
     END { exit !seen }' "$1/$MEMORY/JOURNAL.md" 2>/dev/null
 }
 
+# handoff_journal <dir> <n> <command>: the trace of a switch — the brief of step n given to a
+# fresh context by that command —, written once per boundary.
+handoff_journal() {
+  handed_off "$1" "$2" \
+    || journal_add "$1" bascule "$3" - "consigne de l'étape $2 donnée à un contexte neuf : $(cut_bytes "$(plan_title "$1/$MEMORY/PLAN.md" "$2")" 120)"
+}
+
 # handoff_brief <dir> <n>: the brief of step n for a fresh context, built from the disk alone: what
 # the plan, the cadrage, the state and the journal say, then the instructions.
+# For a step already in progress — a context opened it and did not close it — the same brief says
+# so: the step is resumed, not started again. forge.sh handoff never gives that one, it refuses in
+# the middle of a step; forge.sh relay does, to the fresh session that follows one that did not
+# finish (scripts/lib/relay.sh).
 handoff_brief() {
-  local d=$1 n=$2 m=$1/$MEMORY f=$1/$MEMORY/PLAN.md state accord keys list total decisions key
+  local d=$1 n=$2 m=$1/$MEMORY f=$1/$MEMORY/PLAN.md state accord keys list total decisions key resumed=0
   state=$(state_text "$d")
   accord=$(accord_status "$d")
-  say "bascule — consigne de l'étape $n pour un contexte neuf, lue sur le disque par forge.sh handoff"
+  [[ $(plan_field "$f" "$n" statut) != 'en cours' ]] || resumed=1
+  if ((resumed)); then say "reprise — consigne de l'étape $n, déjà en cours, pour un contexte neuf, lue sur le disque par forge.sh relay"
+  else say "bascule — consigne de l'étape $n pour un contexte neuf, lue sur le disque par forge.sh handoff"; fi
   say "plugin : $(cut_bytes "$(sed -n '1s/^# État — //p' <<<"$state")" 120) — dossier $d"
   say "mode : $(cut_bytes "$(state_field "$state" mode)" 40) — phase : $(cut_bytes "$(state_field "$state" phase)" 40)"
   say "étape $n : $(cut_bytes "$(plan_title "$f" "$n")" 200)"
@@ -107,8 +120,13 @@ handoff_brief() {
   say "- This context is fresh: it knows this brief and the disk, and the disk is the authority. \`forge.sh\` stands for \`bash $FORGE_ROOT/scripts/forge.sh\`; \`forge.sh resume $d\` says the state again."
   say "- Nothing recorded is asked again: \`forge.sh cadrage-pending $d\` lists the only questions left. A context that cannot ask takes the recommended value as a hypothesis and notes it with \`forge.sh plan-note\`."
   say "- Read $FORGE_ROOT/docs/PARCOURS.md, section 4, then the files the step names."
-  say "- Start the step: \`forge.sh step $d start $n\`."
-  say "- The test first, seen red: \`forge.sh run $d $n -- <the step's test>\` fails before the work."
+  if ((resumed)); then
+    say "- The step is already under way: a context before this one opened it and did not close it. Do not start it again; the journal and \`git status\` say what is already done."
+    say "- The test first: when the journal shows no red run of the step's test, see it red before going on — \`forge.sh run $d $n -- <the step's test>\`."
+  else
+    say "- Start the step: \`forge.sh step $d start $n\`."
+    say "- The test first, seen red: \`forge.sh run $d $n -- <the step's test>\` fails before the work."
+  fi
   say "- Do the work. Never weaken a test to get green; each fact is written as it falls (forge.sh run, journal, decide, plan-note)."
   say "- Green: the same run passes, then the whole suite — \`forge.sh run $d $n -- bash tests/run-all.sh\` — and the step's verification."
   say "- A subagent commits nothing and reports: the main session reads its work again, runs the suite, marks the step done and commits."
@@ -141,7 +159,6 @@ cmd_handoff() {
     return 0
   fi
   handoff_brief "$d" "$n"
-  handed_off "$d" "$n" \
-    || journal_add "$d" bascule "forge.sh handoff" - "consigne de l'étape $n donnée à un contexte neuf : $(cut_bytes "$(plan_title "$f" "$n")" 120)"
+  handoff_journal "$d" "$n" "forge.sh handoff"
   return 0
 }
