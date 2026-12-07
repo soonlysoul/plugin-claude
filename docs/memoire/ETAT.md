@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 6. Mémoire à l'usage d'un plugin généré
-- dernière vérification verte : 2026-12-07, étape 5
+- étape suivante : 7. Reprise et bascule dans un plugin généré
+- dernière vérification verte : 2026-12-07, étape 6
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

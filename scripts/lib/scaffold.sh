@@ -8,9 +8,13 @@ MIN_CLAUDE_CODE=2.1.326
 # The harness every plugin carries, copied from plugin-forge's own.
 HARNESS_FILES=(tests/lib.sh tests/memory-form.sh tests/components-form.sh tests/static/test_manifest.sh
   tests/static/test_memory.sh tests/static/test_components.sh)
+# The form checker of a usage memory, copied from plugin-forge's own too — but only into a plugin
+# that keeps a state for its users: forge.sh add lays it with the state (scripts/lib/usage.sh).
+USAGE_FORM=tests/usage-form.sh
 
 # copy_harness <dir> [--missing]: the shared test files, and a suite that alerts beyond the context
-# budget instead of failing. With --missing, a file already there stays, and each file laid is named.
+# budget instead of failing. With --missing, a file already there stays, and each file laid is named;
+# a plugin that keeps a usage memory gets back the checker of its form.
 copy_harness() {
   local d=$1 file
   for file in "${HARNESS_FILES[@]}" tests/run-all.sh; do
@@ -20,6 +24,14 @@ copy_harness() {
     else cp "$FORGE_ROOT/$file" "$d/$file"; fi
     [[ ${2:-} != --missing ]] || echo "$file posé"
   done
+  [[ ${2:-} == --missing && -n $(usage_scripts "$d") ]] || return 0
+  ! copy_usage_form "$d" || echo "$USAGE_FORM posé"
+}
+# copy_usage_form <dir>: the form checker of a usage memory; one already there stays. Fails when
+# nothing was laid.
+copy_usage_form() {
+  [[ ! -e $1/$USAGE_FORM ]] || return 1
+  mkdir -p "$(dirname "$1/$USAGE_FORM")" && cp "$FORGE_ROOT/$USAGE_FORM" "$1/$USAGE_FORM"
 }
 
 # changelog_entry <version> <label> <heading> <line>: one entry of CHANGELOG.md.
@@ -101,6 +113,47 @@ bash, git et jq. Rien d'autre n'est installé.
 ${4:-MIT}.
 README
   fi
+}
+
+# plugin_lang <dir>: the language of a generated plugin — « anglais » or « français ». The line
+# « langue du plugin » of its cadrage says it; while that line has no value, the README the
+# scaffold wrote does; French otherwise, as the scaffold does without --lang.
+plugin_lang() {
+  local value
+  value=$(sed -n -E 's/^- langue du plugin : (.+) — \[.*$/\1/p' "$1/$MEMORY/CADRAGE.md" 2>/dev/null | head -n 1)
+  [[ -n $value ]] || ! grep -qE '^## (Troubleshooting|Security)$' "$1/README.md" 2>/dev/null || value=anglais
+  if [[ $value == *anglais* || $value == *nglish* || $value == en ]]; then echo anglais; else echo français; fi
+}
+
+# readme_usage_note <plugin> <name> <scope> <max> <lang>: what the README says of a usage memory —
+# which script keeps it, where it is written and how it is bounded; a state written into the
+# user's project is the project's to ignore or to version.
+readme_usage_note() {
+  local script="\`scripts/$2.sh\`" file bound
+  file="\`$(usage_where "$1" "$2" "$3")\`"
+  bound=$(usage_bound "$4" "$5")
+  case $5:$3 in
+    anglais:user)
+      echo "$script keeps a state for the user from one session to the next: it writes it to $file, outside the plugin's folder — $bound. Deleting that file erases the state." ;;
+    anglais:project)
+      echo "$script keeps a state per project from one session to the next: it writes it into the user's project, under $file — $bound. Ignoring that folder (\`.gitignore\`) or versioning it is the project's choice." ;;
+    *:user)
+      echo "$script tient un état pour l'utilisateur, d'une session à l'autre : il l'écrit dans $file, hors du dossier du plugin — $bound. Supprimer ce fichier efface l'état." ;;
+    *)
+      echo "$script tient un état par projet, d'une session à l'autre : il l'écrit dans le projet de l'utilisateur, sous $file — $bound. Ignorer ce dossier (\`.gitignore\`) ou le versionner est le choix du projet." ;;
+  esac
+}
+# readme_note_add <readme> <note> <lang>: the note becomes the last paragraph of the security
+# section — what the plugin's scripts read and write; without such a section, one is added at the
+# end. Nothing else of the README changes.
+readme_note_add() {
+  local heading='## Sécurité'
+  [[ $3 != anglais ]] || heading='## Security'
+  N=$2 H=$heading rewrite "$1" '
+    function note() { if (last != "") print ""; print ENVIRON["N"]; placed = 1 }
+    /^## / { if (inside && !placed) { note(); print "" } inside = ($0 ~ /^## (Sécurité|Security)[ \t]*$/) }
+    { print; last = $0 }
+    END { if (!placed) { if (!inside) { if (last != "") print ""; print ENVIRON["H"]; last = ENVIRON["H"] } note() } }'
 }
 
 # @cmd scaffold <dir> <nom> <description> [--lang français|anglais] — pose la charpente d'un plugin du modèle, sans dépôt ni commit ; garde la mémoire et le README déjà là

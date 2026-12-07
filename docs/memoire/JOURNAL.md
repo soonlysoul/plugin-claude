@@ -151,3 +151,16 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 5 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
 2026-12-07 | 5 | bash scripts/forge.sh cost . --alert | 0 | change : 150 en permanence, 2400 à l'appel
 2026-12-07 | 5 | bash tests/run-all.sh | 0 | suite verte : 32 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | bascule | forge.sh handoff | - | consigne de l'étape 6 donnée à un contexte neuf : Mémoire à l'usage d'un plugin généré
+2026-12-07 | 6 | bash tests/integration/test_usage_memory.sh | 1 | mémoire à l'usage d'un plugin généré : 59 réussis, 124 échoués, 0 sautés
+2026-12-07 | 6 | bash tests/integration/test_usage_memory.sh | 0 | mémoire à l'usage d'un plugin généré : 188 réussis, 0 échoués, 0 sautés
+2026-12-07 | 6 | bash tests/integration/test_usage_memory.sh | 0 | mémoire à l'usage d'un plugin généré : 195 réussis, 0 échoués, 0 sautés
+2026-12-07 | 6 | bash tests/run-all.sh | 0 | suite verte : 33 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 6 | claude plugin validate . --strict | 0 | √ Validation passed
+2026-12-07 | 6 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-07 | 6 | bash scripts/forge.sh cost . --alert | 0 | change : 150 en permanence, 2400 à l'appel
+2026-12-07 | 6 | bash tests/run-all.sh | 0 | suite verte : 33 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 6 | claude plugin validate . --strict | 0 | √ Validation passed
+2026-12-07 | 6 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-07 | 6 | bash scripts/forge.sh cost . --alert | 0 | change : 150 en permanence, 2400 à l'appel
+2026-12-07 | 6 | bash tests/run-all.sh | 0 | suite verte : 33 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
