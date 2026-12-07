@@ -61,7 +61,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/hooks/test_guard.sh` sur entrées simulées — chaque geste interdit refusé, chaque geste permis passé, texte cité entre guillemets ignoré, latence hors contexte — rouge tant que le hook manque
 - vérification : `bash tests/hooks/test_guard.sh` puis `bash tests/run-all.sh`
 - commit : `feat: garde PreToolUse des gestes interdits`
-- statut : à faire
+- statut : fait
 
 ### 7. Accord unique
 
@@ -164,3 +164,5 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 ## Écarts après l'accord
 
 - 2026-12-07 : étapes 4 (base de faits) et 6 (garde) confiées à deux sous-agents en mode hypothèses, chacun dans une copie de travail hors du dépôt ; Claude relit, intègre et commite
+- 2026-12-07 : étape 8 : l'ajout des composants (forge.sh add, dix-sept sortes) confié à un troisième sous-agent dans une copie de travail ; la charpente (scaffold) est écrite par Claude
+- 2026-12-07 : ordre : pendant que les sous-agents tiennent les étapes 4, 6 et 8, Claude avance les parties indépendantes des étapes 5 (check), 7 (hook d'accord) et 9 ; les commits suivent l'ordre où les étapes se terminent

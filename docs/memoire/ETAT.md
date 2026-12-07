@@ -3,7 +3,7 @@
 - mode : créer
 - phase : travail
 - étape suivante : 4. Base de faits et ré-audit
-- dernière vérification verte : 2026-12-07, étape 3
+- dernière vérification verte : 2026-12-07, étape 6
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

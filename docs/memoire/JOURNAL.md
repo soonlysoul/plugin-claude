@@ -19,3 +19,12 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 3 | bash tests/integration/test_lessons.sh (rouge, avant scripts/lib/lessons.sh) | 1 | leçons transverses : 9 réussis, 19 échoués, 0 sautés
 2026-12-07 | 3 | bash tests/integration/test_lessons.sh | 0 | leçons transverses : 28 réussis, 0 échoués, 0 sautés
 2026-12-07 | 3 | bash tests/run-all.sh | 0 | suite verte : 7 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 5 | bash tests/integration/test_check.sh (rouge, avant scripts/lib/check.sh) | 1 | contrôle des écarts au modèle : 5 réussis, 51 échoués, 0 sautés
+2026-12-07 | 8 | bash tests/integration/test_scaffold.sh (rouge, avant scripts/lib/scaffold.sh) | 1 | charpente d'un plugin généré : 8 réussis, 26 échoués, 0 sautés
+2026-12-07 | 7 | bash tests/hooks/test_accord.sh (rouge, avant hooks/scripts/accord.sh) | 1 | hook accord : 11 réussis, 16 échoués, 0 sautés
+2026-12-07 | 9 | bash tests/integration/test_triggers.sh (rouge, avant scripts/lib/triggers.sh) | 1 | déclencheurs des skills : 2 réussis, 16 échoués, 0 sautés
+2026-12-07 | 9 | bash tests/integration/test_cost.sh (rouge, avant scripts/lib/cost.sh) | 1 | coût en contexte : 3 réussis, 16 échoués, 0 sautés
+2026-12-07 | 6 | bash tests/hooks/test_guard.sh (rouge, avant hooks/scripts/guard.sh ; sous-agent, copie de travail) | 1 | garde des gestes interdits : 5 réussis, 266 échoués, 0 sautés
+2026-12-07 | 6 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 306 réussis, 0 échoués, 0 sautés
+2026-12-07 | 6 | bash tests/run-all.sh | 1 | suite rouge : 13 réussies, 1 échouées, 2 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 6 | bash tests/run-all.sh | 0 | suite verte : 13 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
