@@ -2,8 +2,8 @@
 
 - mode : créer
 - phase : travail
-- étape suivante : 2. Mémoire en fichiers Markdown
-- dernière vérification verte : 2026-12-07, étape 1, `bash tests/run-all.sh`
+- étape suivante : 3. Leçons transverses
+- dernière vérification verte : 2026-12-07, étape 2
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts
@@ -12,6 +12,4 @@
 
 ## Hypothèses à confirmer
 
-- évals payantes de plugin-forge : « Non »
-- renommage du dépôt en `soonlysoul/plugin-forge` par Soon
-- forme de la réponse d'`AskUserQuestion` en `PostToolUse` (sonde de plugin-plugin, 2.1.316)
+- évals payantes de plugin-claude : « Non », valeur par défaut ; cas d'évaluation écrits et contrôlés sans coût, non lancés

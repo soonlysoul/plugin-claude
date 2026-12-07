@@ -13,3 +13,6 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 1 | bash tests/static/test_manifest.sh (rouge) | 1 | manifestes et fichiers racine : 2 réussis, 11 échoués, 0 sautés
 2026-12-07 | 1 | bash tests/static/test_manifest.sh (vert) | 0 | manifestes et fichiers racine : 13 réussis, 0 échoués, 0 sautés
 2026-12-07 | 1 | bash tests/run-all.sh | 0 | réussies : 4, échouées : 0 ; validation stricte verte ; coût permanent 0 token
+2026-12-07 | 2 | bash tests/integration/test_memory.sh (rouge, avant scripts/lib/memory.sh) | 1 | mémoire docs/memoire/ : 16 réussis, 68 échoués, 0 sautés
+2026-12-07 | 2 | bash tests/run-all.sh | 0 | alertes : 0
+2026-12-07 | 2 | bash tests/run-all.sh | 0 | suite verte : 6 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes

@@ -113,6 +113,12 @@ printf 'bloquées : %d\n' "${#blocked[@]}"
 for item in ${blocked[@]+"${blocked[@]}"}; do printf '  - %s\n' "$item"; done
 printf 'alertes : %d\n' "${#alerts[@]}"
 for item in ${alerts[@]+"${alerts[@]}"}; do printf '  - %s\n' "$item"; done
+verdict=verte
+((${#blocked[@]} == 0)) || verdict=bloquée
+((${#failed[@]} == 0)) || verdict=rouge
+# The last line is the decisive one: a journal keeps it.
+printf 'suite %s : %d réussies, %d échouées, %d sautées, %d bloquées, %d alertes\n' "$verdict" \
+  "${#passed[@]}" "${#failed[@]}" "${#skipped[@]}" "${#blocked[@]}" "${#alerts[@]}"
 ((${#failed[@]} == 0)) || exit 1
 ((${#blocked[@]} == 0)) || exit 2
 exit 0

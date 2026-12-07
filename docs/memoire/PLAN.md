@@ -25,7 +25,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/integration/test_memory.sh` et `tests/static/test_memory.sh`, rouges tant que l'outil manque ; copies faussées de chaque fichier refusées
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: mémoire docs/memoire/ et contrôle de sa forme`
-- statut : à faire
+- statut : fait
 
 ### 3. Leçons transverses
 
@@ -163,4 +163,4 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 
 ## Écarts après l'accord
 
-- aucun
+- 2026-12-07 : étapes 4 (base de faits) et 6 (garde) confiées à deux sous-agents en mode hypothèses, chacun dans une copie de travail hors du dépôt ; Claude relit, intègre et commite
