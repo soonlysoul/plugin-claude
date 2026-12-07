@@ -74,6 +74,7 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - dépôt : `soonlysoul/plugin-claude`, public, déjà créé avec un README seul sur `main` ; travail sur la branche `ccr-1d15b1e4-uabpsb`, livré par une PR — [dit] 2026-12-07
 - version de départ : 0.1.0 — [proposé] 2026-12-07
 - version minimale de Claude Code : 2.1.326 (`validate --json` avec `provides`, forme exec et `onFailure` des hooks) — [proposé] 2026-12-07
-- nom : à demander
-- emplacement de LECONS.md : à demander
-- mise au modèle d'un plugin tiers : à demander
+- nom : `plugin-forge` dans le manifeste, la marketplace locale et les commandes (`/plugin-forge:new`…) ; `plugin-claude` échoue à la validation stricte (« reads as one of Anthropic's own », 2.1.337) — [dit] 2026-12-07
+- dépôt après renommage : le dépôt GitHub reste `soonlysoul/plugin-claude` pendant cette session ; `homepage` et `repository` désignent déjà `soonlysoul/plugin-forge`, que Soon crée en renommant le dépôt (commande au bilan) — [proposé] 2026-12-07
+- emplacement de LECONS.md : `${XDG_DATA_HOME:-~/.local/share}/plugin-forge/LECONS.md` ; `${CLAUDE_PLUGIN_DATA}` existe mais est supprimé à la désinstallation et diffère entre `--plugin-dir` et le plugin installé — [dit] 2026-12-07
+- mise au modèle d'un plugin tiers : tout le modèle s'applique ; un plugin tiers que Soon modifie devient un plugin de Soon — renommé `plugin-<domaine>`, déplacé dans un dépôt `soonlysoul/`, auteur et marketplace locale de Soon ; la licence d'origine et l'attribution au tiers sont conservées — [dit] 2026-12-07

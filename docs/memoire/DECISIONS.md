@@ -9,3 +9,27 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : le prompt de mission demande un successeur dans un dépôt neuf
 - tranché par : Soon (successeur), Claude (détail, soumis avec le plan)
 - révisable : oui
+
+## 2026-12-07 — Quel nom porte le plugin, `plugin-claude` échouant à la validation stricte ?
+
+- choix : `plugin-forge`
+- alternatives écartées : `plugin-builder` ; garder `plugin-claude` en tolérant l'avertissement dans la suite
+- raison : validation stricte verte sans exception, pour le plugin et pour la marketplace `soon` ; la plateforme peut durcir l'avertissement en erreur
+- tranché par : Soon (« plugin-forge (Recommandé) », `AskUserQuestion`)
+- révisable : oui, avant la première publication ; un renommage après publication coûte une désinstallation sur chaque poste
+
+## 2026-12-07 — Où vit `LECONS.md` ?
+
+- choix : `${XDG_DATA_HOME:-~/.local/share}/plugin-forge/LECONS.md`
+- alternatives écartées : `${CLAUDE_PLUGIN_DATA}` (`~/.claude/plugins/data/<id>/`)
+- raison : le dossier de données de Claude Code est supprimé à la désinstallation du dernier scope sans `--keep-data`, et son identifiant dépend de la source (`--plugin-dir` ou marketplace) ; un seul fichier doit servir toutes les sessions
+- tranché par : Soon (« ~/.local/share/plugin-forge/ (Recommandé) », `AskUserQuestion`)
+- révisable : oui
+
+## 2026-12-07 — Que couvre la mise au modèle d'un plugin tiers ?
+
+- choix : tout le modèle ; le plugin tiers modifié devient un plugin de Soon (nom `plugin-<domaine>`, dépôt `soonlysoul/`, auteur et marketplace locale de Soon), licence d'origine et attribution conservées
+- alternatives écartées : n'appliquer que les règles de plateforme et laisser nom, auteur, licence et dépôt au tiers
+- raison : choix de Soon ; un plugin qu'il modifie est un plugin qu'il maintient
+- tranché par : Soon (« Tout le modèle », `AskUserQuestion`)
+- révisable : oui
