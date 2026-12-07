@@ -41,3 +41,11 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : la session peut tourner dans le dossier parent du plugin ; la réponse à cette question devient l'accord, que le hook inscrit depuis la réponse de l'outil
 - tranché par : Claude
 - révisable : oui
+
+## 2026-12-07 — Que fait le modèle de bin/, que la plateforme accepte mais qui fait échouer la validation stricte ?
+
+- choix : le modèle range un exécutable dans scripts/ ; forge.sh add bin le refuse et le dit ; check relève un bin/ existant
+- alternatives écartées : tolérer l'avertissement dans la suite ; garder bin/ dans le modèle
+- raison : la validation stricte verte est une condition de fin (critère f) ; claude.ai et Cowork refusent un plugin qui porte bin/ (fait bin-warns-in-strict, 2.1.337)
+- tranché par : Claude
+- révisable : oui — à confirmer par Soon au bilan

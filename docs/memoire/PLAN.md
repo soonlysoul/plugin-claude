@@ -52,7 +52,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/static/test_model.sh` (règle sans contrôle, raison ou source ; fait cité absent) et `tests/integration/test_check.sh` (un plugin d'essai faussé par catégorie d'écart), rouges d'abord
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: modèle docs/MODELE.md et contrôle des écarts`
-- statut : à faire
+- statut : fait
 
 ### 6. Garde des gestes interdits
 

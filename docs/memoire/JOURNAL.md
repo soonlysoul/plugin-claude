@@ -36,3 +36,6 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 7 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 366 réussis, 0 échoués, 0 sautés
 2026-12-07 | 7 | bash tests/hooks/test_accord.sh | 0 | hook accord : 27 réussis, 0 échoués, 0 sautés
 2026-12-07 | 7 | bash tests/run-all.sh | 0 | suite verte : 16 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 5 | bash tests/static/test_model.sh (rouge, avant docs/MODELE.md) | 1 | modèle docs/MODELE.md : 4 réussis, 7 échoués, 0 sautés
+2026-12-07 | 5 | bash tests/integration/test_check.sh | 0 | contrôle des écarts au modèle : 56 réussis, 0 échoués, 0 sautés
+2026-12-07 | 5 | bash tests/run-all.sh | 0 | suite verte : 17 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
