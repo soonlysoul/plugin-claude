@@ -133,7 +133,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/integration/test_self.sh` (zéro écart sur soi) et `tests/static/test_independence.sh`, rouges d'abord
 - vérification : `bash tests/run-all.sh`
 - commit : `docs: README, CHANGELOG et contrôles finaux`
-- statut : à faire
+- statut : fait
 
 ### 15. Livraison
 

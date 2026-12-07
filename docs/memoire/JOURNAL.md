@@ -71,3 +71,9 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 13 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 375 réussis, 0 échoués, 0 sautés
 2026-12-07 | 13 | bash tests/static/test_skills.sh | 0 | skills : 109 réussis, 0 échoués, 0 sautés
 2026-12-07 | 13 | bash tests/run-all.sh | 0 | suite verte : 26 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 14 | bash tests/integration/test_self.sh (rouge, avant le README et le CHANGELOG) | 1 | plugin-forge suit son propre modèle : 9 réussis, 27 échoués, 0 sautés
+2026-12-07 | 14 | bash tests/static/test_independence.sh (rouge : test_create lisait les skills installés du poste) | 1 | indépendance de la suite : 30 réussis, 2 échoués, 0 sautés
+2026-12-07 | 14 | bash tests/integration/test_self.sh | 1 | plugin-forge suit son propre modèle : 35 réussis, 1 échoués, 0 sautés
+2026-12-07 | 14 | bash tests/integration/test_self.sh | 0 | plugin-forge suit son propre modèle : 36 réussis, 0 échoués, 0 sautés
+2026-12-07 | 14 | bash tests/static/test_independence.sh | 0 | indépendance de la suite : 32 réussis, 0 échoués, 0 sautés
+2026-12-07 | 14 | bash tests/run-all.sh | 0 | suite verte : 28 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

@@ -2,8 +2,8 @@
 
 - mode : créer
 - phase : travail
-- étape suivante : 14. Documentation et contrôles finaux
-- dernière vérification verte : 2026-12-07, étape 13
+- étape suivante : 15. Livraison
+- dernière vérification verte : 2026-12-07, étape 14
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts
