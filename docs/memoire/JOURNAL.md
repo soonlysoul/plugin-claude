@@ -1,0 +1,10 @@
+# Journal — plugin-claude
+
+Une ligne par fait : date | étape | commande | code de sortie | ligne décisive. Ajouts seulement ; au-delà de 300 lignes, compacter en un résumé daté.
+
+2026-12-07 | inventaire | claude --version | 0 | 2.1.337 (Claude Code)
+2026-12-07 | inventaire | curl https://code.claude.com/docs/llms.txt | 0 | 307 lignes ; 53 pages lues en Markdown (plugins, skills, sub-agents, hooks, mcp, output-styles, plugin-evals)
+2026-12-07 | inventaire | claude plugin validate --strict (sonde : nom plugin-claude) | 1 | Plugin name "plugin-claude" reads as one of Anthropic's own
+2026-12-07 | inventaire | claude plugin validate --strict (sondes : plugin-forge, plugin-builder, plugin-atelier) | 0 | success=true, aucun avertissement
+2026-12-07 | inventaire | claude --plugin-dir . plugin details plugin-essai (sonde) | 0 | Always-on: ~68 tok ; un skill à disable-model-invocation est compté
+2026-12-07 | inventaire | lecture de soonlysoul/plugin-plugin 96ab13f | 0 | REPRISE-PLUGIN-PLUGIN.md écrit
