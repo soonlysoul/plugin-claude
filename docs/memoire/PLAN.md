@@ -88,7 +88,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/integration/test_triggers.sh` et `tests/integration/test_cost.sh`, rouges d'abord
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: contrôle des déclencheurs et mesure du coût`
-- statut : à faire
+- statut : fait
 
 ### 10. Créer de bout en bout, reprendre après une coupure
 

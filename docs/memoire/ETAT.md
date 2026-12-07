@@ -3,7 +3,7 @@
 - mode : créer
 - phase : travail
 - étape suivante : 8. Charpente et composants d'un plugin généré
-- dernière vérification verte : 2026-12-07, étape 5
+- dernière vérification verte : 2026-12-07, étape 9
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts
