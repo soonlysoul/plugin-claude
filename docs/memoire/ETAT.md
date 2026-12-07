@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 1. Sondes de session et faits de plateforme du contexte
-- dernière vérification verte : 2026-12-07, étape 15
+- étape suivante : 2. Hook de reprise au démarrage de session et avant compaction
+- dernière vérification verte : 2026-12-07, étape 1
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

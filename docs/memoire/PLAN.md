@@ -14,7 +14,7 @@
 - test : `tests/static/test_facts.sh` et `tests/integration/test_reaudit.sh`, rouges tant que les trois sortes de sondes et les faits du contexte manquent ; une sonde de session faussée est relevée ; aucune sonde ne peut dépenser (adresse locale fermée, clé factice, HOME isolé)
 - vérification : `bash scripts/forge.sh reaudit` puis `bash tests/run-all.sh`
 - commit : `feat(facts): sondes de session et faits de plateforme du contexte`
-- statut : à faire
+- statut : fait
 
 ### 2. Hook de reprise au démarrage de session et avant compaction
 
@@ -113,6 +113,8 @@
 - risque : coût permanent : 606 tokens sur 1 000, `change` déjà à la limite d'alerte de 150 ; les règles nouvelles vont dans le corps des skills et dans `docs/`, pas dans les descriptions
 - risque : les sondes de session allongent la suite de quelques secondes ; elles ne joignent aucun service (adresse locale fermée)
 - risque : la plateforme de cette session peut refuser le push d'une autre branche que `ccr-1d15b1e4-uabpsb` : le repli est listé dans les gestes sortants
+- hypothèse : étape 1 : « to-verify » couvre aussi un fait que la documentation du jour dit mais qu'aucune sonde gratuite ne prouve ; son énoncé porte alors « Fallback: … » et facts check le refuse sans ce secours. La définition de « à vérifier » et la phrase sur les sondes en tête de docs/MODELE.md, non touchées ici, sont à élargir à l'étape des règles du modèle
+- hypothèse : étape 1 : les faits de sortie de SessionStart (contexte ajouté, plafond de 10 000 caractères, initialUserMessage) sont prouvés hors ligne par le transcript de la session de sonde, dont la documentation dit le format interne et changeant ; un changement de format se lira comme un ÉCART au ré-audit, jamais comme un « ok » à tort
 
 ## Gestes sortants
 
@@ -123,4 +125,4 @@
 
 ## Écarts après l'accord
 
-- aucun
+- 2026-12-07 : étape 1 : le dossier scripts/facts/probes/ prévu au plan n'est pas créé ; les fichiers des sondes de session restent en ligne dans facts.json (probe.files), comme ceux des sondes du validateur, et le lanceur hors ligne vit dans scripts/lib/facts.sh

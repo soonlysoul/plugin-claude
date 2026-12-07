@@ -90,3 +90,15 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | inventaire | doc skills (ligne 905), commands | 0 | ni Claude, ni un hook, ni un skill ne peut lancer /clear ou /compact ; la compaction automatique est décidée par la plateforme
 2026-12-07 | inventaire | doc headless, cli-reference | 0 | claude -p part en mode Manuel depuis 2.1.302 : --permission-mode ou --allowedTools requis ; --max-budget-usd et --max-turns ; AskUserQuestion absent sans hôte de permission ; --bg : aperçu, worktree
 2026-12-07 | inventaire | doc sub-agents, workflows, hooks#subagentstart | 0 | un sous-agent a un contexte neuf, rend un résumé, ne peut pas questionner ; SubagentStart peut lui injecter un contexte ; un workflow de plugin tient la boucle hors du contexte
+2026-12-07 | accord | AskUserQuestion « Approuver le plan ? » | 0 | Soon : « Oui », sans note ; ligne d'accord recopiée par Claude depuis accord-line, le hook n'étant pas chargé
+2026-12-07 | 1 | bash tests/static/test_facts.sh | 1 | base de faits : forme : 24 réussis, 50 échoués, 0 sautés
+2026-12-07 | 1 | bash tests/integration/test_reaudit.sh | 1 | ré-audit des faits de plateforme : 27 réussis, 20 échoués, 0 sautés
+2026-12-07 | 1 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 74 réussis, 0 échoués, 0 sautés
+2026-12-07 | 1 | bash tests/integration/test_reaudit.sh | 0 | ré-audit des faits de plateforme : 47 réussis, 0 échoués, 0 sautés
+2026-12-07 | 1 | bash scripts/forge.sh reaudit | 0 | bilan : 77 sonde(s), 77 ok, 0 écart(s), 20 fait(s) à revérifier — Claude Code 2.1.337
+2026-12-07 | 1 | bash tests/run-all.sh | 1 | suite rouge : 24 réussies, 4 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 1 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 74 réussis, 0 échoués, 0 sautés
+2026-12-07 | 1 | bash tests/integration/test_reaudit.sh | 0 | ré-audit des faits de plateforme : 47 réussis, 0 échoués, 0 sautés
+2026-12-07 | 1 | bash scripts/forge.sh reaudit | 0 | bilan : 77 sonde(s), 77 ok, 0 écart(s), 20 fait(s) à revérifier — Claude Code 2.1.337
+2026-12-07 | 1 | bash tests/run-all.sh | 0 | suite verte : 28 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 1 | bash tests/run-all.sh | 0 | suite verte : 28 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
