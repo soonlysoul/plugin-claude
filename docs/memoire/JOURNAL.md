@@ -63,3 +63,6 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 10 | bash tests/integration/test_change.sh | 1 | modifier un plugin tiers : audit et mise au modèle : 45 réussis, 1 échoués, 0 sautés
 2026-12-07 | 10 | bash tests/integration/test_change.sh | 0 | modifier un plugin tiers : audit et mise au modèle : 46 réussis, 0 échoués, 0 sautés
 2026-12-07 | 10 | bash tests/run-all.sh | 0 | suite verte : 23 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 12 | bash tests/integration/test_release.sh (rouge, avant scripts/lib/release.sh) | 1 | préparer une publication : 29 réussis, 53 échoués, 0 sautés
+2026-12-07 | 12 | bash tests/integration/test_release.sh | 0 | préparer une publication : 82 réussis, 0 échoués, 0 sautés
+2026-12-07 | 12 | bash tests/run-all.sh | 0 | suite verte : 24 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes

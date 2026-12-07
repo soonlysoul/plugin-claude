@@ -115,7 +115,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/integration/test_release.sh` sur un plugin d'essai et une fausse marketplace `soon`, rouge d'abord ; cas « marketplace hors publication » de la garde
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: préparation d'une publication par PR`
-- statut : à faire
+- statut : fait
 
 ### 13. Skills
 
