@@ -5,6 +5,9 @@
 # stay Soon's: a merge, a push on main, a forced push or a deleted reference, a rewritten history,
 # a tag or a release, a deleted repository, a change of the marketplace outside a publication
 # (no .git/plugin-forge-publication marker), and an AskUserQuestion whose answer Claude filled in.
+# In a managed repository, an outgoing gesture (a push, a pull request, a repository created) also
+# waits for Soon's approval, the line accord.sh writes in docs/memoire/PLAN.md; Claude may not
+# write that line itself.
 # Only what runs is judged: the command is split into the simple commands the shell would run; a
 # quoted text, a comment and the body of a heredoc are data; $(…), `…`, <(…), bash -c and eval are
 # judged in turn; cd and git -C move the folder that decides the context. A variable is not
@@ -28,22 +31,23 @@ json_string() {
 }
 
 # context <dir>: CTX set to market (a copy of the marketplace soon), market-open (the same, a
-# publication under way) or managed, for the nearest folder at or above <dir> that is one.
+# publication under way) or managed, for the nearest folder at or above <dir> that is one; ROOT
+# is that folder.
 context() {
   local dir=$1 text
-  CTX=""
+  CTX="" ROOT=""
   [[ $dir == /* ]] || return 1
   while [[ -n $dir ]]; do
     if [[ -f $dir/.claude-plugin/marketplace.json ]]; then
       text=""
       IFS= read -r -d '' text <"$dir/.claude-plugin/marketplace.json" || true
       if [[ $text =~ \"name\"[[:space:]]*:[[:space:]]*\"soon\" ]]; then
-        CTX=market
+        CTX=market ROOT=$dir
         [[ -e $dir/.git/plugin-forge-publication ]] && CTX=market-open
         return 0
       fi
     fi
-    [[ -d $dir/docs/memoire ]] && { CTX=managed; return 0; }
+    [[ -d $dir/docs/memoire ]] && { CTX=managed ROOT=$dir; return 0; }
     dir=${dir%/*}
   done
   return 1
@@ -62,6 +66,29 @@ R_MERGE="Fusionner une PR est une décision de Soon. $SOON"
 R_DELETE="Un dépôt supprimé ou un historique réécrit ne se rattrape pas. $SOON"
 R_MARKET="La marketplace soon ne change que pendant une publication, que Soon demande (skill release)."
 R_UNREAD="Dans son contexte, la garde refuse ce qu'elle ne peut pas lire."
+R_ACCORD="Un geste sortant attend le « Oui » de Soon à « Approuver le plan ? », inscrit dans docs/memoire/PLAN.md pour le cadrage actuel (forge.sh accord)."
+R_WRITTEN="La ligne d'accord n'est écrite que par le hook, sur la réponse de Soon — ou par Soon lui-même (forge.sh accord-line)."
+
+# need_accord <gesture>: an outgoing gesture leaves a managed repository only once PLAN.md carries
+# Soon's approval of the current CADRAGE.md — the line hooks/scripts/accord.sh writes.
+need_accord() {
+  local memory=$ROOT/docs/memoire line="" hash
+  [[ $CTX == managed ]] || return 0
+  hash=$(git hash-object "$memory/CADRAGE.md" 2>/dev/null)
+  [[ ! -f $memory/PLAN.md ]] || line=$(awk '/^## / { inside = ($0 == "## Accord") } inside && /^- / { print; exit }' "$memory/PLAN.md")
+  [[ -n $hash && $line == "- accord : « Oui » — "*" — cadrage $hash" ]] || deny "$1 sans accord valide" "$R_ACCORD"
+}
+
+# written_accord <path>: a file tool may not add an approval line to PLAN.md; a line already there,
+# repeated as context, is not an addition.
+written_accord() {
+  local line
+  command -v jq >/dev/null || deny "$tool sur PLAN.md, jq est introuvable dans le PATH" "$R_UNREAD"
+  while IFS= read -r line; do
+    [[ $line == '- accord : « Oui »'* ]] || continue
+    grep -qxF -- "$line" "$1" 2>/dev/null || deny "$tool qui écrit une ligne d'accord dans PLAN.md" "$R_WRITTEN"
+  done < <(jq -r '.tool_input | (.new_string // .content // .new_source // "")' <<<"$input" 2>/dev/null)
+}
 
 # 1. Fast path, bash builtins only: what no rule could refuse goes through at once.
 json_string tool tool_name || exit 0
@@ -69,10 +96,14 @@ case $tool in
   Edit | Write | NotebookEdit)
     json_string path file_path || json_string path notebook_path || exit 0
     context "${path%/*}" && [[ $CTX == market ]] && deny "$tool sur ${path##*/} dans une copie de la marketplace soon" "$R_MARKET"
+    [[ $path == */docs/memoire/PLAN.md && $input == *'accord : '* ]] && written_accord "$path"
     exit 0
     ;;
   AskUserQuestion)
     [[ $input =~ \"answers\"[[:space:]]*:[[:space:]]*\{[[:space:]]*\" ]] || exit 0
+    # The approval question is guarded wherever the session runs: its answer becomes the accord.
+    [[ $input == *'Approuver le plan ?'* ]] \
+      && deny "« Approuver le plan ? » avec une réponse pré-remplie" "Claude ne remplit jamais lui-même la réponse : seul Soon répond."
     json_string cwd cwd && context "$cwd" && [[ $CTX == managed ]] \
       && deny "AskUserQuestion avec une réponse pré-remplie" "Claude ne remplit jamais lui-même la réponse : seul Soon répond."
     exit 0
@@ -80,8 +111,8 @@ case $tool in
   Bash) ;;
   *) exit 0 ;;
 esac
-TRIGGERS='push|tag|merge|release|[Dd][Ee][Ll][Ee][Tt][Ee]|filter-|commit|refs|contents|graphql|claude-plugins|gh[[:space:]]'
-ELSEWHERE='(cd|pushd)[[:space:]]|-C|--git-dir|--work-tree|claude-plugins|plugin[[:space:]]+tag'
+TRIGGERS='push|tag|merge|release|[Dd][Ee][Ll][Ee][Tt][Ee]|filter-|commit|refs|contents|graphql|claude-plugins|gh[[:space:]]|accord :'
+ELSEWHERE='(cd|pushd)[[:space:]]|-C|--git-dir|--work-tree|claude-plugins|plugin[[:space:]]+tag|PLAN\.md'
 [[ $input =~ $TRIGGERS ]] || exit 0
 json_string cwd cwd || cwd=""
 context "$cwd" || [[ $input =~ $ELSEWHERE ]] || exit 0
@@ -97,6 +128,10 @@ if ! fields=$(jq -r '(.cwd // ""), (.tool_input.command // "")' <<<"$input" 2>/d
 fi
 cwd=${fields%%$'\n'*} command=${fields#*$'\n'}
 [[ $command =~ $TRIGGERS ]] || exit 0
+# The approval line is never typed by a command, quoted or not.
+if [[ $command == *'accord : « Oui »'* ]] && { [[ $CTX == managed ]] || [[ $command == *PLAN.md* ]]; }; then
+  deny "commande qui écrit une ligne d'accord" "$R_WRITTEN"
+fi
 
 # resolve <path> <base>: RESOLVED, the path made absolute against <base>; the hook's own folder
 # moves there, which nothing else reads.
@@ -139,6 +174,7 @@ git_push() {
       refs/tags/*) deny "git push $arg" "$R_TAG" ;;
     esac
   done
+  need_accord "git push"
 }
 
 # judge_git <args...>: a git command; -C, --git-dir and --work-tree name the folder it works in.
@@ -204,7 +240,8 @@ judge_gh() {
     'repo delete') deny "gh repo delete" "$R_DELETE" ;;
     'release ' | 'release list' | 'release view' | 'release download') ;;
     'release '*) deny "gh release ${pos[1]-}" "$R_TAG" ;;
-    'pr create') [[ $CTX == market ]] && deny "gh pr create sur la marketplace soon" "$R_MARKET" ;;
+    'pr create') [[ $CTX == market ]] && deny "gh pr create sur la marketplace soon" "$R_MARKET"; need_accord "gh pr create" ;;
+    'repo create') need_accord "gh repo create" ;;
     'api '*)
       ((write)) || return 0
       path=${pos[1]#https://api.github.com}
@@ -218,6 +255,7 @@ judge_gh() {
       esac
       [[ $method == DELETE && $path =~ ^/repos/[^/]+/[^/]+/?$ ]] && deny "gh api DELETE $path" "$R_DELETE"
       [[ $CTX == market ]] && deny "gh api en écriture sur la marketplace soon" "$R_MARKET"
+      [[ $path =~ /pulls/?$|^/user/repos/?$|^/orgs/[^/]+/repos/?$ ]] && need_accord "gh api $method $path"
       ;;
   esac
   return 0

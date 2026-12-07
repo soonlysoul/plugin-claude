@@ -33,3 +33,6 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 4 | bash tests/integration/test_reaudit.sh (rouge, avant scripts/lib/facts.sh ; sous-agent) | 1 | ré-audit des faits de plateforme : 4 réussis, 19 échoués, 0 sautés
 2026-12-07 | 4 | bash scripts/forge.sh reaudit | 0 | bilan : 61 sonde(s), 61 ok, 0 écart(s), 8 fait(s) à revérifier — Claude Code 2.1.337
 2026-12-07 | 4 | bash tests/run-all.sh | 0 | suite verte : 16 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 7 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 366 réussis, 0 échoués, 0 sautés
+2026-12-07 | 7 | bash tests/hooks/test_accord.sh | 0 | hook accord : 27 réussis, 0 échoués, 0 sautés
+2026-12-07 | 7 | bash tests/run-all.sh | 0 | suite verte : 16 réussies, 0 échouées, 2 sautées, 0 bloquées, 0 alertes

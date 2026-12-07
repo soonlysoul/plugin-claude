@@ -33,3 +33,11 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : choix de Soon ; un plugin qu'il modifie est un plugin qu'il maintient
 - tranché par : Soon (« Tout le modèle », `AskUserQuestion`)
 - révisable : oui
+
+## 2026-12-07 — Où la garde refuse-t-elle une réponse pré-remplie à « Approuver le plan ? » ?
+
+- choix : partout, même hors d'un dépôt géré
+- alternatives écartées : seulement dans un dépôt géré, comme les autres questions
+- raison : la session peut tourner dans le dossier parent du plugin ; la réponse à cette question devient l'accord, que le hook inscrit depuis la réponse de l'outil
+- tranché par : Claude
+- révisable : oui

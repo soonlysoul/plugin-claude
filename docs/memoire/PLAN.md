@@ -70,7 +70,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/hooks/test_accord.sh` (« Oui » inscrit ; « Non », note, autre question, réponse lue dans l'entrée : rien) et cas d'accord de `test_guard.sh`, rouges d'abord
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: accord unique inscrit par un hook`
-- statut : à faire
+- statut : fait
 
 ### 8. Charpente et composants d'un plugin généré
 

@@ -7,9 +7,27 @@
           {
             "type": "command",
             "command": "bash",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard.sh"],
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard.sh"
+            ],
             "timeout": 10,
             "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/accord.sh"
+            ],
+            "timeout": 10,
+            "onFailure": "continue"
           }
         ]
       }

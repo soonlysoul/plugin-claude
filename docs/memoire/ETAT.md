@@ -3,7 +3,7 @@
 - mode : créer
 - phase : travail
 - étape suivante : 5. Modèle et contrôle des écarts
-- dernière vérification verte : 2026-12-07, étape 4
+- dernière vérification verte : 2026-12-07, étape 7
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

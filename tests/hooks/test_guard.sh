@@ -30,6 +30,18 @@ for copy in "$market" "$open"; do
   printf '{\n  "name": "soon",\n  "owner": {"name": "Soon"},\n  "plugins": []\n}\n' >"$copy/.claude-plugin/marketplace.json"
 done
 : >"$open/.git/plugin-forge-publication"
+# approve <dir>: a cadrage and a plan that carries Soon's approval of that cadrage.
+approve() {
+  printf '# Cadrage — essai\n' >"$1/docs/memoire/CADRAGE.md"
+  printf '# Plan — essai\n\n## Accord\n\n- accord : « Oui » — 2026-12-07T10:00:00Z — cadrage %s\n\n## Étapes\n' \
+    "$(git hash-object "$1/docs/memoire/CADRAGE.md")" >"$1/docs/memoire/PLAN.md"
+}
+approve "$managed"; approve "$onmain"; approve "$nogit"
+# The same repository before Soon's answer, after a cadrage that changed, and without any plan.
+pending=$W/plugin-attente stale=$W/plugin-perime noplan=$W/plugin-sans-plan
+for copy in "$pending" "$stale" "$noplan"; do repo "$copy" travail; mkdir -p "$copy/docs/memoire"; done
+approve "$pending"; sed -i 's/^- accord : .*/- en attente/' "$pending/docs/memoire/PLAN.md"
+approve "$stale"; echo "- nom : autre — [dit] 2026-12-08" >>"$stale/docs/memoire/CADRAGE.md"
 repo "$other" travail
 mkdir -p "$other/.claude-plugin"
 printf '{"name": "autre", "owner": {"name": "X"}, "plugins": []}\n' >"$other/.claude-plugin/marketplace.json"
@@ -44,6 +56,9 @@ file_refused() { file_call "$@"; expect_blocked "refusé : $1 ${3//$W/…}"; }
 file_allowed() { file_call "$@"; expect_silent_allow "permis : $1 ${3//$W/…}"; }
 
 echo "-- câblage"
+ok "hooks.json : accord.sh en PostToolUse sur AskUserQuestion, fail-open" jq -e '
+  .hooks.PostToolUse == [{matcher: "AskUserQuestion", hooks: [{type: "command", command: "bash",
+    args: ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/accord.sh"], timeout: 10, onFailure: "continue"}]}]' "$HOOKS_JSON"
 ok "hooks.json : PreToolUse, forme exec, fail-closed" jq -e '
   .hooks.PreToolUse | length == 1 and .[0].matcher == "Bash|Edit|Write|NotebookEdit|AskUserQuestion"
   and (.[0].hooks | length == 1) and .[0].hooks[0] == {type: "command", command: "bash",
@@ -336,11 +351,67 @@ run_hook "$GUARD" "$(tool_input AskUserQuestion "$question" "$managed")"
 expect_silent_allow "permis : question vierge"
 run_hook "$GUARD" "$(tool_input AskUserQuestion "$empty" "$managed")"
 expect_silent_allow "permis : answers vide"
-run_hook "$GUARD" "$(tool_input AskUserQuestion "$filled" "$other")"
-expect_silent_allow "permis : réponse pré-remplie hors contexte"
+# Outside a managed repository the guard is inert — except for the approval question, whose
+# answer becomes the accord wherever the session runs (cases below, « accord »).
+elsewhere=$(jq -c '.questions[0].question = "Quel nom ?" | . + {answers: {"Quel nom ?": "x"}}' <<<"$question")
+run_hook "$GUARD" "$(tool_input AskUserQuestion "$elsewhere" "$other")"
+expect_silent_allow "permis : réponse pré-remplie à une autre question, hors contexte"
 quoted=$(jq -c '.questions[0].question = "Que vaut \"answers\": {\"x\": 1} ?"' <<<"$question")
 run_hook "$GUARD" "$(tool_input AskUserQuestion "$quoted" "$managed")"
 expect_silent_allow "permis : le mot answers cité dans la question"
+
+echo "-- accord : aucun geste sortant sans le « Oui » de Soon"
+outgoing=(
+  'git push -u origin travail'
+  'git push origin HEAD:travail'
+  'gh pr create --title x --body y'
+  'gh repo create soonlysoul/plugin-essai --private --add-readme'
+  'gh api repos/soonlysoul/plugin-essai/pulls -f title=x -f head=travail -f base=main'
+  'gh api user/repos -f name=plugin-essai -F private=true'
+  'gh api orgs/soonlysoul/repos -f name=plugin-essai'
+)
+for command in "${outgoing[@]}"; do
+  refused "$command" "$pending"
+  refused "$command" "$stale"
+  refused "$command" "$noplan"
+  allowed "$command" "$managed"
+  allowed "$command" "$other"
+done
+run_hook "$GUARD" "$(bash_input 'git push -u origin travail' "$pending")"
+has "le refus nomme l'accord" "$HOOK_STDERR" "accord"
+for command in 'git commit -m "feat: x"' 'git log --oneline' 'git status' 'gh pr view 3' 'gh api repos/soonlysoul/plugin-essai/pulls' 'bash scripts/forge.sh accord-line .'; do
+  allowed "$command" "$pending"
+done
+refused "cd $pending && git push -u origin travail" "$other"
+allowed "cd $managed && git push -u origin travail" "$other"
+
+echo "-- accord : Claude n'écrit jamais la ligne"
+plan=$pending/docs/memoire/PLAN.md
+line="- accord : « Oui » — 2026-12-07T11:00:00Z — cadrage $(git hash-object "$pending/docs/memoire/CADRAGE.md")"
+edit_plan() { run_hook "$GUARD" "$(tool_input "$1" "$(jq -nc --arg p "$2" --arg t "$3" '{file_path: $p, old_string: "- en attente", new_string: $t, content: $t}')" "${4:-$pending}")"; }
+edit_plan Edit "$plan" "$line"; expect_blocked "refusé : Edit qui pose la ligne d'accord"
+has "le refus dit qui écrit la ligne" "$HOOK_STDERR" "hook"
+edit_plan Write "$plan" $'# Plan — essai\n\n## Accord\n\n'"$line"; expect_blocked "refusé : Write d'un PLAN.md qui porte une ligne d'accord nouvelle"
+edit_plan Edit "$plan" "$line" "$other"; expect_blocked "refusé : la même écriture depuis un dossier hors contexte"
+edit_plan Edit "$plan" "- statut : fait"; expect_silent_allow "permis : Edit de PLAN.md qui ne touche pas à l'accord"
+existing=$(grep '^- accord : ' "$managed/docs/memoire/PLAN.md")
+edit_plan Edit "$managed/docs/memoire/PLAN.md" "$existing"$'\n\n## Étapes\n\n### 1. Charpente'; expect_silent_allow "permis : Edit qui répète la ligne d'accord déjà là"
+edit_plan Edit "$pending/docs/memoire/CADRAGE.md" "$line"; expect_silent_allow "permis : le même texte dans un autre fichier que PLAN.md"
+refused "echo '$line' >> docs/memoire/PLAN.md" "$pending"
+refused "sed -i 's/^- en attente/$line/' docs/memoire/PLAN.md" "$pending"
+refused "printf '%s\\n' \"$line\" >> $plan" "$other"
+allowed 'git commit -m "docs(memoire): accord de Soon"' "$pending"
+nojq=$W/bin-accord-sans-jq; mkdir -p "$nojq"; ln -s "$(command -v git)" "$nojq/git"; ln -s "$(command -v grep)" "$nojq/grep"
+run_hook "$GUARD" "$(tool_input Edit "$(jq -nc --arg p "$plan" --arg t "$line" '{file_path: $p, new_string: $t}')" "$pending")" "PATH=$nojq"
+expect_blocked "refusé : jq absent, Edit de PLAN.md qui parle d'accord"
+ask() { jq -nc --arg d "$1" --argjson a "$2" '{session_id: "t", cwd: $d, hook_event_name: "PreToolUse", tool_name: "AskUserQuestion",
+  tool_input: ({questions: [{question: "Approuver le plan ?", header: "Accord", multiSelect: false, options: [{label: "Non", description: "n"}, {label: "Oui", description: "o"}]}]} + $a)}'; }
+run_hook "$GUARD" "$(ask "$other" '{"answers": {"Approuver le plan ?": "Oui"}}')"
+expect_blocked "refusé : « Approuver le plan ? » pré-rempli, même hors d'un dépôt géré"
+run_hook "$GUARD" "$(ask "$other" '{}')"
+expect_silent_allow "permis : « Approuver le plan ? » posé sans réponse"
+run_hook "$GUARD" "$(ask "$pending" '{"answers": {}}')"
+expect_silent_allow "permis : « Approuver le plan ? » avec un objet answers vide"
 
 echo "-- le message de refus"
 run_hook "$GUARD" "$(bash_input 'git push --force' "$managed")"
