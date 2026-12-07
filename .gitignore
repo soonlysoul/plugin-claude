@@ -1,0 +1,5 @@
+# Claude Code
+.claude/settings.local.json
+
+# plugin-forge : résultats d'évaluations payantes, jamais versionnés
+evals/**/results/

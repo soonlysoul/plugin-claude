@@ -2,8 +2,8 @@
 
 - mode : créer
 - phase : travail
-- étape suivante : 1. Charpente du plugin
-- dernière vérification verte : aucune
+- étape suivante : 2. Mémoire en fichiers Markdown
+- dernière vérification verte : 2026-12-07, étape 1, `bash tests/run-all.sh`
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

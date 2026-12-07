@@ -16,7 +16,7 @@ Construit dans le dépôt `soonlysoul/plugin-claude`, sur la branche `ccr-1d15b1
 - test : `tests/static/test_manifest.sh`, rouge tant que les manifestes manquent
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: charpente de plugin-forge`
-- statut : à faire
+- statut : fait
 
 ### 2. Mémoire en fichiers Markdown
 

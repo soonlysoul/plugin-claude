@@ -10,3 +10,6 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | inventaire | lecture de soonlysoul/plugin-plugin 96ab13f | 0 | REPRISE-PLUGIN-PLUGIN.md écrit
 2026-12-07 | plan | écriture de docs/memoire/PLAN.md | 0 | 15 étapes, accord en attente
 2026-12-07 | accord | AskUserQuestion « Approuver le plan ? » | 0 | « Oui », sans note
+2026-12-07 | 1 | bash tests/static/test_manifest.sh (rouge) | 1 | manifestes et fichiers racine : 2 réussis, 11 échoués, 0 sautés
+2026-12-07 | 1 | bash tests/static/test_manifest.sh (vert) | 0 | manifestes et fichiers racine : 13 réussis, 0 échoués, 0 sautés
+2026-12-07 | 1 | bash tests/run-all.sh | 0 | réussies : 4, échouées : 0 ; validation stricte verte ; coût permanent 0 token
