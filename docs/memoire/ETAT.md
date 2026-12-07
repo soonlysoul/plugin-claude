@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 3. Bascule à la frontière d'étape
-- dernière vérification verte : 2026-12-07, étape 2
+- étape suivante : 4. Chaîne de sessions claude -p
+- dernière vérification verte : 2026-12-07, étape 3
 - mis à jour : 2026-12-07
 
 ## Blocages ouverts

@@ -1,0 +1,147 @@
+# shellcheck shell=bash
+# The switch to a fresh context, forge.sh handoff. The platform gives no measure of the fill of a
+# context: the threshold is the step boundary, read on the disk. One context does one step of the
+# plan; the next step goes to a fresh context — a subagent the main session briefs, or a fresh
+# session — which receives the brief printed here and the disk, nothing else.
+# The tool cannot tell a subagent from its session: it decides when — the boundary — and gives the
+# brief; « one context, one step » is carried by the brief and the skills, never by a refusal.
+
+# The bound of a brief: 60 lines at most, by construction — every list is capped and every value
+# read from the disk is cut, between two characters. That is 12,000 bytes at most while the paths
+# of the plugin's folder and of plugin-forge, which the instructions repeat and which are never
+# cut, stay under 180 bytes each.
+HANDOFF_FIELD=600 # bytes of a field of the step
+HANDOFF_LINE=300  # bytes of a hypothesis, of a journal fact, of a list on one line
+HANDOFF_HYPS=8    # hypotheses of the plan, the most recent
+HANDOFF_FACTS=5   # facts of the journal, the last
+
+# cut_bytes <text> <max>: the text, cut to <max> bytes at most — never inside a UTF-8 character —
+# an ellipsis in place of what is cut.
+cut_bytes() {
+  local LC_ALL=C text=$1 max=$(($2 - 3))
+  if ((${#text} <= $2)); then printf '%s' "$text"; return; fi
+  while ((max > 0)) && [[ ${text:max:1} == [$'\x80'-$'\xbf'] ]]; do max=$((max - 1)); done
+  printf '%s…' "${text:0:max}"
+}
+
+# cut_bullets <max>: stdin, each line a bullet cut to <max> bytes.
+cut_bullets() {
+  local line
+  while IFS= read -r line; do
+    [[ -z $line ]] || printf -- '- %s\n' "$(cut_bytes "${line#- }" "$1")"
+  done
+}
+
+# boundary_step <dir>: at a step boundary — no step in progress, one left to do — the number of
+# the step a fresh context takes next; nothing otherwise.
+boundary_step() {
+  local f=$1/$MEMORY/PLAN.md
+  [[ -f $f && -z $(plan_first "$f" 'en cours') ]] || return 0
+  plan_first "$f" 'à faire'
+}
+
+# boundary_line <dir>: at a step boundary, the line that sends the next step to a fresh context.
+boundary_line() {
+  local n
+  n=$(boundary_step "$1")
+  [[ -z $n ]] || say "frontière d'étape : l'étape $n revient à un contexte neuf — forge.sh handoff $1"
+}
+
+# blocked_steps <plan>: the blocked steps and their reasons, on one line.
+blocked_steps() {
+  awk 'index($0, "### ") == 1 { n = $2; sub(/\.$/, "", n) }
+       index($0, "- statut : bloqué — ") == 1 { sub(/^- statut : bloqué — /, ""); printf "%sétape %s : %s", sep, n, $0; sep = " ; " }' "$1"
+}
+
+# handed_off <dir> <n>: the journal already says, since the current plan was opened, that the
+# brief of step n was given: a boundary is journaled once.
+handed_off() {
+  awk -F ' [|] ' -v given="consigne de l'étape $2 donnée" '$2 == "plan" { seen = 0 }
+    $2 == "bascule" && index($5, given) == 1 { seen = 1 }
+    END { exit !seen }' "$1/$MEMORY/JOURNAL.md" 2>/dev/null
+}
+
+# handoff_brief <dir> <n>: the brief of step n for a fresh context, built from the disk alone: what
+# the plan, the cadrage, the state and the journal say, then the instructions.
+handoff_brief() {
+  local d=$1 n=$2 m=$1/$MEMORY f=$1/$MEMORY/PLAN.md state accord keys list total decisions key
+  state=$(state_text "$d")
+  accord=$(accord_status "$d")
+  say "bascule — consigne de l'étape $n pour un contexte neuf, lue sur le disque par forge.sh handoff"
+  say "plugin : $(cut_bytes "$(sed -n '1s/^# État — //p' <<<"$state")" 120) — dossier $d"
+  say "mode : $(cut_bytes "$(state_field "$state" mode)" 40) — phase : $(cut_bytes "$(state_field "$state" phase)" 40)"
+  say "étape $n : $(cut_bytes "$(plan_title "$f" "$n")" 200)"
+  for key in but fichiers test vérification commit; do
+    say "- $key : $(cut_bytes "$(plan_field "$f" "$n" "$key")" "$HANDOFF_FIELD")"
+  done
+  case $accord in
+    valide) say "accord : valide — le « Oui » de Soon porte sur le cadrage actuel" ;;
+    périmé) say "accord : périmé — le cadrage a changé depuis le « Oui » ; mode hypothèses : rien n'est commité, rien n'est poussé, jusqu'à un nouvel accord de Soon" ;;
+    *) say "accord : en attente — mode hypothèses : rien n'est commité, rien n'est poussé" ;;
+  esac
+  keys=$(cadrage_pending "$d")
+  if [[ -z $keys ]]; then say "à demander : rien à redemander — chaque réponse est consignée dans $MEMORY/CADRAGE.md"
+  else say "à demander : $(cut_bytes "$(grep -c . <<<"$keys") ligne(s) du cadrage — $(tr '\n' ';' <<<"$keys" | sed 's/;$//; s/;/ ; /g')" "$HANDOFF_LINE")"; fi
+  list=$(awk '/^## / { inside = ($0 == "## Blocages ouverts") }
+    inside && /^- / && $0 != "- aucun" { sub(/^- /, ""); printf "%s%s", sep, $0; sep = " ; " }' <<<"$state")
+  say "blocages : $(cut_bytes "${list:-aucun}" "$HANDOFF_LINE")"
+  list=$(awk '/^## / { inside = ($0 == "## Hypothèses et risques") } inside && index($0, "- hypothèse : ") == 1' "$f")
+  total=$(grep -c . <<<"$list")
+  if ((total == 0)); then say "hypothèses du plan : aucune"
+  else
+    say "dernières hypothèses du plan ($((total < HANDOFF_HYPS ? total : HANDOFF_HYPS)) sur $total) :"
+    tail -n "$HANDOFF_HYPS" <<<"$list" | cut_bullets "$HANDOFF_LINE"
+  fi
+  # The switches themselves are left out: the brief of a boundary does not change with its own trace.
+  list=$(grep -E '^[0-9]' "$m/JOURNAL.md" 2>/dev/null | awk -F ' [|] ' '$2 != "bascule"')
+  total=$(grep -c . <<<"$list")
+  if ((total == 0)); then say "faits du journal : aucun"
+  else
+    say "derniers faits du journal ($((total < HANDOFF_FACTS ? total : HANDOFF_FACTS)) sur $total) :"
+    tail -n "$HANDOFF_FACTS" <<<"$list" | cut_bullets "$HANDOFF_LINE"
+  fi
+  decisions=$(grep -c '^## ' "$m/DECISIONS.md" 2>/dev/null)
+  say "le reste est sur le disque, sous $m/ : JOURNAL.md, DECISIONS.md (${decisions:-0} décision(s)), PLAN.md, CADRAGE.md"
+  say ""
+  say "Instructions for the context that receives this brief:"
+  say "- This context is fresh: it knows this brief and the disk, and the disk is the authority. \`forge.sh\` stands for \`bash $FORGE_ROOT/scripts/forge.sh\`; \`forge.sh resume $d\` says the state again."
+  say "- Nothing recorded is asked again: \`forge.sh cadrage-pending $d\` lists the only questions left. A context that cannot ask takes the recommended value as a hypothesis and notes it with \`forge.sh plan-note\`."
+  say "- Read $FORGE_ROOT/docs/PARCOURS.md, section 4, then the files the step names."
+  say "- Start the step: \`forge.sh step $d start $n\`."
+  say "- The test first, seen red: \`forge.sh run $d $n -- <the step's test>\` fails before the work."
+  say "- Do the work. Never weaken a test to get green; each fact is written as it falls (forge.sh run, journal, decide, plan-note)."
+  say "- Green: the same run passes, then the whole suite — \`forge.sh run $d $n -- bash tests/run-all.sh\` — and the step's verification."
+  say "- A subagent commits nothing and reports: the main session reads its work again, runs the suite, marks the step done and commits."
+  if [[ $accord == valide ]]; then
+    say "- A fresh session, under the valid approval, marks the step done — \`forge.sh step $d done $n\` — and commits with the step's message."
+  else
+    say "- A fresh session has no valid approval — hypotheses mode: it marks the step done — \`forge.sh step $d done $n\` — and commits nothing, pushes nothing."
+  fi
+  say "- This context does this one step, then stops: the next step belongs to another fresh context — \`forge.sh handoff $d\`."
+}
+
+# @cmd handoff <dir> — la bascule vers un contexte neuf, décidée sur le disque à la frontière d'étape : refusée tant qu'une étape est en cours ; sinon la consigne bornée de la prochaine étape à faire, journalisée une fois sous « bascule » ; plan fini, renvoie au bilan
+cmd_handoff() {
+  local d f file n list
+  d=$(mem_dir "${1:-}") || exit 2
+  [[ $# == 1 ]] || die "usage : handoff <dir>"
+  need git
+  for file in PLAN.md CADRAGE.md; do
+    [[ -f $d/$MEMORY/$file ]] || die "pas de $MEMORY/$file dans $d : sans plan ni cadrage, aucune étape à confier"
+  done
+  f=$d/$MEMORY/PLAN.md
+  grep -q '^### ' "$f" || die "le plan de $d n'a aucune étape : rien à confier — forge.sh plan-add"
+  n=$(plan_first "$f" 'en cours')
+  [[ -z $n ]] || die "étape $n en cours — la bascule se fait à la frontière d'étape ; un contexte neuf qui arrive ici reprend l'étape (forge.sh resume $d)"
+  n=$(plan_first "$f" 'à faire')
+  if [[ -z $n ]]; then
+    list=$(blocked_steps "$f")
+    if [[ -z $list ]]; then say "plan fini : $(grep -c '^### ' "$f") étape(s), toutes faites — aucune consigne à donner ; la suite est le bilan ($FORGE_ROOT/docs/PARCOURS.md, section 5)"
+    else say "plus d'étape à faire — bloquée(s) : $(cut_bytes "$list" "$HANDOFF_LINE") — aucune consigne à donner ; la suite est le bilan ($FORGE_ROOT/docs/PARCOURS.md, section 5)"; fi
+    return 0
+  fi
+  handoff_brief "$d" "$n"
+  handed_off "$d" "$n" \
+    || journal_add "$d" bascule "forge.sh handoff" - "consigne de l'étape $n donnée à un contexte neuf : $(cut_bytes "$(plan_title "$f" "$n")" 120)"
+  return 0
+}

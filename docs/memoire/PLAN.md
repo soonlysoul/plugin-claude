@@ -32,7 +32,7 @@
 - test : `tests/integration/test_handoff.sh`, rouge tant que la commande manque : refus au milieu d'une étape, consigne à la frontière, bascule simulée entre deux processus sans environnement commun
 - vérification : `bash tests/run-all.sh`
 - commit : `feat: bascule vers un contexte neuf à la frontière d'étape (handoff)`
-- statut : à faire
+- statut : fait
 
 ### 4. Chaîne de sessions claude -p
 
@@ -116,6 +116,7 @@
 - hypothèse : étape 1 : « to-verify » couvre aussi un fait que la documentation du jour dit mais qu'aucune sonde gratuite ne prouve ; son énoncé porte alors « Fallback: … » et facts check le refuse sans ce secours. La définition de « à vérifier » et la phrase sur les sondes en tête de docs/MODELE.md, non touchées ici, sont à élargir à l'étape des règles du modèle
 - hypothèse : étape 1 : les faits de sortie de SessionStart (contexte ajouté, plafond de 10 000 caractères, initialUserMessage) sont prouvés hors ligne par le transcript de la session de sonde, dont la documentation dit le format interne et changeant ; un changement de format se lira comme un ÉCART au ré-audit, jamais comme un « ok » à tort
 - hypothèse : étape 2 : le hook de reprise borne sa sortie à 4 000 octets et 60 lignes (600 octets par ligne du point de reprise), coupée entre deux caractères ; il lit une entrée sans événement comme un démarrage de session ; quand forge.sh ne peut pas tourner, le contenu d'ETAT.md tient lieu de point de reprise ; un dépôt est géré dès que docs/memoire/ETAT.md existe
+- hypothèse : étape 3 : la consigne de forge.sh handoff tient en 60 lignes par construction, et en 12 000 octets tant que les chemins du plugin et de plugin-forge restent sous 180 octets : chaque valeur lue sur le disque est coupée entre deux caractères (champ d'étape 600 octets ; hypothèse, fait ou liste 300), elle porte les 8 dernières hypothèses du plan et les 5 derniers faits du journal, sans les lignes « bascule » ; une frontière se journalise une fois par étape et par plan, code « - » comme plan-new ; handoff ne dépend pas de la phase et refuse un plan sans étape ; step block n'annonce pas la frontière — l'outil ne sait pas si l'étape suivante dépend de l'étape bloquée — alors que resume la dit en phase travail
 
 ## Gestes sortants
 
@@ -128,3 +129,4 @@
 
 - 2026-12-07 : étape 1 : le dossier scripts/facts/probes/ prévu au plan n'est pas créé ; les fichiers des sondes de session restent en ligne dans facts.json (probe.files), comme ceux des sondes du validateur, et le lanceur hors ligne vit dans scripts/lib/facts.sh
 - 2026-12-07 : étape 2 : forge.sh resume réécrit ETAT.md (state_write) alors que le hook de reprise ne doit rien écrire ; scripts/lib/memory.sh, hors des fichiers de l'étape, reçoit donc l'option « resume <dir> --read-only », qui dit le même point de reprise depuis le plan et le cadrage sans rien écrire (state_text) ; resume sans option garde son comportement ; l'option est couverte par tests/hooks/test_resume.sh
+- 2026-12-07 : étape 3 : scripts/forge.sh, listé au plan, n'est pas modifié — il charge déjà scripts/lib/*.sh et forge.sh help lit leurs lignes @cmd ; handoff vit dans scripts/lib/handoff.sh, et scripts/lib/memory.sh reçoit plan_title, plan_first et l'annonce de la frontière dans step done et resume

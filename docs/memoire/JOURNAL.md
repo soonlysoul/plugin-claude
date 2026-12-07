@@ -109,3 +109,11 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 2 | bash tests/hooks/test_resume.sh | 0 | hook de reprise : 141 réussis, 0 échoués, 1 sautés
 2026-12-07 | 2 | bash tests/run-all.sh | 0 | suite verte : 29 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-07 | 2 | bash tests/run-all.sh | 0 | suite verte : 29 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 3 | bash tests/integration/test_handoff.sh | 1 | bascule à la frontière d'étape : 55 réussis, 118 échoués, 0 sautés
+2026-12-07 | 3 | bash tests/integration/test_handoff.sh | 1 | bascule à la frontière d'étape : 171 réussis, 2 échoués, 0 sautés
+2026-12-07 | 3 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 175 réussis, 0 échoués, 0 sautés
+2026-12-07 | 3 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 181 réussis, 0 échoués, 0 sautés
+2026-12-07 | 3 | bash tests/run-all.sh | 0 | suite verte : 30 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 3 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 181 réussis, 0 échoués, 0 sautés
+2026-12-07 | 3 | bash tests/run-all.sh | 0 | suite verte : 30 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | 3 | bash tests/run-all.sh | 0 | suite verte : 30 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
