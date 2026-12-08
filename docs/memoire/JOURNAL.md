@@ -264,3 +264,15 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-08 | 5 | bash tests/integration/test_release.sh | 0 | préparer une publication : 93 réussis, 0 échoués, 0 sautés
 2026-12-08 | 5 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-08 | 5 | claude plugin validate --strict (sonde, 2.1.339) | 0 | forceRemoveDeletedPlugins: true accepté, une chaîne de caractères refusée (expected boolean) ; renames suivi par ses clés avant plugins : cycle, cible absente et valeur non chaîne refusés (chain does 
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 6 donnée à un contexte neuf : Skill marketplace
+2026-12-08 | 6 | bash tests/static/test_skills.sh | 1 | skills : 112 réussis, 1 échoués, 0 sautés
+2026-12-08 | 6 | bash tests/hooks/test_guard.sh | 1 | garde des gestes interdits : 376 réussis, 1 échoués, 0 sautés
+2026-12-08 | 6 | bash tests/static/test_skills.sh | 0 | skills : 142 réussis, 0 échoués, 0 sautés
+2026-12-08 | 6 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 377 réussis, 0 échoués, 0 sautés
+2026-12-08 | 6 | bash scripts/forge.sh cost . | 0 | reaudit : 100 en permanence, 870 à l'appel
+2026-12-08 | 6 | claude plugin validate . --strict | 0 | ✔ Validation passed
+2026-12-08 | 6 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 6 | bash tests/static/test_skills.sh | 0 | skills : 142 réussis, 0 échoués, 0 sautés
+2026-12-08 | 6 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 6 | bash scripts/forge.sh cost . | 0 | reaudit : 100 en permanence, 870 à l'appel
+2026-12-08 | 6 | claude plugin validate . --strict | 0 | ✔ Validation passed

@@ -27,6 +27,10 @@ FILES=("${SKILLS[@]}" "$PARCOURS" "$QUESTIONS")
 # 636 under 2.1.339 —, so what is pinned is the text itself: the bytes of the five descriptions
 # before these rules. The budget and the alert stay the model's, whatever the release.
 DESCRIPTIONS_BEFORE=1626
+PINNED=(new change check release reaudit)
+# A skill that came after these rules is pinned on its own text, the bytes of its description as
+# written; a skill without a pin is a defect, so no description joins the cost unseen.
+declare -A DESCRIPTION_ADDED=([marketplace]=306)
 
 # The commands the tool lists, each with its options on its help line.
 help=$(forge help 2>/dev/null)
@@ -289,12 +293,19 @@ falsified "PARCOURS donne au relais une option qu'il n'a pas" "$PARCOURS" 's/--b
 
 # 3. The rules cost nothing in every session: no description grew, no skill body passes the alert.
 if command -v claude >/dev/null 2>&1; then
-  bytes=0
+  bytes=0 unpinned=''
   for file in "$PLUGIN_ROOT"/skills/*/SKILL.md; do
-    bytes=$((bytes + $(sed -n 's/^description: //p' "$file" | head -n 1 | LC_ALL=C wc -c)))
+    skill=$(basename "$(dirname "$file")")
+    size=$(sed -n 's/^description: //p' "$file" | head -n 1 | LC_ALL=C wc -c)
+    if [[ " ${PINNED[*]} " == *" $skill "* ]]; then bytes=$((bytes + size))
+    elif [[ -n ${DESCRIPTION_ADDED[$skill]-} ]]; then
+      if ((size <= DESCRIPTION_ADDED[$skill])); then pass "description de $skill inchangée ou plus courte : $size octets, ${DESCRIPTION_ADDED[$skill]} épinglés"
+      else fail "description de $skill inchangée ou plus courte" "${DESCRIPTION_ADDED[$skill]} octets épinglés, lu : $size"; fi
+    else unpinned+="$skill "; fi
   done
   if ((bytes > 0 && bytes <= DESCRIPTIONS_BEFORE)); then pass "descriptions inchangées ou plus courtes : $bytes octets, $DESCRIPTIONS_BEFORE avant ces règles"
   else fail "descriptions inchangées ou plus courtes" "$DESCRIPTIONS_BEFORE octets avant ces règles, lu : $bytes"; fi
+  same "chaque skill a son épingle de description" "$unpinned" ""
   ok "coût permanent sous le budget, mesuré sans --alert" forge cost "$PLUGIN_ROOT"
   ok "coût mesuré par claude plugin details" forge cost "$PLUGIN_ROOT" --alert
   lacks "aucune alerte : ni description ni corps de skill au-delà de son seuil" "$OUT" "alerte"

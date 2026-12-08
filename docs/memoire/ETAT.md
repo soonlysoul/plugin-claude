@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 6. Skill marketplace
-- dernière vérification verte : 2026-12-08, étape 5
+- étape suivante : 7. Modèle, faits et documentation
+- dernière vérification verte : 2026-12-08, étape 6
 - mis à jour : 2026-12-08
 
 ## Blocages ouverts

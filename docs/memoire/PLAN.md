@@ -59,7 +59,7 @@
 - test : tests/static/test_skills.sh, rouge tant que le skill manque ou que sa forme s'écarte du modèle (en-tête, Key rules, chemins cités, disable-model-invocation, outils cités qui existent)
 - vérification : bash tests/run-all.sh && bash scripts/forge.sh cost . && claude plugin validate . --strict
 - commit : feat(skills): skill marketplace, la gestion du catalogue soon sur demande
-- statut : à faire
+- statut : fait
 
 ### 7. Modèle, faits et documentation
 
@@ -100,3 +100,4 @@
 ## Écarts après l'accord
 
 - 2026-12-08 : étape 2 : tests/memory-form.sh touché hors liste — la liste des modes y vit (MF_MODES, partagée par memory.sh) ; sans « catalogue » là, memory-check refusait la mémoire du catalogue
+- 2026-12-08 : étape 6 : tests/static/test_parcours.sh touché hors liste — son épingle sommait les octets de toutes les descriptions (1 626 pour les cinq d'avant) et un sixième skill la dépassait (1 898) ; les cinq restent épinglées à 1 626, marketplace l'est sur son propre texte (306 octets), un skill sans épingle échoue ; coût permanent mesuré 743 tokens sous le seuil de 1 000

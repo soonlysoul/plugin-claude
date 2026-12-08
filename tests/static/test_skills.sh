@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# The five skills of plugin-forge: header, key rules first, every path and every forge.sh command
+# The six skills of plugin-forge: header, key rules first, every path and every forge.sh command
 # they cite exists, their triggers hold, the single approval is worded as the hooks read it.
 . "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 . "$PLUGIN_ROOT/tests/components-form.sh"
 SUITE="skills"
 
 AUTO=(new change check)
-MANUAL=(release reaudit)
+MANUAL=(release reaudit marketplace)
 REFS=(docs/QUESTIONS.md docs/PARCOURS.md)
 # A skill comes back whole after a compaction only under 5,000 tokens: 4 characters a token.
 MAX_CHARS=20000
@@ -122,6 +122,31 @@ rule check "lecture seule" "Read-only"
 rule release "sur demande explicite" "explicit"
 rule release "étiquette et fusions restent à Soon" "never merge, never tag"
 rule reaudit "le modèle ne change pas sans Soon" "never edit the model"
+rule marketplace "sur demande explicite" "explicit"
+rule marketplace "fusion, étiquette et push sur main restent à Soon" "never merge, never tag, never push to \`main\`"
+rule marketplace "les gestes de Soon viennent de l'outil" "forge.sh market-commands"
+rule marketplace "copie ouverte après l'accord" "forge.sh market-open"
+rule marketplace "copie refermée" "forge.sh market-close"
+rule marketplace "jamais la copie que Claude Code tient" "~/.claude/plugins/"
+rule marketplace "l'état d'abord" "forge.sh market-status"
+rule marketplace "un seul accord, mot pour mot" "« Approuver le plan ? »"
+rule marketplace "l'option « Oui » nomme le plan du catalogue" "docs/memoire/PLAN.md"
+rule marketplace "jamais de réponse remplie par Claude" "never fill in the answer"
+rule marketplace "le disque fait foi" "forge.sh resume"
+rule marketplace "une PR regroupe les changements" "one pull request"
+rule marketplace "une PR en conflit mise à jour sans push forcé" "never by a forced push"
+rule marketplace "une description vient du plugin.json" "forge.sh market-sync"
+rule marketplace "sans AskUserQuestion, rien ne change" "Without \`AskUserQuestion\`"
+
+# marketplace: the frontier with release and change, the references it reads.
+if [[ -f $PLUGIN_ROOT/skills/marketplace/SKILL.md ]]; then
+  file=$PLUGIN_ROOT/skills/marketplace/SKILL.md
+  description=$(fm_value "$file" description)
+  has "skill marketplace : sa commande dans la description" "$description" "/plugin-forge:marketplace"
+  has "skill marketplace : pas pour publier (release)" "$description" "(release)"
+  has "skill marketplace : pas pour changer un plugin (change)" "$description" "(change)"
+  for ref in docs/QUESTIONS.md docs/MODELE.md; do has "skill marketplace : lit $ref" "$(<"$file")" "\${CLAUDE_PLUGIN_ROOT}/$ref"; done
+fi
 
 # Triggers: quoted phrases, near phrases left out, no phrase shared between two skills.
 # Installed skills are left out: the suite reads no real plugin.
