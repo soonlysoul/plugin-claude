@@ -1,0 +1,14 @@
+{
+  "name": "plugin-forge",
+  "description": "Marketplace locale du plugin Claude Code plugin-forge.",
+  "owner": {
+    "name": "Soon"
+  },
+  "plugins": [
+    {
+      "name": "plugin-forge",
+      "source": "./",
+      "description": "Crée et modifie des plugins Claude Code, du cadrage à la pull request : inventaire, interview, plan, un seul accord, travail autonome testé, bilan."
+    }
+  ]
+}

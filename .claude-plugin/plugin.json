@@ -1,0 +1,15 @@
+{
+  "name": "plugin-forge",
+  "version": "0.1.0",
+  "description": "Crée et modifie des plugins Claude Code, du cadrage à la pull request : inventaire, interview, plan, un seul accord, travail autonome testé, bilan.",
+  "author": {
+    "name": "Soon"
+  },
+  "homepage": "https://github.com/soonlysoul/plugin-forge",
+  "repository": "https://github.com/soonlysoul/plugin-forge",
+  "license": "MIT",
+  "keywords": ["claude-code", "plugin", "tdd", "scaffold", "audit"],
+  "engines": {
+    "claude-code": ">=2.1.326"
+  }
+}
