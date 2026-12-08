@@ -21,9 +21,12 @@ SKILLS=(skills/new/SKILL.md skills/change/SKILL.md)
 PARCOURS=docs/PARCOURS.md
 QUESTIONS=docs/QUESTIONS.md
 FILES=("${SKILLS[@]}" "$PARCOURS" "$QUESTIONS")
-# The always-on cost before these rules: they go into the bodies of the skills and into docs/,
-# never into a description.
-COST_BEFORE=606
+# The always-on cost comes from the descriptions of the skills: these rules go into the bodies of
+# the skills and into docs/, never into a description. The measure in tokens is the platform's
+# and moves with its releases — the same text weighed 606 tokens under Claude Code 2.1.337 and
+# 636 under 2.1.339 —, so what is pinned is the text itself: the bytes of the five descriptions
+# before these rules. The budget and the alert stay the model's, whatever the release.
+DESCRIPTIONS_BEFORE=1626
 
 # The commands the tool lists, each with its options on its help line.
 help=$(forge help 2>/dev/null)
@@ -286,10 +289,14 @@ falsified "PARCOURS donne au relais une option qu'il n'a pas" "$PARCOURS" 's/--b
 
 # 3. The rules cost nothing in every session: no description grew, no skill body passes the alert.
 if command -v claude >/dev/null 2>&1; then
+  bytes=0
+  for file in "$PLUGIN_ROOT"/skills/*/SKILL.md; do
+    bytes=$((bytes + $(sed -n 's/^description: //p' "$file" | head -n 1 | LC_ALL=C wc -c)))
+  done
+  if ((bytes > 0 && bytes <= DESCRIPTIONS_BEFORE)); then pass "descriptions inchangées ou plus courtes : $bytes octets, $DESCRIPTIONS_BEFORE avant ces règles"
+  else fail "descriptions inchangées ou plus courtes" "$DESCRIPTIONS_BEFORE octets avant ces règles, lu : $bytes"; fi
+  ok "coût permanent sous le budget, mesuré sans --alert" forge cost "$PLUGIN_ROOT"
   ok "coût mesuré par claude plugin details" forge cost "$PLUGIN_ROOT" --alert
-  tokens=$(sed -n 's/^coût permanent : \([0-9][0-9]*\) tokens.*/\1/p' <<<"$OUT" | head -n 1)
-  if [[ -n $tokens ]] && ((tokens <= COST_BEFORE)); then pass "coût permanent inchangé ou moindre : $tokens tokens, $COST_BEFORE avant ces règles"
-  else fail "coût permanent inchangé ou moindre" "$COST_BEFORE tokens avant ces règles, lu : ${tokens:-illisible} ; ${OUT:0:300}"; fi
   lacks "aucune alerte : ni description ni corps de skill au-delà de son seuil" "$OUT" "alerte"
 else
   skip "coût permanent inchangé" "claude introuvable"
