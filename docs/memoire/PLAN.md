@@ -95,7 +95,7 @@
 - test : aucun — gestes sortants ; preuve : la PR existe et porte le dernier commit de la branche
 - vérification : `gh api repos/soonlysoul/plugin-claude/pulls/<n>` : `head.sha` égal à `git rev-parse HEAD`
 - commit : `docs(memoire): état au bilan`
-- statut : à faire
+- statut : en cours
 
 ## Hypothèses et risques
 
