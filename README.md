@@ -12,23 +12,30 @@ gh repo rename plugin-forge --repo soonlysoul/plugin-claude
 
 ## Installation
 
-Une fois le plugin publié dans la marketplace `soon` :
+Le plugin est distribué par la marketplace `soon` ([soonlysoul/claude-plugins](https://github.com/soonlysoul/claude-plugins)). Dans un terminal :
+
+```bash
+claude plugin marketplace add soonlysoul/claude-plugins
+claude plugin install plugin-forge@soon --scope user
+```
+
+Ou, dans une session Claude Code :
 
 ```
 /plugin marketplace add soonlysoul/claude-plugins
 /plugin install plugin-forge@soon
 ```
 
-Avant sa publication, depuis son propre dépôt, qui porte une marketplace locale (tant que le dépôt n'est pas renommé, `soonlysoul/plugin-claude` à la place de `soonlysoul/plugin-forge`) :
+Claude Code 2.1.326 ou plus récent est requis. Pour un essai sans installation : `claude --plugin-dir <clone du dépôt>`. Avant sa publication dans le catalogue, son dépôt `soonlysoul/plugin-forge` (l'ancien `soonlysoul/plugin-claude`, que Soon renomme) est aussi sa propre marketplace : `/plugin marketplace add soonlysoul/plugin-forge`, puis `/plugin install plugin-forge@plugin-forge`.
 
+Sur un poste qui avait `plugin-plugin` : une fois que le catalogue renvoie `plugin-plugin` vers `plugin-forge` dans `renames`, `claude plugin marketplace update soon` suffit en principe — Claude Code charge alors le plugin sous son nouveau nom. La documentation le dit, aucun poste ne l'a encore montré : si `claude plugin list` affiche encore `plugin-plugin`, installer `plugin-forge` s'il manque, puis désinstaller `plugin-plugin`. Les deux répondent aux mêmes demandes : ils ne doivent pas rester installés ensemble.
+
+```bash
+claude plugin marketplace update soon
+claude plugin list
+claude plugin install plugin-forge@soon --scope user      # seulement si plugin-forge manque
+claude plugin uninstall plugin-plugin@soon --scope user   # seulement si plugin-plugin est encore listé
 ```
-/plugin marketplace add soonlysoul/plugin-forge
-/plugin install plugin-forge@plugin-forge
-```
-
-Pour un essai sans installation : `claude --plugin-dir <clone du dépôt>`. Claude Code 2.1.326 ou plus récent est requis.
-
-`plugin-plugin` et `plugin-forge` répondent aux mêmes demandes : désinstaller le premier quand le second est installé (`/plugin uninstall plugin-plugin@soon`).
 
 ## Usage
 

@@ -42,6 +42,10 @@ for section in "## Installation" "## Usage" "## Dépendances" "## Sécurité" "#
 done
 for skill in new change check release reaudit marketplace; do has "README : /plugin-forge:$skill" "$readme" "/plugin-forge:$skill"; done
 has "README : la ligne d'installation" "$readme" "/plugin install plugin-forge@soon"
+# plugin-forge takes plugin-plugin's place in the marketplace soon: a machine that had plugin-plugin
+# must not keep both, which answer the same requests.
+has "README, installation : plugin-plugin désinstallé s'il reste listé" "$(section "## Installation" <<<"$readme")" \
+  "claude plugin uninstall plugin-plugin@soon --scope user"
 has "README : la mémoire par plugin" "$readme" "docs/memoire/"
 has "README : les leçons transverses" "$readme" "LECONS.md"
 has "README : ce que la garde refuse" "$readme" "pousser sur \`main\`"
@@ -228,6 +232,10 @@ same "README et CHANGELOG : aucun coût en tokens sans la version qui l'a mesur�
 changelog=$(<"$PLUGIN_ROOT/CHANGELOG.md")
 version=$(jq -r .version "$PLUGIN_ROOT/.claude-plugin/plugin.json")
 has "CHANGELOG : l'entrée de la version du manifeste" "$changelog" "## [$version]"
+# 0.1.0 is plugin-forge's first publication: forge.sh release-prepare dated its entry, which never
+# says « non publiée » again.
+if grep -qE '^## \[0\.1\.0\] — [0-9]{4}-[0-9]{2}-[0-9]{2}$' <<<"$changelog"; then pass "CHANGELOG : l'entrée 0.1.0, première publication, est datée"
+else fail "CHANGELOG : l'entrée 0.1.0, première publication, est datée" "$(grep -F '## [0.1.0]' <<<"$changelog")"; fi
 for word in "skills" "garde" "mémoire" "plugin-plugin" "base de faits"; do has "CHANGELOG : dit « $word »" "$changelog" "$word"; done
 # The context management is carried by the entry of the manifest's version, not by a new one.
 entry=$(V="## [$version]" awk 'index($0, "## [") == 1 { inside = (index($0, ENVIRON["V"]) == 1) } inside' <<<"$changelog")

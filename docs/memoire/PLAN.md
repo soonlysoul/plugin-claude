@@ -77,7 +77,7 @@
 - test : tests/static/test_components.sh et forge.sh release-check . : la ligne d'installation « plugin install plugin-forge@soon » présente, entrée 0.1.0 datée
 - vérification : bash tests/run-all.sh && claude plugin validate . --strict && bash scripts/forge.sh check .
 - commit : chore(release): plugin-forge 0.1.0
-- statut : à faire
+- statut : fait
 
 ## Hypothèses et risques
 
@@ -105,3 +105,4 @@
 - 2026-12-08 : étape 7 : skills/check/SKILL.md touché hors liste — test_model.sh exige que le skill check renvoie aux règles M1 à la dernière ; M27 ajoutée, « M1 to M26 » devient « M1 to M27 » (corps du skill, description inchangée)
 - 2026-12-08 : étape 7 : tests/integration/test_self.sh touché hors liste — il exigeait « reste une décision de Soon » au README, que la décision de Soon du 2026-12-08 (plugin-forge remplace plugin-plugin dans la marketplace) rend fausse ; l'assertion dit maintenant le remplacement décidé et refuse l'ancienne phrase ; s'y ajoutent /plugin-forge:marketplace parmi les skills, la section « Le catalogue soon » (commandes, copie par défaut, mémoire, une seule PR, gestes de Soon), la ligne de la garde et trois faits du catalogue cités par les limites
 - 2026-12-08 : le cadrage (lignes « succession » et « plugin-plugin ») dit le remplacement de plugin-plugin fait « dans ce plan » ; le plan approuvé le confie à la PR du catalogue qui suit, par le skill marketplace sous son propre accord (décision du 2026-12-08) ; le cadrage n'est pas réécrit, pour ne pas périmer l'accord
+- 2026-12-08 : étape 8 : tests/integration/test_self.sh, hors des fichiers de l'étape, reçoit deux assertions vues rouges puis vertes — l'entrée 0.1.0 du CHANGELOG datée (première publication) et, dans la section Installation du README, « claude plugin uninstall plugin-plugin@soon --scope user » ; test_components.sh n'assertait rien du README ni du CHANGELOG, et release-check ne lit pas la date de l'entrée

@@ -286,3 +286,13 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-08 | 7 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-08 | 7 | claude plugin validate . --strict | 0 | ✔ Validation passed
 2026-12-08 | 7 | bash scripts/forge.sh cost . | 0 | reaudit : 100 en permanence, 870 à l'appel
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 8 donnée à un contexte neuf : Préparer plugin-forge 0.1.0
+2026-12-08 | 8 | bash tests/integration/test_self.sh | 1 | plugin-forge suit son propre modèle : 166 réussis, 2 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_components.sh | 0 | forme des composants : 1 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash /home/soon/Documents/plugins/plugin-forge/scripts/forge.sh release-check /home/soon/Documents/plugins/plugin-forge | 1 | pas prêt : la suite du plugin n'est pas verte (bash tests/run-all.sh)
+2026-12-08 | publication | forge.sh release-prepare | 0 | entrée 0.1.0 du CHANGELOG datée
+2026-12-08 | 8 | bash tests/integration/test_self.sh | 0 | plugin-forge suit son propre modèle : 168 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_components.sh | 0 | forme des composants : 1 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | claude plugin validate /home/soon/Documents/plugins/plugin-forge --strict | 0 | ✔ Validation passed
+2026-12-08 | 8 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 8 | bash /home/soon/Documents/plugins/plugin-forge/scripts/forge.sh release-check /home/soon/Documents/plugins/plugin-forge | 1 | pas prêt : arbre de travail non propre : 5 fichier(s) à commiter ou à écarter
