@@ -23,7 +23,7 @@
 - test : tests/integration/test_market.sh, rouge tant que market-home, market-open et market-close manquent : refus sans accord, refus d'un dossier qui n'est pas une copie du catalogue, marqueur posé puis retiré, garde qui laisse passer commit et push de branche une fois ouvert
 - vérification : bash tests/integration/test_market.sh && bash tests/hooks/test_guard.sh
 - commit : feat(market): mémoire et ouverture d'un travail sur le catalogue soon
-- statut : à faire
+- statut : fait
 
 ### 3. État du catalogue, en lecture seule
 
@@ -93,4 +93,4 @@
 
 ## Écarts après l'accord
 
-- aucun
+- 2026-12-08 : étape 2 : tests/memory-form.sh touché hors liste — la liste des modes y vit (MF_MODES, partagée par memory.sh) ; sans « catalogue » là, memory-check refusait la mémoire du catalogue

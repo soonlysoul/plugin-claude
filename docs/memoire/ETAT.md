@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 2. Mémoire et ouverture d'un travail sur le catalogue
-- dernière vérification verte : 2026-12-08, étape 1
+- étape suivante : 3. État du catalogue, en lecture seule
+- dernière vérification verte : 2026-12-08, étape 2
 - mis à jour : 2026-12-08
 
 ## Blocages ouverts

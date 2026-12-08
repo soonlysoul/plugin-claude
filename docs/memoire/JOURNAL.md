@@ -234,3 +234,14 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-08 | 1 | bash tests/integration/test_release.sh | 1 | préparer une publication : 81 réussis, 1 échoués, 0 sautés
 2026-12-08 | 1 | bash tests/integration/test_release.sh | 0 | préparer une publication : 82 réussis, 0 échoués, 0 sautés
 2026-12-08 | 1 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 2 donnée à un contexte neuf : Mémoire et ouverture d'un travail sur le catalogue
+2026-12-08 | 2 | bash tests/integration/test_market.sh | 1 | travail sur le catalogue : 32 réussis, 42 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 74 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 375 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/integration/test_release.sh | 0 | préparer une publication : 82 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 2 | bash tests/integration/test_market.sh | 1 | travail sur le catalogue : 78 réussis, 10 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 88 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 375 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/integration/test_release.sh | 0 | préparer une publication : 82 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
