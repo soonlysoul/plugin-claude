@@ -99,7 +99,7 @@ has "correctifs sous Corrigé" "$(sed -n '/^### Corrigé/,$p' <<<"$entry")" "- u
 lacks "les commits de mémoire n'entrent pas au CHANGELOG" "$entry" "memoire"
 has "l'entrée précédente reste" "$(cat "$d/CHANGELOG.md")" "## [0.1.0]"
 same "release-prepare ne commite rien" "$(commits)" "$count"
-same "seuls le manifeste, le CHANGELOG et le journal ont changé" "$(git -C "$d" status --porcelain | awk '{print $2}' | sort | tr '\n' ' ')" ".claude-plugin/plugin.json CHANGELOG.md docs/memoire/JOURNAL.md "
+same "seuls le manifeste, le CHANGELOG et le journal ont changé" "$(git -C "$d" status --porcelain | awk '{print $2}' | LC_ALL=C sort | tr '\n' ' ')" ".claude-plugin/plugin.json CHANGELOG.md docs/memoire/JOURNAL.md "
 ok "le plugin préparé suit toujours le modèle" forge check "$d"
 ok "release-prepare deux fois : rien de plus" forge release-prepare "$d" 0.2.0
 same "une seule entrée 0.2.0" "$(grep -c '^## \[0\.2\.0\]' "$d/CHANGELOG.md")" "1"

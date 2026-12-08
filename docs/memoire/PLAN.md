@@ -14,7 +14,7 @@
 - test : tests/integration/test_release.sh, rouge aujourd'hui sous fr_FR.UTF-8 (ordre CHANGELOG.md avant .claude-plugin/plugin.json)
 - vérification : bash tests/run-all.sh
 - commit : fix(tests): tri des fichiers changés indépendant de la langue du poste
-- statut : à faire
+- statut : fait
 
 ### 2. Mémoire et ouverture d'un travail sur le catalogue
 

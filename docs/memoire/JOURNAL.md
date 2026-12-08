@@ -230,3 +230,7 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-08 | plan | forge.sh plan-new | - | nouveau plan en mode modifier ; l'ancien, 10 étape(s), est gardé dans docs/memoire/plans/PLAN-2026-12-08.md
 2026-12-08 | audit | forge.sh audit | 0 | origine : Soon ; 0 écart(s) au modèle
 2026-12-08 | 0 | bash tests/run-all.sh | 1 | suite rouge : 32 réussies, 2 échouées — test_release.sh, ordre de sort sous fr_FR.UTF-8 (état de départ, avant tout changement)
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 1 donnée à un contexte neuf : Suite indépendante de la langue du poste
+2026-12-08 | 1 | bash tests/integration/test_release.sh | 1 | préparer une publication : 81 réussis, 1 échoués, 0 sautés
+2026-12-08 | 1 | bash tests/integration/test_release.sh | 0 | préparer une publication : 82 réussis, 0 échoués, 0 sautés
+2026-12-08 | 1 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

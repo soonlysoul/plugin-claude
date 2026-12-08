@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 1. Suite indépendante de la langue du poste
-- dernière vérification verte : 2026-12-08, étape 10
+- étape suivante : 2. Mémoire et ouverture d'un travail sur le catalogue
+- dernière vérification verte : 2026-12-08, étape 1
 - mis à jour : 2026-12-08
 
 ## Blocages ouverts
