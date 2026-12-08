@@ -225,3 +225,4 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-08 | 9 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-08 | 9 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-08 | 10 | forge.sh lessons add (11 fois) | 0 | leçons ajoutées : 4 faits de plateforme, 6 pièges, 1 préférence — LECONS.md vit hors du dépôt, le corps de la PR les reprend
+2026-12-08 | 10 | gh api repos/soonlysoul/plugin-claude/pulls -X POST | 0 | PR #2 ouverte : feat/contexte-bascule → ccr-1d15b1e4-uabpsb
