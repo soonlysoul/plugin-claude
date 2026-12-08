@@ -252,3 +252,9 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-08 | 3 | bash tests/integration/test_release.sh | 0 | préparer une publication : 93 réussis, 0 échoués, 0 sautés
 2026-12-08 | 3 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-08 | 3 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 148 réussis, 0 échoués, 0 sautés
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 4 donnée à un contexte neuf : Ajouter un plugin et aligner les descriptions
+2026-12-08 | 4 | bash tests/integration/test_market.sh | 1 | travail sur le catalogue : 185 réussis, 53 échoués, 0 sautés
+2026-12-08 | 4 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 238 réussis, 0 échoués, 0 sautés
+2026-12-08 | 4 | bash tests/integration/test_release.sh | 0 | préparer une publication : 93 réussis, 0 échoués, 0 sautés
+2026-12-08 | 4 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 4 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 238 réussis, 0 échoués, 0 sautés

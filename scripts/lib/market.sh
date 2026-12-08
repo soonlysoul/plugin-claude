@@ -377,3 +377,167 @@ cmd_market_status() {
   say "catalogue $MARKET_NAME : $MS_GAPS écart(s), $MS_UNVERIFIED non vérifié(s) — origin/main $short"
   return 1
 }
+
+# --- Writing the catalogue: only in a copy market-open holds open, only in its working tree —
+# the branch being prepared. Nothing here commits: the changes leave by a pull request.
+
+# market_require_open <copy>: refuses unless market-open holds the copy open for the catalogue.
+market_require_open() {
+  local opener
+  opener=$(market_opener "$1")
+  [[ $opener != "$MARKET_MARK_WORD" ]] || return 0
+  [[ -z $opener ]] \
+    || die "$1 est ouverte pour la publication de $opener, pas pour le catalogue : forge.sh release-close la referme, puis forge.sh market-open, après l'accord de Soon sur le plan de catalogue"
+  die "le catalogue n'est pas ouvert dans $1 : forge.sh market-open, après l'accord de Soon sur le plan de catalogue"
+}
+
+# The one writer of an entry, for market-add, market-sync and release-entry. Each part prints one
+# line per change, nothing when the copy is already up to date: the caller says « déjà à jour ».
+# A line that holds « à la main » is a change the writer could not make.
+
+# market_entry_json <copy> <name> <description> <owner/repo>: the entry of marketplace.json, in the
+# form the catalogue uses — a github source, no version —, updated in place when the name is there
+# (source and description, its other keys kept), appended otherwise.
+market_entry_json() {
+  local mj=$1/.claude-plugin/marketplace.json
+  jq -e --arg n "$2" --arg d "$3" --arg r "$4" \
+    '.plugins[] | select(.name == $n) | .source == {source: "github", repo: $r} and .description == $d' "$mj" >/dev/null 2>&1 && return 0
+  json_edit "$mj" --arg n "$2" --arg d "$3" --arg r "$4" '
+    if ([.plugins[].name] | index($n)) != null
+    then .plugins |= map(if .name == $n then .source = {source: "github", repo: $r} | .description = $d else . end)
+    else .plugins += [{name: $n, source: {source: "github", repo: $r}, description: $d}] end'
+  say "marketplace.json : entrée $2"
+}
+
+# market_entry_readme <copy> <name> <description> <owner/repo>: where the README already has such
+# lines, the row of the table — the « | » of the description escaped — replaced, or added after the
+# last row; the install line added after the last one.
+market_entry_readme() {
+  local readme=$1/README.md name=$2 repo=$4 cell row install n
+  [[ -f $readme ]] || return 0
+  cell=${3//|/\\|}
+  row="| \`$name\` | $cell | [$repo](https://github.com/$repo) |"
+  if ! grep -qxF -- "$row" "$readme"; then
+    if grep -qF -- "| \`$name\` | " "$readme"; then
+      P="| \`$name\` | " R=$row rewrite "$readme" 'index($0, ENVIRON["P"]) == 1 { print ENVIRON["R"]; next } { print }'
+      say "README : ligne du tableau mise à jour"
+    elif grep -qE '^\| `[^`]+` \| ' "$readme"; then
+      n=$(grep -nE '^\| `[^`]+` \| ' "$readme" | tail -n 1 | cut -d: -f1)
+      N=$n R=$row rewrite "$readme" '{ print } NR == ENVIRON["N"] + 0 { print ENVIRON["R"] }'
+      say "README : ligne ajoutée au tableau"
+    else say "README : tableau des plugins introuvable — ligne à ajouter à la main : $row"; fi
+  fi
+  install="claude plugin install $name@$MARKET_NAME --scope user"
+  if ! grep -qxF -- "$install" "$readme"; then
+    n=$(grep -nE "^claude plugin install [^ ]+@$MARKET_NAME --scope user\$" "$readme" | tail -n 1 | cut -d: -f1)
+    if [[ -n $n ]]; then
+      N=$n R=$install rewrite "$readme" '{ print } NR == ENVIRON["N"] + 0 { print ENVIRON["R"] }'
+      say "README : ligne d'installation ajoutée"
+    else say "README : lignes d'installation introuvables — à ajouter à la main : $install"; fi
+  fi
+}
+
+# market_write_entry <copy> <name> <description> <owner/repo>: the whole entry — marketplace.json,
+# then the row of the table and the install line of the README.
+market_write_entry() {
+  market_entry_json "$@"
+  market_entry_readme "$@"
+}
+
+# market_done <copy> <command> <exit code> <decisive line>: the change journaled in the catalogue
+# memory when it exists, then what is left to do — nothing is committed.
+market_done() {
+  local h branch
+  h=$(market_home)
+  [[ ! -f $h/$MEMORY/ETAT.md ]] || journal_add "$h" catalogue "$2" "$3" "$4"
+  branch=$(market_branch "$1")
+  say "rien n'est commité : à relire, puis commit sur la branche ${branch:-de travail} de $1 et pull request vers $MARKET_REPO"
+}
+
+# @cmd market-add <copie du catalogue> <propriétaire/dépôt> — écrit l'entrée d'un plugin, géré par plugin-forge ou non, depuis son plugin.json sur GitHub : marketplace.json, ligne du tableau et ligne d'installation du README ; refuse un nom qui diffère du dépôt ou hors modèle, un dépôt privé ou archivé ; avertit quand l'étiquette de sa version manque ; copie ouverte par market-open ; ne commite rien
+cmd_market_add() {
+  local c repo info pj rc name version description err tag tags out
+  [[ $# == 2 ]] || die "usage : market-add <copie du catalogue> <propriétaire/dépôt>"
+  need jq git gh
+  c=$(market_copy "$1") || exit 2
+  market_require_open "$c"
+  repo=$2
+  [[ $repo =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || die "« $repo » n'est pas un dépôt GitHub : propriétaire/dépôt attendu, par exemple $OWNER/plugin-x"
+  [[ $repo != "$MARKET_REPO" ]] || die "$MARKET_REPO est le catalogue lui-même, pas un plugin"
+  if ! info=$(gh_repo "$repo"); then
+    [[ $info != *'HTTP 404'* ]] || die "dépôt $repo introuvable sur GitHub"
+    die "dépôt $repo non lu sur GitHub — $info"
+  fi
+  [[ $(jq -r '.private' <<<"$info") != true ]] \
+    || die "dépôt $repo privé : un autre poste ne pourrait pas installer le plugin — le rendre public revient à Soon"
+  [[ $(jq -r '.archived' <<<"$info") != true ]] || die "dépôt $repo archivé : le catalogue ne liste pas un plugin archivé"
+  pj=$(gh_plugin_json "$repo")
+  rc=$?
+  ((rc != 1)) || die "$pj sur la branche par défaut de $repo : pas de plugin à inscrire au catalogue"
+  ((rc == 0)) || die "plugin.json de $repo non lu sur GitHub — $pj"
+  name=$(jq -r '.name // "" | tostring' <<<"$pj") version=$(jq -r '.version // "" | tostring' <<<"$pj")
+  description=$(jq -r '.description // "" | tostring' <<<"$pj")
+  [[ $name == "${repo#*/}" ]] \
+    || die "le plugin.json de $repo s'appelle « $name », son dépôt « ${repo#*/} » : le catalogue liste un plugin par son dépôt, du même nom (M2) — renommer le dépôt en ${repo%%/*}/$name revient à Soon, puis forge.sh market-add $c ${repo%%/*}/$name"
+  err=$(name_error "$name")
+  [[ -z $err ]] || die "nom de plugin $err (M1) : le catalogue ne liste que des noms au modèle"
+  [[ -n $description ]] || die "plugin.json de $repo sans description : l'entrée du catalogue la reprend"
+  # The tag is Soon's and may come after: a warning, never a refusal.
+  tag=$name--v$version
+  if [[ -z $version ]]; then warn "attention : plugin.json de $repo sans version — aucune étiquette $name--v<version> à attendre ; la version est à poser avant de fusionner la PR du catalogue"
+  elif tags=$(gh_tags "$repo"); then
+    grep -qxF -- "$tag" <<<"$tags" \
+      || warn "attention : étiquette $tag absente de $repo — à poser avant de fusionner la PR du catalogue : claude plugin tag . --push, dans une copie de $repo à jour de sa branche par défaut ; l'étiquette revient à Soon"
+  else warn "attention : étiquettes de $repo non lues — $tags ; l'étiquette $tag est à vérifier avant de fusionner la PR du catalogue"; fi
+  out=$(market_write_entry "$c" "$name" "$description" "$repo")
+  if [[ -z $out ]]; then say "entrée déjà à jour : $name dans $c"; return 0; fi
+  say "$out"
+  market_done "$c" "forge.sh market-add $repo" 0 "entrée $name${version:+ $version} de $repo écrite dans $c"
+}
+
+# @cmd market-sync <copie du catalogue> — aligne en une passe, dans l'arbre de travail d'une copie ouverte par market-open, la description de chaque entrée et sa ligne du tableau du README sur le plugin.json de son dépôt GitHub ; un nom qui diffère reste un écart, une lecture manquée « non vérifié » ; ne commite rien ; sortie 0 quand tout est lu, 1 sinon
+cmd_market_sync() {
+  local c mj branch e name repo pj rc pname pdesc out line aligned=0
+  local -a entries=() lines=()
+  [[ $# == 1 ]] || die "usage : market-sync <copie du catalogue>"
+  need jq git gh
+  c=$(market_copy "$1") || exit 2
+  market_require_open "$c"
+  mj=$c/.claude-plugin/marketplace.json
+  jq -e '.plugins | arrays' "$mj" >/dev/null 2>&1 || die "marketplace.json de $c sans liste plugins"
+  MS_GAPS=0 MS_UNVERIFIED=0
+  mapfile -t entries < <(jq -c '.plugins[]' "$mj")
+  branch=$(market_branch "$c")
+  say "catalogue $MARKET_NAME — $c, branche ${branch:-détachée} : ${#entries[@]} entrée(s) de l'arbre de travail face à leur plugin.json sur GitHub"
+  for e in ${entries[@]+"${entries[@]}"}; do
+    name=$(jq -r '.name // "" | tostring' <<<"$e")
+    repo=$(jq -r 'if (.source | type) == "object" and .source.source == "github" then .source.repo // "" else "" end' <<<"$e")
+    if [[ -z $repo ]]; then say "laissée telle quelle : $name — source $(jq -c .source <<<"$e") : pas un dépôt GitHub"; continue; fi
+    pj=$(gh_plugin_json "$repo")
+    rc=$?
+    if ((rc == 1)); then ms_gap "$name — $pj sur la branche par défaut de $repo : rien à aligner"; continue
+    elif ((rc)); then ms_unverified "$name — plugin.json de $repo : $pj"; continue; fi
+    pname=$(jq -r '.name // "" | tostring' <<<"$pj") pdesc=$(jq -r '.description // "" | tostring' <<<"$pj")
+    if [[ $pname != "$name" ]]; then ms_gap "$name — son plugin.json s'appelle « $pname » : entrée laissée telle quelle ; le catalogue liste un plugin sous le nom de son dépôt"; continue; fi
+    if [[ -z $pdesc ]]; then ms_gap "$name — plugin.json de $repo sans description : rien à aligner"; continue; fi
+    # A source pinned to a ref or a sha is Soon's choice: the writer would drop the pin.
+    if [[ $(jq -c '.source | keys' <<<"$e") != '["repo","source"]' ]]; then
+      if [[ $(jq -r '.description // "" | tostring' <<<"$e") == "$pdesc" ]]; then ms_ok "$name — description à jour, source épinglée"
+      else ms_gap "$name — source épinglée $(jq -c .source <<<"$e") : description à aligner à la main sur « $pdesc »"; fi
+      continue
+    fi
+    out=$(market_write_entry "$c" "$name" "$pdesc" "$repo")
+    if [[ -z $out ]]; then ms_ok "$name — description à jour"; continue; fi
+    mapfile -t lines <<<"$out"
+    if grep -qv 'à la main' <<<"$out"; then
+      aligned=$((aligned + 1))
+      say "aligné : $name — « $pdesc »"
+    fi
+    for line in "${lines[@]}"; do
+      if [[ $line == *'à la main'* ]]; then ms_gap "$name — $line"; else say "  $line"; fi
+    done
+  done
+  if ((aligned)); then market_done "$c" "forge.sh market-sync" "$(($(ms_count) > 0))" "$aligned description(s) alignée(s) dans $c, $MS_GAPS écart(s), $MS_UNVERIFIED non vérifié(s)"; fi
+  say "catalogue $MARKET_NAME : $aligned description(s) alignée(s), $MS_GAPS écart(s), $MS_UNVERIFIED non vérifié(s)"
+  (($(ms_count) == 0))
+}

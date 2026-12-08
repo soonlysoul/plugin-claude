@@ -41,7 +41,7 @@
 - test : tests/integration/test_market.sh : ajout, refus d'un nom qui diffère du dépôt, refus d'une copie fermée, synchronisation de deux dérives en une passe, idempotence ; rouge tant que market-add et market-sync manquent ; test_release.sh reste vert
 - vérification : bash tests/integration/test_market.sh && bash tests/integration/test_release.sh && claude plugin validate <catalogue d'essai> --strict
 - commit : feat(market): ajout d'un plugin et alignement des descriptions du catalogue
-- statut : à faire
+- statut : fait
 
 ### 5. Retirer ou renommer un plugin, et les commandes de Soon
 
@@ -86,6 +86,8 @@
 - risque : le dépôt s'appelle encore soonlysoul/plugin-claude : l'entrée du catalogue vers soonlysoul/plugin-forge ne marche qu'après le renommage par Soon
 - risque : la suite prend environ 3 minutes ; market-status dépend de gh : les tests passent par un faux gh, jamais par le réseau
 - hypothèse : étape 3 : market-status compte comme écart (sortie 1) les branches fusionnées encore présentes et les plugins publics hors du catalogue ; « à relire » (un nom de renames encore cité au README, ce qu'une section de migration fait à bon droit) ne compte pas ; une copie superficielle, comme celle que Claude Code tient, compte « non vérifié » : ni essai de fusion des PR, ni recherche des branches que main contient
+- hypothèse : étape 4 : market-sync laisse telle quelle, avec une ligne, une entrée dont la source n'est pas GitHub, sans la compter dans la sortie ; une source épinglée (ref ou sha) n'est jamais réécrite : une description qui a dérivé y est un ÉCART à aligner à la main, le rédacteur commun ôterait l'épingle ; une ligne « à la main » du rédacteur (README sans tableau ou sans lignes d'installation) compte comme écart
+- hypothèse : étape 4 : market-add refuse aussi un plugin.json sans description et un dépôt introuvable ou non lu ; un plugin.json sans version ou des étiquettes non lues donnent un avertissement, comme l'étiquette manquante ; une entrée dont le nom est aussi une clé de renames n'est pas traitée ici (la validation stricte l'accepte) : à l'étape 5, market-remove et renames
 
 ## Gestes sortants
 

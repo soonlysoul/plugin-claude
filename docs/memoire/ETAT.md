@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 4. Ajouter un plugin et aligner les descriptions
-- dernière vérification verte : 2026-12-08, étape 3
+- étape suivante : 5. Retirer ou renommer un plugin, et les commandes de Soon
+- dernière vérification verte : 2026-12-08, étape 4
 - mis à jour : 2026-12-08
 
 ## Blocages ouverts

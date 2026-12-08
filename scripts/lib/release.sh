@@ -179,7 +179,7 @@ cmd_release_close() {
 
 # @cmd release-entry <dir> <copie de la marketplace> [--replaces <ancien nom>] — écrit l'entrée du plugin dans la marketplace soon (marketplace.json, tableau et ligne d'installation du README) ; --replaces retire l'entrée d'un prédécesseur et y renvoie son nom ; ne commite rien
 cmd_release_entry() {
-  local d c name description mj readme old='' row install cell n
+  local d c name description mj readme old='' out n
   local -a done_=()
   d=$(abs_dir "${1:-}") || exit 2
   need jq git
@@ -198,41 +198,16 @@ cmd_release_entry() {
     jq -e --arg o "$old" --arg n "$name" '([.plugins[].name] | index($o)) != null or (.renames // {})[$o] == $n' "$mj" >/dev/null \
       || die "« $old » n'est pas dans la marketplace $MARKET_NAME : rien à remplacer"
   fi
-  # marketplace.json: the entry, in the form the catalogue uses — a github source, no version.
-  if ! jq -e --arg n "$name" --arg d "$description" --arg r "$OWNER/$name" \
-    '.plugins[] | select(.name == $n) | .source == {source: "github", repo: $r} and .description == $d' "$mj" >/dev/null 2>&1; then
-    json_edit "$mj" --arg n "$name" --arg d "$description" --arg r "$OWNER/$name" '
-      if ([.plugins[].name] | index($n)) != null
-      then .plugins |= map(if .name == $n then .source = {source: "github", repo: $r} | .description = $d else . end)
-      else .plugins += [{name: $n, source: {source: "github", repo: $r}, description: $d}] end'
-    done_+=("marketplace.json : entrée $name")
-  fi
+  # The entry goes through the catalogue's own writer (market.sh): marketplace.json, then the README.
+  out=$(market_entry_json "$c" "$name" "$description" "$OWNER/$name")
+  [[ -z $out ]] || done_+=("$out")
   if [[ -n $old ]] && jq -e --arg o "$old" '([.plugins[].name] | index($o)) != null' "$mj" >/dev/null; then
     json_edit "$mj" --arg o "$old" --arg n "$name" '.plugins |= map(select(.name != $o)) | .renames = ((.renames // {}) + {($o): $n})'
     done_+=("marketplace.json : entrée $old retirée, son nom renvoie à $name")
   fi
-  # README: the row of the table and the install line, where the catalogue already has such lines.
   if [[ -f $readme ]]; then
-    cell=${description//|/\\|}
-    row="| \`$name\` | $cell | [$OWNER/$name](https://github.com/$OWNER/$name) |"
-    if ! grep -qxF -- "$row" "$readme"; then
-      if grep -qF -- "| \`$name\` | " "$readme"; then
-        P="| \`$name\` | " R=$row rewrite "$readme" 'index($0, ENVIRON["P"]) == 1 { print ENVIRON["R"]; next } { print }'
-        done_+=("README : ligne du tableau mise à jour")
-      elif grep -qE '^\| `[^`]+` \| ' "$readme"; then
-        n=$(grep -nE '^\| `[^`]+` \| ' "$readme" | tail -n 1 | cut -d: -f1)
-        N=$n R=$row rewrite "$readme" '{ print } NR == ENVIRON["N"] + 0 { print ENVIRON["R"] }'
-        done_+=("README : ligne ajoutée au tableau")
-      else done_+=("README : tableau des plugins introuvable — ligne à ajouter à la main : $row"); fi
-    fi
-    install="claude plugin install $name@$MARKET_NAME --scope user"
-    if ! grep -qxF -- "$install" "$readme"; then
-      n=$(grep -nE "^claude plugin install [^ ]+@$MARKET_NAME --scope user\$" "$readme" | tail -n 1 | cut -d: -f1)
-      if [[ -n $n ]]; then
-        N=$n R=$install rewrite "$readme" '{ print } NR == ENVIRON["N"] + 0 { print ENVIRON["R"] }'
-        done_+=("README : ligne d'installation ajoutée")
-      else done_+=("README : lignes d'installation introuvables — à ajouter à la main : $install"); fi
-    fi
+    out=$(market_entry_readme "$c" "$name" "$description" "$OWNER/$name")
+    [[ -z $out ]] || done_+=("$out")
     if [[ -n $old ]] && grep -qE "^(\| \`$old\` \| |claude plugin install $old@$MARKET_NAME --scope user\$)" "$readme"; then
       O="| \`$old\` | " I="claude plugin install $old@$MARKET_NAME --scope user" rewrite "$readme" 'index($0, ENVIRON["O"]) == 1 || $0 == ENVIRON["I"] { next } { print }'
       done_+=("README : $old retiré du tableau et des lignes d'installation")
