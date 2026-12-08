@@ -1030,6 +1030,35 @@
     }
   },
   {
+    "id": "hook-sessionstart-exit-2-proceeds",
+    "statement": "A SessionStart hook cannot block a session: when it exits with code 2, or fails under `onFailure` \"block\" — which does there what exit code 2 does —, the session proceeds to its first prompt.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/hooks#exit-code-2-behavior-per-event ; https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/refuse.sh\",\"2\"]},{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/refuse.sh\",\"1\"],\"onFailure\":\"block\"}]}],\"UserPromptSubmit\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"UserPromptSubmit\"]}]}]}}",
+        "hooks/scripts/refuse.sh": "#!/usr/bin/env bash\n# Probe hook: a SessionStart hook that fails with the exit code it is given, as a hook that means to block would.\necho \"SONDE-REFUS-$1\" >&2\nexit \"$1\"",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin as <name>.json in the dump directory of the re-audit.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && cat >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde",
+          "--output-format",
+          "stream-json",
+          "--verbose"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": ".runs[0] | ([.json[] | select(.type == \"system\" and .subtype == \"hook_response\" and .hook_event == \"SessionStart\") | .exit_code] | sort) == [1, 2] and .dump.UserPromptSubmit.prompt == \"sonde\" and ([.json[] | select(.type == \"result\")] | length) == 1"
+      }
+    }
+  },
+  {
     "id": "hook-session-events-accepted",
     "statement": "The strict validator accepts plugin hooks on SessionStart with a matcher, PreCompact, PostCompact, SubagentStart, Stop and SessionEnd.",
     "claude_version": "2.1.337",
@@ -1066,6 +1095,26 @@
       "expect": {
         "exit": 0,
         "jq": ".runs[0].dump.SessionStart | (.id | type == \"string\" and length > 0) and .id == .input.session_id"
+      }
+    }
+  },
+  {
+    "id": "hook-env-project-dir",
+    "statement": "A hook command process receives CLAUDE_PROJECT_DIR in its environment: the project root where the session started — in a session started from a plain folder, the `cwd` its JSON input gives.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/hooks#reference-scripts-by-path",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"SessionStart\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin and the project folder its environment carries.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && jq -c '{input: ., dir: env.CLAUDE_PROJECT_DIR}' >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "init-only",
+      "expect": {
+        "exit": 0,
+        "jq": ".runs[0].dump.SessionStart | (.dir | type == \"string\" and startswith(\"/\")) and .dir == .input.cwd"
       }
     }
   },
@@ -1954,6 +2003,22 @@
     "claude_version": "2.1.337",
     "date": "2026-12-07",
     "source": "https://code.claude.com/docs/en/env-vars#variables",
+    "status": "to-verify"
+  },
+  {
+    "id": "data-path-variables-not-in-bash-tool",
+    "statement": "CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA and CLAUDE_PROJECT_DIR are not in the environment of the commands Claude runs through the Bash tool, in the main session or in a subagent; hook commands receive them. Documentation only: the Bash tool needs a model response. Fallback: a skill passes the project folder to the script it calls, written as `${CLAUDE_PROJECT_DIR}` in its body; were the variable already there, passing it again changes nothing.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#where-each-variable-resolves",
+    "status": "to-verify"
+  },
+  {
+    "id": "skill-project-dir-substitution",
+    "statement": "`${CLAUDE_PROJECT_DIR}` is replaced, in the Markdown body of a skill and in the Bash rules of its `allowed-tools`, by the project root — the path hooks receive; in a plugin skill `${CLAUDE_PLUGIN_ROOT}` is replaced likewise. Documentation only: loading a skill needs a model response. Fallback: left as it is, the reference is empty in the shell and the state script falls back on the current folder.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/skills#available-string-substitutions",
     "status": "to-verify"
   }
 ]

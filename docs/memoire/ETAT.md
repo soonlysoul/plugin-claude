@@ -2,9 +2,9 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 8. Modèle, interview et contrôle des écarts
-- dernière vérification verte : 2026-12-07, étape 7
-- mis à jour : 2026-12-07
+- étape suivante : 9. Documentation et vérifications finales
+- dernière vérification verte : 2026-12-08, étape 8
+- mis à jour : 2026-12-08
 
 ## Blocages ouverts
 

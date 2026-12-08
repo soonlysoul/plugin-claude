@@ -44,7 +44,7 @@ PHRASES=() NEARS=() ARGS=() EXTS=() RULES=()
 ADD_DIR='' ADD_NAME='' ADD_SLUG='' ADD_STEP='' ADD_PLUGIN='' ADD_TEST='' ADD_COST='' ADD_LOGIC=''
 ADD_CODE=0 ADD_LINE='' ADD_OUT='' ADD_FIXTURE=''
 
-# @cmd kinds — les sortes de composants que la plateforme accepte : quand proposer chacune, et son coût
+# @cmd kinds — les sortes de composants, quand proposer chacune et son coût : celles que la plateforme accepte, et les deux du modèle, usage-memory et resume
 cmd_kinds() {
   local kind when cost
   while IFS='|' read -r kind when cost; do

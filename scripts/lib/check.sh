@@ -115,9 +115,161 @@ gaps_memory() {
   [[ -z $foreign ]] || echo "[mémoire] mémoire d'un autre format, à reprendre sans rien perdre (forge.sh import-memory) : ${foreign% }"
 }
 
-# M16 harness.
+# --- the context of a plugin: its usage memory, the hook that gives it back, the switch --------
+# What forge.sh add usage-memory and add resume lay (scripts/lib/usage.sh), read back from the two
+# markers. A plugin without a state script has none of these gaps, and a state without a resume
+# hook has none either: both are choices of the interview.
+
+# marked <dir> <files> <folder> <marker word>: the scripts of the folder whose second line starts
+# as the marker does — in form or not —, one relative path per line, in a stable order.
+marked() {
+  local file
+  while IFS= read -r file; do
+    [[ $file == "$3"/*.sh && ${file#"$3"/} != */* ]] || continue
+    [[ $(sed -n 2p "$1/$file" 2>/dev/null) == "# $4:"* ]] && printf '%s\n' "$file"
+  done < <(LC_ALL=C sort <<<"$2")
+  return 0
+}
+# assigned <script> <name>: the value the script gives <name> on its line of assignments, the
+# first that starts with « PLUGIN= »; nothing when it gives none.
+assigned() {
+  local line
+  line=$(grep -m 1 '^PLUGIN=' "$1" 2>/dev/null)
+  [[ " $line " =~ \ $2=([^ ]*)\  ]] && printf '%s\n' "${BASH_REMATCH[1]}"
+  return 0
+}
+# state_lines <script>: every line of the script that sets where the state lives.
+state_lines() { grep -E '(^|[^A-Za-z0-9_${])STATE_FILE=' "$1" 2>/dev/null | grep -vE '^[[:space:]]*#'; }
+# key_rules <SKILL.md>: the lines of the key rules of a skill, from their heading to the next
+# one, outside the frontmatter and outside a code block — where forge.sh add resume writes.
+key_rules() {
+  awk 'NR == 1 && $0 == "---" { fm = 1; next } fm == 1 { if ($0 == "---") fm = 2; next }
+       /^(```|~~~)/ { fence = !fence } fence { next }
+       /^#+ / { inside = ($0 ~ /^##? (Key rules|Règles clés)/); next } inside' "$1" 2>/dev/null
+}
+
+# M24 usage memory: the marker of a state script, where its state lives, its bounds.
+gaps_usage() {
+  local d=$1 file second scope max plugin name want found detail value word
+  local -a words
+  plugin=$(jq -r '.name // "" | tostring' "$d/.claude-plugin/plugin.json" 2>/dev/null)
+  while IFS= read -r file; do
+    [[ -n $file ]] || continue
+    second=$(sed -n 2p "$d/$file")
+    if [[ ! $second =~ $USAGE_MARKER || ${BASH_REMATCH[2]} -gt $USAGE_MAX_LINES ]]; then
+      # Why the marker is refused: its scope first, then its bound, then anything else.
+      scope='-' max='-'
+      read -ra words <<<"${second#'# usage-memory:'}"
+      for word in ${words[@]+"${words[@]}"}; do
+        case $word in scope=*) scope=${word#scope=} ;; max=*) max=${word#max=} ;; esac
+      done
+      if [[ $scope == - ]]; then detail="marqueur sans portée — ligne 2 : « # usage-memory: scope=<user|project> max=<n> »"
+      elif [[ $scope != user && $scope != project ]]; then detail="portée « $scope » — user, le poste de l'utilisateur, ou project, son projet"
+      elif [[ $max == - ]]; then detail="marqueur sans borne — ligne 2 : « # usage-memory: scope=<user|project> max=<n> »"
+      elif [[ ! $max =~ ^[1-9][0-9]{0,2}$ ]] || ((max > USAGE_MAX_LINES)); then detail="borne « $max » — un nombre de lignes d'état, de 1 à $USAGE_MAX_LINES"
+      else detail="marqueur hors forme — ligne 2 : « # usage-memory: scope=<user|project> max=<n> », rien d'autre"; fi
+      echo "[mémoire à l'usage] $file : $detail"
+      continue
+    fi
+    scope=${BASH_REMATCH[1]} max=${BASH_REMATCH[2]}
+    name=${file##*/}
+    name=${name%.sh}
+    # Where the state lives: the one line of the rule (usage_state_file), in a folder named after
+    # the plugin, in a file named after the script.
+    want=$(usage_state_file "$scope")
+    found=$(state_lines "$d/$file")
+    if [[ $found != "$want" ]]; then
+      detail="portée $scope : la ligne « $want » attendue, seule à dire où vit l'état"
+      case $found in
+        '') detail+=" ; aucune trouvée" ;;
+        *CLAUDE_PLUGIN_DATA*) detail+=" — jamais \${CLAUDE_PLUGIN_DATA}, supprimé à la désinstallation" ;;
+        *CLAUDE_PLUGIN_ROOT* | *BASH_SOURCE* | *dirname* | *'$0'*) detail+=" — jamais le dossier du plugin, qui change à chaque mise à jour" ;;
+      esac
+      echo "[mémoire à l'usage] $file : l'état n'est pas rangé là où le modèle le dit — $detail"
+    else
+      value=$(assigned "$d/$file" PLUGIN)
+      [[ $value == "$plugin" ]] \
+        || echo "[mémoire à l'usage] $file : l'état n'est pas rangé là où le modèle le dit — PLUGIN=« $value » : le dossier de l'état porte le nom du plugin, $plugin"
+      value=$(assigned "$d/$file" NAME)
+      [[ $value == "$name" ]] \
+        || echo "[mémoire à l'usage] $file : l'état n'est pas rangé là où le modèle le dit — NAME=« $value » : le fichier d'état porte le nom du script, $name"
+    fi
+    # The bounds the script holds: the lines of its marker, the bytes every usage memory shares.
+    value=$(assigned "$d/$file" MAX_LINES)
+    [[ $value == "$max" ]] || echo "[mémoire à l'usage] $file : bornes — MAX_LINES=« $value », la borne du marqueur attendue, $max"
+    value=$(assigned "$d/$file" MAX_LINE_BYTES)
+    [[ $value =~ ^[1-9][0-9]{0,8}$ ]] && ((value <= USAGE_LINE_BYTES)) \
+      || echo "[mémoire à l'usage] $file : bornes — MAX_LINE_BYTES=« $value », $USAGE_LINE_BYTES octets par ligne au plus"
+    value=$(assigned "$d/$file" MAX_BYTES)
+    [[ $value =~ ^[1-9][0-9]{0,8}$ ]] && ((value <= USAGE_BYTES)) \
+      || echo "[mémoire à l'usage] $file : bornes — MAX_BYTES=« $value », $USAGE_BYTES octets en tout au plus"
+  done < <(marked "$d" "$2" scripts usage-memory)
+}
+
+# M25 resume hook: the state it gives back exists and is read where its script writes it; the
+# hook is wired on SessionStart for every source, once per state, and never exits otherwise than 0.
+# That a hook on SessionStart is fail-open and tested is said by [hooks] and [harnais].
+# M26 switch: the rule stands in the key rules of the skill the hook names — it names the command
+# of the state and the hook.
+gaps_resume() {
+  local d=$1 hooks_json="$1/hooks/hooks.json" file second memory skill state scope found matchers matcher source covered missing call
+  local list='^[A-Za-z0-9_|, -]+$'
+  local -A first=()
+  while IFS= read -r file; do
+    [[ -n $file ]] || continue
+    second=$(sed -n 2p "$d/$file")
+    if [[ ! $second =~ $USAGE_RESUME_MARKER ]]; then
+      echo "[reprise] $file : marqueur hors forme — ligne 2 : « # usage-resume: memory=<état> skill=<skill> », rien d'autre"
+      continue
+    fi
+    memory=${BASH_REMATCH[1]} skill=${BASH_REMATCH[2]}
+    if [[ -n ${first[$memory]-} ]]; then echo "[reprise] $file : l'état « $memory » est déjà rendu par ${first[$memory]} — un seul hook de reprise par état"
+    else first[$memory]=$file; fi
+    state=scripts/$memory.sh scope=''
+    if found=$(usage_marker "$d/$state"); then scope=${found% *}
+    else echo "[reprise] $file : rend l'état « $memory », que $state ne tient pas — un script d'état avec son marqueur attendu (forge.sh add <dir> usage-memory)"; fi
+    [[ -f $d/skills/$skill/SKILL.md ]] || echo "[reprise] $file : nomme le skill « $skill », que le plugin n'a pas — skills/$skill/SKILL.md attendu"
+    # The hook reads where the script writes: the same line, the same plugin, the same name.
+    if [[ -n $scope ]] && [[ $(state_lines "$d/$file") != "$(state_lines "$d/$state")" \
+      || $(assigned "$d/$file" PLUGIN) != "$(assigned "$d/$state" PLUGIN)" || $(assigned "$d/$file" NAME) != "$(assigned "$d/$state" NAME)" ]]; then
+      echo "[reprise] $file : ne lit pas l'état là où $state l'écrit — la même ligne STATE_FILE, le même PLUGIN et le même NAME attendus"
+    fi
+    # Its entries on SessionStart, and what their matchers let through: an absent or empty matcher
+    # and « * » take every source, a list takes the sources it names, anything else is a regular
+    # expression.
+    if ! matchers=$(jq -r --arg a "\${CLAUDE_PLUGIN_ROOT}/$file" '
+        [(.hooks.SessionStart // [])[] | select(any(.hooks[]?; (.args // [])[0] == $a)) | .matcher // ""]
+        | if length == 0 then error("none") else .[] end' "$hooks_json" 2>/dev/null); then
+      echo "[reprise] $file : non câblé sur SessionStart — l'événement qui rend l'état à une session neuve"
+    else
+      missing=''
+      for source in ${USAGE_RESUME_SOURCES//|/ }; do
+        covered=0
+        while IFS= read -r matcher; do
+          if [[ -z $matcher || $matcher == '*' ]]; then covered=1
+          elif [[ $matcher =~ $list ]]; then
+            matcher=${matcher//,/|}
+            [[ "|${matcher// /}|" != *"|$source|"* ]] || covered=1
+          elif [[ $source =~ $matcher ]]; then covered=1; fi
+        done <<<"$matchers"
+        ((covered)) || missing+="${missing:+, }$source"
+      done
+      [[ -z $missing ]] \
+        || echo "[reprise] $file : SessionStart [${matchers//$'\n'/ ; }] ne couvre pas toutes les sources — sans le hook : $missing ; $USAGE_RESUME_SOURCES attendu"
+    fi
+    ! grep -vE '^[[:space:]]*#' "$d/$file" | grep -qE '(^|[^A-Za-z0-9_])exit[[:space:]]+[1-9]' \
+      || echo "[reprise] $file : une sortie autre que 0 — un hook de reprise sort toujours 0, quoi qu'il lise"
+    if [[ -n $scope && -f $d/skills/$skill/SKILL.md ]]; then
+      call=$(usage_call "$memory" "$scope")
+      key_rules "$d/skills/$skill/SKILL.md" | grep -F -- "$file" | grep -qF -- "$call" \
+        || echo "[reprise] skills/$skill/SKILL.md : la règle de bascule de $file manque — sous les règles clés, une ligne qui nomme la commande de l'état, « $call », et le hook (forge.sh add <dir> resume)"
+    fi
+  done < <(marked "$d" "$2" hooks/scripts usage-resume)
+}
+
+# M16 harness; M24 the test of a state and the shared checker of its form.
 gaps_harness() {
-  local d=$1 files=$2 file name
+  local d=$1 files=$2 file name states=0
   [[ -f $d/tests/run-all.sh ]] || echo "[harnais] tests/run-all.sh absent : la suite déterministe, sortie 0, 1 ou 2"
   [[ -f $d/tests/lib.sh ]] || echo "[harnais] tests/lib.sh absent : les aides partagées des tests"
   [[ -f $d/tests/memory-form.sh ]] || echo "[harnais] tests/memory-form.sh absent : le contrôle de forme de la mémoire"
@@ -134,8 +286,12 @@ gaps_harness() {
     elif [[ $file =~ ^servers/([^/]+)\.sh$ ]]; then
       name="tests/integration/test_server_${BASH_REMATCH[1]//-/_}.sh"
       [[ -f $d/$name ]] || echo "[harnais] $file sans son test de protocole, $name"
+    elif [[ $file =~ ^scripts/([^/]+)\.sh$ && $(sed -n 2p "$d/$file" 2>/dev/null) == '# usage-memory:'* ]]; then
+      name="tests/integration/test_usage_${BASH_REMATCH[1]//-/_}.sh" states=1
+      [[ -f $d/$name ]] || echo "[harnais] $file sans le test de la forme de son état, $name"
     fi
   done <<<"$files"
+  ((states == 0)) || [[ -f $d/tests/usage-form.sh ]] || echo "[harnais] tests/usage-form.sh absent : le contrôle de forme d'une mémoire à l'usage"
 }
 
 # placeholder <match>: a documented example (…EXAMPLE) or a filler that repeats one character.
@@ -165,6 +321,8 @@ check_gaps() {
   gaps_root "$1" "$files"
   gaps_memory "$1"
   components_form_errors "$1" "$files"
+  gaps_usage "$1" "$files"
+  gaps_resume "$1" "$files"
   gaps_harness "$1" "$files"
   gaps_hygiene "$1" "$files"
 }

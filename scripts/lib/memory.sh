@@ -196,6 +196,7 @@ Chaque ligne porte sa source — \`[dit]\` Soon l'a dit, \`[proposé]\` Claude l
 ## Composants
 
 - composants : à demander
+- mémoire à l'usage : à demander
 - évals payantes : à demander
 
 ## Langue
@@ -274,8 +275,9 @@ cmd_cadrage_assume() {
   local d pair key value
   local -a missing=()
   local -A given=() recommended=(
-    ['évals payantes']='« Non »' ['langue du plugin']='français' ['visibilité du dépôt']='privé'
-    ['utilisateurs']='Soon' ['hors périmètre']='tout ce que le besoin ne nomme pas')
+    ['évals payantes']='« Non »' ["mémoire à l'usage"]='aucune' ['langue du plugin']='français'
+    ['visibilité du dépôt']='privé' ['utilisateurs']='Soon'
+    ['hors périmètre']='tout ce que le besoin ne nomme pas')
   d=$(mem_dir "${1:-}") || exit 2
   shift
   for pair in "$@"; do

@@ -35,6 +35,9 @@ else
   has "la base réelle : le bilan nomme la version installée" "$OUT" "Claude Code $installed"
   has "un fait to-verify est listé à revérifier" "$OUT" "à revérifier "
   for id in $SESSION; do has "la base réelle : la sonde de session $id passe" "$OUT" "ok $id"; done
+  # The probes behind the rules of the context: the project folder a hook receives, and a
+  # SessionStart hook that cannot block a session.
+  for id in hook-env-project-dir hook-sessionstart-exit-2-proceeds; do has "la base réelle : la sonde $id passe" "$OUT" "ok $id"; done
 
   # A small base keeps the falsified runs short: the kinds probe, one failing probe, one doc fact.
   bad=$(jq -r 'first(.[] | select(.probe.expect.exit == 1 and .id != "validator-provides-keys")) | .id' "$BASE")

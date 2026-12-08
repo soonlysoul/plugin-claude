@@ -28,12 +28,12 @@ done
 for key in "phrases déclencheuses" "critères de succès" nom; do
   has "ligne encore à demander : $key" "$asked" "$key"
 done
-same "cadrage-pending ne liste que les questions ouvertes" "$(cut cadrage-pending "$d" | head -n 1)" "8 ligne(s) à demander"
+same "cadrage-pending ne liste que les questions ouvertes" "$(cut cadrage-pending "$d" | head -n 1)" "9 ligne(s) à demander"
 OUT=$(cut inventory "$d")
 has "inventory trouve la mémoire et renvoie à la reprise" "$OUT" "reprendre"
 lacks "inventory ne propose pas de repartir de zéro" "$OUT" "à créer"
 cut cadrage-set "$d" nom dit plugin-essai >/dev/null
-same "une réponse de plus, une question de moins" "$(cut cadrage-pending "$d" | head -n 1)" "7 ligne(s) à demander"
+same "une réponse de plus, une question de moins" "$(cut cadrage-pending "$d" | head -n 1)" "8 ligne(s) à demander"
 
 # Cut during the work: step 1 done, step 2 started, its test seen red.
 forge cadrage-assume "$d" "phrases déclencheuses=« relis »" "phrases proches à ne pas déclencher=« écris »" \

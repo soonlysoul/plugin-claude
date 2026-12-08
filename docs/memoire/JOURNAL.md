@@ -174,3 +174,40 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-07 | 7 | bash tests/static/test_independence.sh | 0 | indépendance de la suite : 43 réussis, 0 échoués, 0 sautés
 2026-12-07 | 7 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-07 | 7 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-07 | bascule | forge.sh handoff | - | consigne de l'étape 8 donnée à un contexte neuf : Modèle, interview et contrôle des écarts
+2026-12-07 | 8 | bash tests/static/test_model.sh | 1 | modèle docs/MODELE.md : 20 réussis, 79 échoués, 0 sautés
+2026-12-07 | 8 | bash tests/integration/test_check.sh | 1 | contrôle des écarts au modèle : 70 réussis, 28 échoués, 0 sautés
+2026-12-07 | 8 | bash tests/integration/test_memory.sh | 1 | mémoire docs/memoire/ : 101 réussis, 20 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_model.sh | 1 | modèle docs/MODELE.md : 22 réussis, 88 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_check.sh | 1 | contrôle des écarts au modèle : 70 réussis, 34 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_memory.sh | 1 | mémoire docs/memoire/ : 101 réussis, 24 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_facts.sh | 1 | base de faits : forme : 74 réussis, 4 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_reaudit.sh | 1 | ré-audit des faits de plateforme : 47 réussis, 2 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 78 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_reaudit.sh | 0 | ré-audit des faits de plateforme : 49 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_check.sh | 1 | contrôle des écarts au modèle : 70 réussis, 35 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_check.sh | 0 | contrôle des écarts au modèle : 105 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_model.sh | 1 | modèle docs/MODELE.md : 109 réussis, 1 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_model.sh | 0 | modèle docs/MODELE.md : 110 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_memory.sh | 0 | mémoire docs/memoire/ : 126 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_parcours.sh | 1 | règles du parcours : gestes sous accord valide, un contexte par étape : 39 réussis, 2 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_skills.sh | 0 | skills : 112 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_handoff.sh | 1 | bascule à la frontière d'étape : 177 réussis, 4 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_resume.sh | 1 | reprendre après une coupure : 25 réussis, 2 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_create.sh | 0 | créer un plugin de bout en bout, en mode hypothèses : 45 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_import.sh | 0 | import d'une mémoire au format de plugin-plugin : 36 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/hooks/test_resume.sh | 1 | hook de reprise : 140 réussis, 1 échoués, 1 sautés
+2026-12-08 | 8 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 181 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_resume.sh | 0 | reprendre après une coupure : 27 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/hooks/test_resume.sh | 0 | hook de reprise : 141 réussis, 0 échoués, 1 sautés
+2026-12-08 | 8 | bash tests/integration/test_check.sh | 1 | contrôle des écarts au modèle : 106 réussis, 6 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_check.sh | 1 | contrôle des écarts au modèle : 79 réussis, 33 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_model.sh | 0 | modèle docs/MODELE.md : 110 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_check.sh | 0 | contrôle des écarts au modèle : 112 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/integration/test_memory.sh | 0 | mémoire docs/memoire/ : 126 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 78 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash scripts/forge.sh reaudit | 0 | bilan : 79 sonde(s), 79 ok, 0 écart(s), 49 fait(s) à revérifier — Claude Code 2.1.339
+2026-12-08 | 8 | bash tests/run-all.sh | 1 | suite rouge : 33 réussies, 1 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 8 | bash tests/static/test_parcours.sh | 1 | règles du parcours : gestes sous accord valide, un contexte par étape : 39 réussis, 2 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_parcours.sh | 0 | règles du parcours : gestes sous accord valide, un contexte par étape : 42 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

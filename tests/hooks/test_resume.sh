@@ -90,7 +90,7 @@ has "le point de reprise donne l'étape suivante" "$point" "étape suivante : 2.
 has "le point de reprise donne l'état de l'accord" "$point" "accord : valide"
 has "le point de reprise dit ce qui reste à demander" "$point" "à demander : rien"
 has "le point de reprise donne les blocages" "$point" "blocages : gh introuvable : la PR attend"
-has "le point de reprise compte les hypothèses à confirmer" "$point" "hypothèses à confirmer : 11"
+has "le point de reprise compte les hypothèses à confirmer" "$point" "hypothèses à confirmer : 12"
 has "le point de reprise donne la dernière vérification verte" "$point" "dernière vérification verte : 2026-12-07, étape 1"
 has "le point de reprise donne le dernier fait du journal" "$point" "dernier fait du journal : 2026-12-07 | 2 | "
 has "le dernier fait est celui du disque" "$point" "1 réussi, 2 échoués"

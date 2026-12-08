@@ -3,8 +3,8 @@
 Ce que `plugin-forge` produit en mode Créer, et vers quoi il amène un plugin existant en mode Modifier. Chaque règle dit comment elle est contrôlée, pourquoi elle existe et d'où elle vient.
 
 - **Contrôle** : `check` désigne `forge.sh check` (lecture seule, une ligne par écart) ; « suite » désigne `tests/run-all.sh` du plugin.
-- **Source** : un identifiant entre accents graves est un fait de `scripts/facts/facts.json`, relevé sur Claude Code 2.1.337 le 2026-12-07 avec sa page de documentation, et sondé par `claude plugin validate --strict` quand le validateur peut trancher. `forge.sh reaudit` relance les sondes. « Soon » désigne une demande de Soon, consignée dans `docs/memoire/CADRAGE.md` de plugin-forge.
-- Un fait marqué « à vérifier » n'a pas pu être confirmé par la documentation du jour : la règle qui le cite prévoit un secours.
+- **Source** : un identifiant entre accents graves est un fait de `scripts/facts/facts.json`. Chaque fait porte sa page de documentation, la version de Claude Code et la date où il a été relevé — `forge.sh facts show <id>` les donne — et, quand une sonde gratuite peut trancher, sa sonde : `claude plugin validate --strict` ou `claude plugin details`, ou l'une des trois sondes de session, `init-only`, `print-offline` et `help`, qui lancent `claude` sans rien dépenser (adresse d'API locale et fermée, clé factice, dossier personnel à part). `forge.sh reaudit` relance les sondes et liste les faits à revérifier. « Soon » désigne une demande de Soon, consignée dans `docs/memoire/CADRAGE.md` de plugin-forge.
+- Un fait marqué « à vérifier » n'est pas acquis : la documentation du jour ne le confirme pas, ou bien elle le dit et aucune sonde gratuite ne le prouve. Un fait à vérifier que la documentation dit porte son secours dans son énoncé, « Fallback: … », et `forge.sh facts check` refuse la base sans lui. La règle qui cite un fait à vérifier le dit et prévoit ce secours.
 
 Une règle ne change que par une décision de Soon. Une leçon qui la contredit est proposée au bilan, jamais appliquée directement.
 
@@ -74,7 +74,7 @@ Un plugin venu d'un tiers garde sa licence telle quelle et son attribution : `AU
 
 ### M8. Hooks : forme
 
-Les hooks vivent dans `hooks/hooks.json`, sous la clé `hooks`. Un hook à script est en forme exec : `"command": "bash"` et le script seul dans `args`, `${CLAUDE_PLUGIN_ROOT}/hooks/scripts/<nom>.sh`. Il déclare `timeout` et `onFailure` : `block` pour un hook fail-closed, `continue` pour un hook fail-open. Le script dit en tête `# Fail-closed` ou `# Fail-open`. Les autres types (`http`, `mcp_tool`, `prompt`, `agent`) sont permis ; leur coût est annoncé à l'interview.
+Les hooks vivent dans `hooks/hooks.json`, sous la clé `hooks`. Un hook à script est en forme exec : `"command": "bash"` et le script seul dans `args`, `${CLAUDE_PLUGIN_ROOT}/hooks/scripts/<nom>.sh`. Il déclare `timeout` et `onFailure` : `block` pour un hook fail-closed, `continue` pour un hook fail-open. Le script dit en tête `# Fail-closed` ou `# Fail-open`. Sur `SessionStart`, un hook est toujours fail-open (M25). Les autres types (`http`, `mcp_tool`, `prompt`, `agent`) sont permis ; leur coût est annoncé à l'interview.
 
 - Contrôle : `check` (`[hooks]`), par `tests/components-form.sh`.
 - Raison : la forme exec ne passe par aucun shell, donc aucun guillemet à échapper ; sans `onFailure`, un hook qui plante laisse passer ce qu'il devait arrêter ; le validateur ne vérifie pas que le script existe.
@@ -130,7 +130,7 @@ Les serveurs MCP sont déclarés dans `.mcp.json`. Un lanceur du plugin est cit�
 
 ### M15. Autres composants
 
-Le modèle couvre toutes les sortes que la plateforme accepte. `forge.sh add <sorte>` écrit chacune avec son test ; `forge.sh kinds` dit quand la proposer et ce qu'elle coûte.
+Le modèle couvre toutes les sortes que la plateforme accepte. `forge.sh add <sorte>` écrit chacune avec son test ; `forge.sh kinds` dit quand la proposer et ce qu'elle coûte. Deux sortes sont propres au modèle, non à la plateforme : `usage-memory`, la mémoire à l'usage (M24), et `resume`, le hook qui la rend avec la règle de bascule (M25, M26).
 
 | Sorte | Emplacement | Clé de `provides` | Ce que le validateur ne vérifie pas |
 |---|---|---|---|
@@ -158,7 +158,7 @@ Les clés `hooks`, `mcpServers`, `skills`, `commands` et `agents` de `provides` 
 
 ### M16. Harnais
 
-Chaque plugin porte `tests/run-all.sh` (sortie 0, 1, ou 2 quand un prérequis manque), `tests/lib.sh`, `tests/memory-form.sh`, `tests/components-form.sh` et des tests sous `tests/static/`. Chaque script de hook a `tests/hooks/test_<nom>.sh`, sur entrées simulées, sans session. Chaque skill déclenché par des phrases a `tests/triggers/<nom>.txt`. Un test fabrique ce dont il a besoin dans un dossier temporaire : il ne lit aucun plugin réel et ne lance jamais git dans le dépôt du plugin.
+Chaque plugin porte `tests/run-all.sh` (sortie 0, 1, ou 2 quand un prérequis manque), `tests/lib.sh`, `tests/memory-form.sh`, `tests/components-form.sh` et des tests sous `tests/static/`. Chaque script de hook a `tests/hooks/test_<nom>.sh`, sur entrées simulées, sans session. Chaque skill déclenché par des phrases a `tests/triggers/<nom>.txt`. Chaque script d'état d'une mémoire à l'usage (M24) a `tests/integration/test_usage_<nom>.sh`, et le plugin porte alors `tests/usage-form.sh`. Un test fabrique ce dont il a besoin dans un dossier temporaire : il ne lit aucun plugin réel et ne lance jamais git dans le dépôt du plugin.
 
 - Contrôle : `check` (`[harnais]`) ; `forge.sh step … done` refuse une étape dont le journal ne montre pas un test rouge puis vert.
 - Raison : un test jamais vu rouge ne prouve rien ; un test qui lance git dans le dépôt du plugin a déjà commité à sa place.
@@ -221,3 +221,45 @@ Restent à Soon : fusionner, pousser sur `main`, pousser en force, réécrire un
 - Contrôle : les hooks `guard.sh` et `accord.sh` de plugin-forge, testés sur entrées simulées (`tests/hooks/`).
 - Raison : un seul accord, donné par Soon et par lui seul ; la garde arrête un geste tapé par erreur, pas un contournement délibéré.
 - Source : `hook-pretooluse-decision`, `hook-posttooluse-input`, `askuserquestion-answers-not-set-by-claude`, `cli-plugin-tag` ; `askuserquestion-posttooluse-response` et `askuserquestion-prefill-visible` (à vérifier : relevés par plugin-plugin sur Claude Code 2.1.316, absents de la documentation du jour — secours : `forge.sh accord-line`, que Soon colle lui-même).
+
+## Contexte
+
+### M24. Mémoire à l'usage
+
+Un plugin peut tenir un état pour ses utilisateurs, d'une session à l'autre : sa mémoire à l'usage. Ce n'est pas `docs/memoire/`, la mémoire de sa fabrication (M6). C'est un choix de l'interview, consigné à la ligne « mémoire à l'usage » du cadrage : un plugin à geste unique n'en porte pas.
+
+`forge.sh add <dir> usage-memory <nom> --scope <user|project>` pose le script d'état `scripts/<nom>.sh`, en bash seul (`path`, `show`, `set`, `forget`, `check`). Sa deuxième ligne est le marqueur `# usage-memory: scope=<user|project> max=<n>`. L'état est un fichier Markdown : un titre, puis une ligne datée par clé, `- <clé> : <valeur> — <AAAA-MM-JJ>`.
+
+Portée `user` : l'état vit sur le poste de l'utilisateur, dans `${XDG_DATA_HOME:-~/.local/share}/<plugin>/<nom>.md`. Portée `project` : dans le projet, sous `.claude/<plugin>/<nom>.md` ; l'ignorer ou le versionner est le choix du projet, le README le dit. Jamais dans le dossier du plugin, jamais sous `${CLAUDE_PLUGIN_DATA}`. En portée `project`, le skill passe le dossier du projet au script : `CLAUDE_PROJECT_DIR="${CLAUDE_PROJECT_DIR}" bash "${CLAUDE_PLUGIN_ROOT}/scripts/<nom>.sh"`.
+
+L'état est borné : `<n>` lignes d'état — 100 au plus, 40 par défaut —, 200 octets par ligne et 8 000 octets pour le fichier. Une valeur trop longue est coupée entre deux caractères ; au-delà d'une borne, la ligne la plus anciennement écrite sort, et le script la nomme. Aucun secret ni identifiant n'y est consigné : le fichier est en clair, et le hook de reprise le rend tel quel au contexte.
+
+Chaque script d'état a son test, `tests/integration/test_usage_<nom>.sh`, qui écrit, borne et fausse un état dans un dossier temporaire, avec le contrôle de forme partagé `tests/usage-form.sh`.
+
+- Contrôle : `check` — `[mémoire à l'usage]` : le marqueur, sa portée et sa borne, la ligne du script qui dit où vit l'état, les bornes que le script tient ; `[harnais]` : le test de l'état et `tests/usage-form.sh` ; le test de l'état, dans la suite du plugin ; l'absence de secret : relecture.
+- Raison : le dossier du plugin change à chaque mise à jour et celui de `${CLAUDE_PLUGIN_DATA}` disparaît à la désinstallation — un état qui y vivrait serait perdu ; au-delà de 10 000 caractères, ce qu'un hook ajoute au contexte est remplacé par un aperçu, donc un état borné est rendu en entier ; le hook reçoit le dossier du projet, pas une commande lancée par l'outil Bash — sans ce dossier passé par le skill, l'un lirait ailleurs que là où l'autre écrit.
+- Source : `data-plugin-root-changes`, `data-dir-lifecycle`, `hook-additional-context-cap`, `hook-env-project-dir` ; `data-path-variables-not-in-bash-tool` et `skill-project-dir-substitution` (à vérifier : dits par la documentation du jour, aucune sonde gratuite ne les prouve — secours : le skill passe lui-même le dossier du projet au script et, si la référence n'est pas substituée, le script retombe sur le dossier courant) ; Soon (« mémoire à l'usage d'un plugin généré » : la portée, la forme, la borne et le test).
+
+### M25. Hook de reprise
+
+Un hook de reprise rend à une session qui démarre ce que le disque sait : dans un plugin généré, l'état d'une mémoire à l'usage (M24) ; dans plugin-forge, le point de reprise lu dans `docs/memoire/` (M6). C'est un choix de l'interview : une mémoire à l'usage sans hook de reprise n'est pas un écart.
+
+Il est câblé sur `SessionStart` pour toutes les sources, traitées de la même façon : `startup|resume|clear|compact|fork`. Sans rien à rendre il n'imprime rien, sur les seuls builtins de bash, en moins de 10 ms. Il est fail-open : `"onFailure": "continue"` dans `hooks/hooks.json`, `# Fail-open` en tête du script, et il sort toujours 0 — au pire il n'imprime rien. Tout hook sur `SessionStart` est fail-open, de reprise ou non. Ce qu'il imprime est du texte simple, que la plateforme ajoute au contexte, borné sous les 10 000 caractères qu'elle garde : 9 700 octets au plus pour le hook d'un plugin généré, en-tête compris ; 4 000 octets et 60 lignes pour celui de plugin-forge. Il n'écrit rien, nulle part. Il a son test sur entrées simulées, sans session (`tests/hooks/test_<nom>.sh`).
+
+`forge.sh add <dir> resume <nom> --skill <skill>` pose le hook d'un plugin généré, son entrée, son test et la règle de bascule (M26). Sa deuxième ligne est le marqueur `# usage-resume: memory=<état> skill=<skill>` ; il lit l'état là où le script d'état l'écrit ; il y a un seul hook de reprise par état.
+
+- Contrôle : `check` — `[hooks]` : sur `SessionStart`, une entrée `block` ou un script qui se dit fail-closed ; `[harnais]` : le test du hook ; `[reprise]` : le marqueur, l'état et le skill qu'il nomme, la ligne qui dit où il lit, le câblage sur `SessionStart` pour toutes les sources, un seul hook par état, aucune sortie autre que 0 ; le test du hook mesure le chemin muet et prouve la borne, la sortie 0 et l'absence d'écriture.
+- Raison : une session neuve, reprise, vidée ou sortie d'une compaction ne sait que ce qu'on lui rend ; un hook de plugin s'exécute dans toute session, d'où le chemin muet ; ni le code 2 ni `block` n'arrêtent une session à son démarrage, donc un hook qui s'y dit fail-closed promet ce que la plateforme ne tient pas ; au-delà de 10 000 caractères, elle ne donne plus qu'un aperçu.
+- Source : `hook-sessionstart-sources`, `hook-sessionstart-context`, `hook-additional-context-cap`, `hook-sessionstart-exit-2-proceeds`, `hook-on-failure`, `hook-plugin-fires-every-session` ; `hook-sessionstart-clear-compact` (à vérifier : dit par la documentation du jour, aucune sonde gratuite ne lance `/clear` ni une compaction — secours : le hook traite toute source de la même façon) ; Soon (« mécanismes de contexte dans un plugin généré »).
+
+### M26. Bascule
+
+Dans un travail long, l'état sur le disque fait foi et un contexte ne fait qu'une unité de travail : l'unité finie, l'état est écrit, et l'unité suivante part d'un contexte neuf — un sous-agent, ou une session neuve — qui commence par relire l'état. Le seuil de la bascule est une frontière lue sur le disque, la fin d'une unité. Aucune règle ne dépend d'une mesure du remplissage du contexte, ni de `/clear`, ni de `/compact`, que rien ne lance depuis l'intérieur d'une session.
+
+Dans plugin-forge, l'unité est l'étape du plan. À la frontière d'étape, `forge.sh handoff` donne la consigne bornée de l'étape suivante, pour un contexte neuf, et refuse tant qu'une étape est en cours. `forge.sh relay` enchaîne une session `claude -p` neuve par étape : une dépense, sur demande de Soon seulement et sous plafond, que la ligne « relais payant » du cadrage autorise.
+
+Dans un plugin généré, c'est la règle de bascule que `forge.sh add <dir> resume` ajoute aux règles clés du skill nommé : elle nomme la commande de l'état et le hook qui le rend.
+
+- Contrôle : dans un plugin généré, `check` (`[reprise]` : la règle de bascule du skill que le hook nomme) ; dans plugin-forge, la suite (`tests/integration/test_handoff.sh`, `tests/integration/test_relay.sh`) ; qu'un contexte neuf soit bien pris à chaque unité : relecture, l'outil ne le refuse pas.
+- Raison : rien ne donne à un hook le remplissage du contexte, et le transcript ne se lit pas ; une compaction résume ce que le contexte portait, pas ce que le disque porte ; ni Claude, ni un hook, ni un skill ne vide ou ne compacte le contexte.
+- Source : `context-fill-no-hook-measure` ; `context-fill-exceptions`, `context-transcript-format-internal`, `context-clear-compact-not-scriptable`, `agent-fresh-context` et `agent-shares-session-id` (à vérifier : dits par la documentation du jour, aucune sonde gratuite ne les prouve — secours : le seuil est la frontière lue sur le disque et rien ne lit le transcript, un contexte neuf est un sous-agent par unité ou une session neuve, et la règle tient par la consigne des skills et par le relais, non par un refus de l'outil) ; Soon (« mécanismes de contexte dans un plugin généré », « chaîne claude -p »).

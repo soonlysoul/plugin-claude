@@ -252,7 +252,7 @@ forge cadrage-set "$i" besoin dit "relire les migrations SQL" >/dev/null
 forge plan-add "$i" "Charpente" but fichiers tests/x.sh "bash tests/run-all.sh" "feat: charpente" >/dev/null
 handoff "$i"
 asked=$(grep '^à demander : ' <<<"$OUT")
-has "lignes encore à demander : comptées" "$asked" "10 ligne(s)"
+has "lignes encore à demander : comptées" "$asked" "11 ligne(s)"
 has "lignes encore à demander : nommées" "$asked" "critères de succès"
 lacks "une ligne consignée n'est pas à redemander" "$asked" "besoin"
 lacks "lignes encore à demander : la consigne ne dit pas « rien à redemander »" "$OUT" "rien à redemander"
@@ -278,6 +278,7 @@ forge cadrage-set "$d" "phrases proches à ne pas déclencher" dit "« écris un
 forge cadrage-set "$d" "hors périmètre" dit "écrire une migration"
 forge cadrage-set "$d" "critères de succès" dit "un DROP TABLE est signalé"
 forge cadrage-set "$d" composants dit "skill review ; hook garde-sql"
+forge cadrage-set "$d" "mémoire à l'usage" dit aucune
 forge cadrage-set "$d" "évals payantes" dit "« Non »"
 forge cadrage-set "$d" "langue du plugin" dit français
 forge cadrage-set "$d" nom dit plugin-relais
@@ -290,7 +291,7 @@ forge plan-add "$d" "Charpente" "un plugin chargeable" "src/etape-1.txt" "tests/
 forge plan-add "$d" "Skill review" "relire une migration avant qu'elle tourne" "src/etape-2.txt" "tests/etape-2.sh" "bash tests/run-all.sh" "feat: skill review"
 forge plan-add "$d" "Hook garde-sql" "refuser DROP TABLE" "src/etape-3.txt" "tests/etape-3.sh" "bash tests/run-all.sh" "feat: hook garde-sql"
 forge plan-note "$d" hypothèse "les migrations sont sous db/migrate"
-forge journal "$d" cadrage "relecture du cadrage" 0 "11 lignes dites, aucune à demander"
+forge journal "$d" cadrage "relecture du cadrage" 0 "12 lignes dites, aucune à demander"
 # Soon's « Oui », as the approval hook leaves it in PLAN.md.
 line=$(forge accord-line "$d")
 sed -i "s/^- en attente\$/${line//\//\\/}/" "$d/docs/memoire/PLAN.md"
@@ -341,18 +342,18 @@ brief=$(cat "$base/consigne.txt" 2>/dev/null)
 m=$b/docs/memoire
 has "la consigne est celle de l'étape 2" "$brief" $'\n'"étape 2 : Skill review"$'\n'
 # No question asked again: every answer of the first context is on the disk, and the brief says so.
-same "les 11 réponses du contexte 1 sont au cadrage" "$(grep -c ' — \[dit\] 2026-12-07$' "$m/CADRAGE.md")" "11"
+same "les 12 réponses du contexte 1 sont au cadrage" "$(grep -c ' — \[dit\] 2026-12-07$' "$m/CADRAGE.md")" "12"
 has "la consigne dit qu'il n'y a rien à redemander" "$brief" "à demander : rien à redemander"
 # No fact lost: the facts and the decision of the first context are on the disk, the last ones in
 # the brief, which says where the rest is.
 journal=$(cat "$m/JOURNAL.md")
-for fact in "gh 2.63.0 trouvé" "Soon : PostgreSQL seulement" "11 lignes dites, aucune à demander" "Soon : « Oui », sans note" \
+for fact in "gh 2.63.0 trouvé" "Soon : PostgreSQL seulement" "12 lignes dites, aucune à demander" "Soon : « Oui », sans note" \
   "| 1 | bash tests/etape-1.sh | 1 | étape 1 : 0 réussi, 1 échoué" "| 1 | bash tests/etape-1.sh | 0 | étape 1 : 1 réussi, 0 échoué" \
   "le fichier de chaque étape vit sous src/"; do
   has "fait du contexte 1 sur le disque : $fact" "$journal" "$fact"
 done
 has "la décision du contexte 1 est sur le disque" "$(cat "$m/DECISIONS.md")" "## 2026-12-07 — Quel moteur SQL ?"
-for fact in "11 lignes dites, aucune à demander" "Soon : « Oui », sans note" "| 1 | bash tests/etape-1.sh | 1 | étape 1 : 0 réussi, 1 échoué" \
+for fact in "12 lignes dites, aucune à demander" "Soon : « Oui », sans note" "| 1 | bash tests/etape-1.sh | 1 | étape 1 : 0 réussi, 1 échoué" \
   "| 1 | bash tests/etape-1.sh | 0 | étape 1 : 1 réussi, 0 échoué" "le fichier de chaque étape vit sous src/"; do
   has "dernier fait dans la consigne : $fact" "$brief" "$fact"
 done
@@ -428,7 +429,7 @@ lacks "champs démesurés : une hypothèse plus ancienne reste sur le disque" "$
 has "champs démesurés : les derniers faits, comptés" "$OUT" "derniers faits du journal (5 sur 8)"
 has "champs démesurés : le dernier fait est là" "$OUT" "- 2026-12-07 | 1 | commande 8 | 1 | xéé"
 has "champs démesurés : les blocages sont là" "$OUT" "blocages : étape 2 : blocage 2 éé"
-has "champs démesurés : les lignes à demander sont comptées" "$OUT" "à demander : 41 ligne(s)"
+has "champs démesurés : les lignes à demander sont comptées" "$OUT" "à demander : 42 ligne(s)"
 has "champs démesurés : les instructions restent entières" "$OUT" "This context does this one step, then stops"
 has "champs démesurés : … jusqu'à la dernière" "$(tail -n 1 <<<"$OUT")" "\`forge.sh handoff $g\`"
 same "champs démesurés : la bascule est journalisée, sur une ligne en forme" "$(switches "$g" 1)" "1"

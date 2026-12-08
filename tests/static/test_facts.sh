@@ -31,8 +31,10 @@ hook-sessionstart-context print-offline verified
 hook-sessionstart-initial-user-message print-offline verified
 hook-sessionstart-types print-offline verified
 hook-additional-context-cap print-offline verified
+hook-sessionstart-exit-2-proceeds print-offline verified
 hook-session-events-accepted validate-json verified
 hook-env-session-id init-only verified
+hook-env-project-dir init-only verified
 context-fill-no-hook-measure init-only verified
 cli-init-only init-only verified
 cli-print-flags help verified
@@ -51,6 +53,8 @@ context-clear-compact-not-scriptable aucune to-verify
 cli-print-denies-unapproved aucune to-verify
 agent-fresh-context aucune to-verify
 agent-shares-session-id aucune to-verify
+data-path-variables-not-in-bash-tool aucune to-verify
+skill-project-dir-substitution aucune to-verify
 FACTS
 ok "un fait à vérifier que la documentation dit porte son secours" jq -e '
   [.[] | select(.status == "to-verify" and (.source | startswith("https://code.claude.com/docs/en/")))]
