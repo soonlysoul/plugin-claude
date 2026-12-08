@@ -35,7 +35,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/forge.sh" <command>
 In French, short:
 
 - one line: the plugin, its version, how many gaps;
-- the gaps grouped by category, each with the rule it breaks — the rules M1 to M23 are in `${CLAUDE_PLUGIN_ROOT}/docs/MODELE.md`, read the ones concerned to give the reason;
+- the gaps grouped by category, each with the rule it breaks — the rules M1 to M26 are in `${CLAUDE_PLUGIN_ROOT}/docs/MODELE.md`, read the ones concerned to give the reason;
 - the commands run, each with its exit code and its decisive line;
 - what could not be checked, and why;
 - the next step: `/plugin-forge:change <dir>` brings the plugin to the model; nothing was changed here.

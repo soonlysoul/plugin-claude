@@ -28,7 +28,7 @@ fm_value() {
 }
 fm_has() { frontmatter "$1" 2>/dev/null | grep -qE "^$2:"; }
 
-# M8 hook form, M9 hook scope.
+# M8 hook form, M9 hook scope; on SessionStart every hook is fail-open (M25).
 gaps_hooks() {
   local d=$1 files=$2 hooks_json="$1/hooks/hooks.json" file hooks event matcher type command arg0 on_failure argc timeout label script module
   if [[ ! -e $hooks_json ]]; then
@@ -50,6 +50,11 @@ gaps_hooks() {
   while IFS=$'\x1f' read -r event matcher type command arg0 on_failure argc timeout; do
     [[ -n $event ]] || continue
     label="$event${matcher:+ [$matcher]}${arg0:+ ${arg0##*/}}"
+    # Nothing blocks a session at its start — exit code 2 and onFailure « block » are without
+    # effect there (fact hook-sessionstart-exit-2-proceeds): whatever its type, a hook on
+    # SessionStart is fail-open, and its entry says so.
+    [[ $event != SessionStart || $on_failure != block ]] \
+      || echo "[hooks] $label : un hook SessionStart est fail-open — rien n'y bloque une session : onFailure « continue » attendu"
     # http, mcp_tool, prompt and agent hooks carry no script: the platform checks their form.
     [[ $type == command ]] || continue
     if [[ $command != bash || $argc != 1 ]]; then
@@ -65,9 +70,11 @@ gaps_hooks() {
     fi
     script=$d/${arg0#'${CLAUDE_PLUGIN_ROOT}/'}
     if [[ ! -f $script ]]; then echo "[hooks] $label : script absent : $arg0"
+    elif [[ $event == SessionStart ]] && grep -q '^# Fail-closed' "$script"; then
+      echo "[hooks] $label : un hook SessionStart est fail-open — rien n'y bloque une session : « # Fail-open » attendu en tête du script"
     elif grep -q '^# Fail-closed' "$script" && [[ $on_failure == continue ]]; then
       echo "[hooks] $label : script dit fail-closed, onFailure « continue » ; block attendu"
-    elif grep -q '^# Fail-open' "$script" && [[ $on_failure == block ]]; then
+    elif grep -q '^# Fail-open' "$script" && [[ $on_failure == block && $event != SessionStart ]]; then
       echo "[hooks] $label : script dit fail-open, onFailure « block » ; continue attendu"
     elif ! grep -qE '^# Fail-(closed|open)' "$script"; then
       echo "[hooks] $label : le script ne dit pas « # Fail-closed » ou « # Fail-open » en tête"

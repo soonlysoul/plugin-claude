@@ -38,10 +38,21 @@ ko "le piège mord : un skill installé cite les mêmes phrases" bare bash "$FOR
 has "le piège mord : la phrase est dite aussi citée ailleurs" "$OUT" "est aussi citée par"
 ko "le piège mord : le nom est pris dans la marketplace du poste" bare bash "$FORGE" name-check plugin-essai
 ko "le piège mord : les leçons du poste sont hors forme" bare bash "$FORGE" lessons check
+# A state script of a generated plugin defaults to the data folder of the machine: unprotected, it
+# writes there. The tests that build such scripts and the hooks that read them back must not.
+trap_plugin=$TMP/plugin-etat
+forge scaffold "$trap_plugin" plugin-etat "Tient un état." >/dev/null 2>&1
+forge add "$trap_plugin" usage-memory etat --scope user >/dev/null 2>&1
+bare bash "$trap_plugin/scripts/etat.sh" set clé valeur >/dev/null 2>&1
+[[ -s $home/.local/share/plugin-etat/etat.md ]] && pass "le piège mord : un script d'état sans isolement écrit dans le dossier de données du poste" \
+  || fail "le piège mord : un script d'état sans isolement écrit dans le dossier de données du poste"
+rm -rf "$home/.local/share/plugin-etat"
 
-# The tests of the commands that read the machine, run from that home: all green.
+# The tests of the commands that read the machine, and of the generated state scripts and hooks,
+# which default to its data folder, run from that home: all green.
 suites=(tests/static/test_skills.sh tests/integration/test_triggers.sh tests/integration/test_lessons.sh
-  tests/integration/test_create.sh tests/integration/test_resume.sh tests/integration/test_release.sh)
+  tests/integration/test_create.sh tests/integration/test_resume.sh tests/integration/test_release.sh
+  tests/integration/test_usage_memory.sh tests/integration/test_context_plugin.sh)
 for i in "${!suites[@]}"; do
   (bare bash "$PLUGIN_ROOT/${suites[i]}" >"$TMP/$i.out" 2>&1; echo $? >"$TMP/$i.rc") &
 done
@@ -52,4 +63,6 @@ for i in "${!suites[@]}"; do
 done
 [[ $(<"$home/.local/share/plugin-forge/LECONS.md") == 'ceci n est pas un fichier de leçons' ]] \
   && pass "les leçons du poste n'ont pas été touchées" || fail "les leçons du poste n'ont pas été touchées"
+same "aucun état d'un plugin d'essai n'a été écrit dans le dossier de données du poste" "$(cd "$home/.local/share" && ls -d plugin-* 2>/dev/null | tr '\n' ' ')" "plugin-forge "
+[[ -z $(ls -d "$PWD"/.claude/plugin-* 2>/dev/null) ]] && pass "ni dans le dossier d'où la suite est lancée" || fail "ni dans le dossier d'où la suite est lancée"
 finish

@@ -62,15 +62,17 @@ section_append() {
 # --- ETAT.md ---------------------------------------------------------------------------------
 
 state_get() { sed -n -E "s/^- $2 : (.*)\$/\1/p" "$1/$MEMORY/ETAT.md" 2>/dev/null | head -n 1; }
+# state_field <state text> <key>: the same value, read in the text of a state.
+state_field() { sed -n -E "s/^- $2 : (.*)\$/\1/p" <<<"$1" | head -n 1; }
 
 # capped <max> <more>: stdin lines, the first <max> kept, the rest counted.
 capped() {
   awk -v max="$1" -v more="$2" 'NR <= max { print } END { if (NR > max) printf "- … et %d autres, %s\n", NR - max, more }'
 }
 
-# state_write <dir> [mode] [phase] [last green]: ETAT.md rewritten whole, 40 lines at most. The
-# next step and the blockers come from PLAN.md, the hypotheses from CADRAGE.md.
-state_write() {
+# state_text <dir> [mode] [phase] [last green]: the whole of ETAT.md, 40 lines at most, on stdout.
+# The next step and the blockers come from PLAN.md, the hypotheses from CADRAGE.md.
+state_text() {
   local d=$1 m=$1/$MEMORY mode phase green name next blockers hyps pending
   mode=${2:-$(state_get "$d" mode)} phase=${3:-$(state_get "$d" phase)}
   green=${4:-$(state_get "$d" 'dernière vérification verte')}
@@ -97,16 +99,19 @@ state_write() {
   )
   [[ -z ${STATE_UNBLOCK:-} ]] || blockers=$(grep -vF -- "$STATE_UNBLOCK" <<<"$blockers")
   hyps=$(sed -n -E 's/^- ([^:]+) : (.*) — \[hypothèse\] [0-9-]+$/- \1 : \2/p' "$m/CADRAGE.md" 2>/dev/null | cut -c1-160)
-  {
-    printf '# État — %s\n\n' "$name"
-    printf -- '- mode : %s\n- phase : %s\n- étape suivante : %s\n- dernière vérification verte : %s\n- mis à jour : %s\n' \
-      "$mode" "$phase" "$next" "${green:-aucune}" "$(today)"
-    printf '\n## Blocages ouverts\n\n'
-    if [[ -n $blockers ]]; then capped 10 "dans PLAN.md" <<<"$blockers"; else echo "- aucun"; fi
-    printf '\n## Hypothèses à confirmer\n\n'
-    if [[ -n $hyps ]]; then capped 10 "dans CADRAGE.md" <<<"$hyps"; else echo "- aucune"; fi
-  } >"$m/ETAT.md.tmp"
-  mv "$m/ETAT.md.tmp" "$m/ETAT.md"
+  printf '# État — %s\n\n' "$name"
+  printf -- '- mode : %s\n- phase : %s\n- étape suivante : %s\n- dernière vérification verte : %s\n- mis à jour : %s\n' \
+    "$mode" "$phase" "$next" "${green:-aucune}" "$(today)"
+  printf '\n## Blocages ouverts\n\n'
+  if [[ -n $blockers ]]; then capped 10 "dans PLAN.md" <<<"$blockers"; else echo "- aucun"; fi
+  printf '\n## Hypothèses à confirmer\n\n'
+  if [[ -n $hyps ]]; then capped 10 "dans CADRAGE.md" <<<"$hyps"; else echo "- aucune"; fi
+}
+
+# state_write <dir> [mode] [phase] [last green]: ETAT.md rewritten whole, from state_text.
+state_write() {
+  state_text "$@" >"$1/$MEMORY/ETAT.md.tmp"
+  mv "$1/$MEMORY/ETAT.md.tmp" "$1/$MEMORY/ETAT.md"
 }
 
 # @cmd state <dir> [mode=…] [phase=…] [verte=…] [block=…] [unblock=…] — réécrit ETAT.md (40 lignes au plus) depuis le plan et le cadrage
@@ -191,6 +196,7 @@ Chaque ligne porte sa source — \`[dit]\` Soon l'a dit, \`[proposé]\` Claude l
 ## Composants
 
 - composants : à demander
+- mémoire à l'usage : à demander
 - évals payantes : à demander
 
 ## Langue
@@ -269,8 +275,9 @@ cmd_cadrage_assume() {
   local d pair key value
   local -a missing=()
   local -A given=() recommended=(
-    ['évals payantes']='« Non »' ['langue du plugin']='français' ['visibilité du dépôt']='privé'
-    ['utilisateurs']='Soon' ['hors périmètre']='tout ce que le besoin ne nomme pas')
+    ['évals payantes']='« Non »' ["mémoire à l'usage"]='aucune' ['langue du plugin']='français'
+    ['visibilité du dépôt']='privé' ['utilisateurs']='Soon'
+    ['hors périmètre']='tout ce que le besoin ne nomme pas')
   d=$(mem_dir "${1:-}") || exit 2
   shift
   for pair in "$@"; do
@@ -344,6 +351,17 @@ plan_field() {
     inside && index($0, ENVIRON["K"]) == 1 { print substr($0, length(ENVIRON["K"]) + 1); exit }' "$1"
 }
 
+# plan_title <file> <n>: the title of step n.
+plan_title() {
+  H="### $2. " awk 'index($0, ENVIRON["H"]) == 1 { print substr($0, length(ENVIRON["H"]) + 1); exit }' "$1"
+}
+
+# plan_first <file> <status>: the number of the first step of that status — « à faire »,
+# « en cours », « fait » —, nothing when no step has it.
+plan_first() {
+  S="- statut : $2" awk 'index($0, "### ") == 1 { n = $2; sub(/\.$/, "", n) } $0 == ENVIRON["S"] { print n; exit }' "$1"
+}
+
 cadrage_hash() { git hash-object "$1/$MEMORY/CADRAGE.md" 2>/dev/null; }
 
 # accord_status <dir>: valide, attente, or périmé when CADRAGE.md changed since the approval.
@@ -383,7 +401,7 @@ red_then_green() {
     END { exit !green }' "$1/$MEMORY/JOURNAL.md"
 }
 
-# @cmd step <dir> <start|done|block> <n> [raison] — change le statut d'une étape ; « done » exige un test vu rouge puis vert au journal
+# @cmd step <dir> <start|done|block> <n> [raison] — change le statut d'une étape ; « done » exige un test vu rouge puis vert au journal, et annonce la frontière d'étape quand il en reste une à faire (forge.sh handoff)
 cmd_step() {
   local d action=${2:-} n=${3:-} reason f status line current=0 tmp green=''
   d=$(mem_dir "${1:-}") || exit 2
@@ -408,6 +426,9 @@ cmd_step() {
   rm -f "$tmp"
   state_write "$d" "" travail "$green"
   say "étape $n : $status — étape suivante : $(state_get "$d" 'étape suivante')"
+  # A step that closes is a boundary: the next one belongs to a fresh context. A blocked step
+  # announces nothing: whether the next step depends on it is not the tool's to tell.
+  [[ $action != done ]] || boundary_line "$d"
 }
 
 # --- JOURNAL.md, DECISIONS.md ----------------------------------------------------------------
@@ -487,22 +508,28 @@ cmd_decide() {
   say "décision consignée"
 }
 
-# @cmd resume <dir> — où reprendre, depuis le disque : mode, phase, étape suivante, accord, lignes encore à demander, blocages ; remet ETAT.md d'accord avec le plan et le cadrage
+# @cmd resume <dir> [--read-only] — où reprendre, depuis le disque : mode, phase, étape suivante, frontière d'étape s'il y en a une, accord, lignes encore à demander, blocages ; remet ETAT.md d'accord avec le plan et le cadrage — sauf --read-only, qui dit la même chose sans rien écrire
 cmd_resume() {
-  local d m keys errors last
+  local d m state keys errors last
   d=$(abs_dir "${1:-}") || exit 2
   m=$d/$MEMORY
+  [[ $# -le 2 && ${2:---read-only} == --read-only ]] || die "usage : resume <dir> [--read-only]"
   [[ -f $m/ETAT.md ]] || die "pas de $MEMORY/ETAT.md dans $d : rien à reprendre"
-  # A cut may fall between two writes: the plan and the cadrage are the authority, ETAT.md follows.
-  [[ ! -f $m/PLAN.md || ! -f $m/CADRAGE.md ]] || state_write "$d"
-  say "reprise de $(sed -n '1s/^# État — //p' "$m/ETAT.md") — mode $(state_get "$d" mode), phase $(state_get "$d" phase)"
-  say "étape suivante : $(state_get "$d" 'étape suivante')"
+  # A cut may fall between two writes: the plan and the cadrage are the authority, ETAT.md follows
+  # — on the disk, or with --read-only (the resume hook writes nothing) in what is said alone.
+  if [[ ! -f $m/PLAN.md || ! -f $m/CADRAGE.md ]]; then state=$(<"$m/ETAT.md")
+  elif [[ ${2:-} == --read-only ]]; then state=$(state_text "$d")
+  else state_write "$d"; state=$(<"$m/ETAT.md"); fi
+  say "reprise de $(sed -n '1s/^# État — //p' <<<"$state") — mode $(state_field "$state" mode), phase $(state_field "$state" phase)"
+  say "étape suivante : $(state_field "$state" 'étape suivante')"
+  # During the work, with no step in progress and one left: the boundary, where a fresh context takes over.
+  [[ $(state_field "$state" phase) != travail ]] || boundary_line "$d"
   say "accord : $(accord_status "$d")"
   keys=$(cadrage_pending "$d" | tr '\n' ';' | sed 's/;$//; s/;/ ; /g')
   say "à demander : ${keys:-rien — aucune question à reposer}"
-  say "blocages : $(awk '/^## / { inside = ($0 == "## Blocages ouverts") } inside && /^- / { sub(/^- /, ""); printf "%s%s", sep, $0; sep = " ; " }' "$m/ETAT.md")"
+  say "blocages : $(awk '/^## / { inside = ($0 == "## Blocages ouverts") } inside && /^- / { sub(/^- /, ""); printf "%s%s", sep, $0; sep = " ; " }' <<<"$state")"
   say "hypothèses à confirmer : $(grep -cE ' — \[hypothèse\] [0-9-]+$' "$m/CADRAGE.md")"
-  say "dernière vérification verte : $(state_get "$d" 'dernière vérification verte')"
+  say "dernière vérification verte : $(state_field "$state" 'dernière vérification verte')"
   last=$(grep -E '^[0-9]' "$m/JOURNAL.md" 2>/dev/null | tail -n 1)
   say "dernier fait du journal : ${last:-aucun}"
   errors=$(memory_form_errors "$d")

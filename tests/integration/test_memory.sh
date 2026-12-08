@@ -18,6 +18,19 @@ ko "memory-init refuse un mode inconnu" forge memory-init "$TMP" inventer x
 # Cadrage: a line as soon as an answer falls, never asked again.
 ok "cadrage-pending liste ce qui reste à demander" forge cadrage-pending "$d"
 has "besoin à demander au départ" "$OUT" "besoin"
+# The usage memory is a line of every new cadrage, under Composants: proposed from the need, its
+# recommended value is « aucune ». « relais payant » is not a line of the template: it is asked
+# only when Soon wants the chain of claude -p sessions.
+components=$(sed -n '/^## Composants/,/^## Langue/p' "$m/CADRAGE.md")
+has "cadrage neuf : la ligne « mémoire à l'usage », sous Composants, à demander" "$components" "- mémoire à l'usage : à demander"
+has "cadrage-pending liste la mémoire à l'usage" "$OUT" "- mémoire à l'usage"
+same "cadrage neuf : douze lignes à demander" "$(head -n 1 <<<"$OUT")" "12 ligne(s) à demander"
+lacks "cadrage neuf : « relais payant » n'est pas une ligne à demander" "$(cat "$m/CADRAGE.md")" "relais payant"
+# Every line a new cadrage asks is a key the interview names, word for word.
+questions=$(cat "$PLUGIN_ROOT/docs/QUESTIONS.md")
+while IFS= read -r key; do
+  has "QUESTIONS.md nomme la clé « $key »" "$questions" "\`$key\`"
+done < <(sed -n -E 's/^- ([^:]+) : à demander$/\1/p' "$m/CADRAGE.md")
 ok "cadrage-set consigne une réponse" forge cadrage-set "$d" besoin dit "relire les migrations SQL"
 has "ligne avec source et date" "$(cat "$m/CADRAGE.md")" "- besoin : relire les migrations SQL — [dit] 2026-12-07"
 forge cadrage-pending "$d" >"$TMP/pending" 2>&1
@@ -34,8 +47,47 @@ ok "cadrage-assume prend les valeurs recommandées" forge cadrage-assume "$d" "n
   "critères de succès=une migration destructive est signalée" "phrases déclencheuses=relis cette migration" \
   "phrases proches à ne pas déclencher=écris une migration"
 has "hypothèse marquée" "$(cat "$m/CADRAGE.md")" "- évals payantes : « Non » — [hypothèse] 2026-12-07"
+has "mémoire à l'usage : « aucune » par défaut" "$(cat "$m/CADRAGE.md")" "- mémoire à l'usage : aucune — [hypothèse] 2026-12-07"
 lacks "plus rien à demander" "$(grep "^- " "$m/CADRAGE.md")" "à demander"
 has "une réponse dite reste dite" "$(cat "$m/CADRAGE.md")" "- besoin : relire les migrations SQL — [dit]"
+
+# The interview: the usage memory is proposed from the need, with its two scopes, its resume hook
+# and the switch rule; « relais payant » is asked only when Soon wants the chain, and recorded in
+# the form forge.sh relay reads.
+theme=$(grep -F '`mémoire à l'"'"'usage`' "$PLUGIN_ROOT/docs/QUESTIONS.md")
+has "QUESTIONS.md : la mémoire à l'usage se propose depuis le besoin" "$theme" "proposed from the need"
+has "QUESTIONS.md : … quand le besoin montre un travail long ou un état à tenir" "$theme" "a long job or a state to keep between sessions"
+has "QUESTIONS.md : … portée utilisateur" "$theme" "« utilisateur »"
+has "QUESTIONS.md : … ou portée projet" "$theme" "« projet »"
+has "QUESTIONS.md : … la sorte usage-memory" "$theme" '`forge.sh add <dir> usage-memory <nom> --scope <user|project>`'
+has "QUESTIONS.md : … puis la sorte resume, avec la règle de bascule" "$theme" '`forge.sh add <dir> resume <nom> --skill <skill>`'
+has "QUESTIONS.md : … un plugin à geste unique : « aucune », rien n'est ajouté" "$theme" "« aucune »"
+has "QUESTIONS.md : … proposée, pas demandée, quand le besoin y répond" "$theme" "not asked"
+has "QUESTIONS.md : kinds liste aussi les deux sortes du modèle" "$questions" 'the model'"'"'s own two, `usage-memory` and `resume`'
+relay=$(grep -F '`relais payant`' "$PLUGIN_ROOT/docs/QUESTIONS.md")
+has "QUESTIONS.md : « relais payant » n'est demandé que si Soon veut la chaîne" "$relay" "only when Soon"
+has "QUESTIONS.md : … l'estimation d'abord" "$relay" "estimate"
+has "QUESTIONS.md : … les sessions × le plafond par session" "$relay" "× the cap per session"
+has "QUESTIONS.md : … la forme que relay lit" "$relay" "« Oui », plafond <n> \$ par session"
+has "QUESTIONS.md : … la valeur commence par « Oui »" "$relay" "starts with « Oui »"
+has "QUESTIONS.md : … le plafond qu'elle nomme borne --budget" "$relay" 'bounds `--budget`'
+has "QUESTIONS.md : … sans cette ligne relay refuse" "$relay" 'refuses'
+has "QUESTIONS.md : … ce n'est pas une ligne du cadrage neuf" "$relay" "--section Contraintes"
+# The answers go to the cadrage as the interview says: a scope replaces the recommended value, and
+# the relay line is added in the form relay reads.
+e=$TMP/plugin-long; mkdir -p "$e"
+forge memory-init "$e" créer plugin-long >/dev/null
+ok "cadrage-set consigne la portée de la mémoire à l'usage" forge cadrage-set "$e" "mémoire à l'usage" proposé "projet — etat, avec son hook de reprise"
+ko "cadrage-assume : les lignes sans valeur recommandée restent à passer" forge cadrage-assume "$e"
+lacks "… la mémoire à l'usage n'en est pas : elle a sa valeur recommandée" "$OUT" "mémoire à l'usage"
+has "une portée consignée n'est pas remplacée par « aucune »" "$(cat "$e/docs/memoire/CADRAGE.md")" "- mémoire à l'usage : projet — etat, avec son hook de reprise — [proposé] 2026-12-07"
+ok "cadrage-set ajoute la ligne « relais payant »" forge cadrage-set "$e" "relais payant" dit '« Oui », plafond 2 $ par session' --section Contraintes
+has "… dans la forme que relay lit" "$(cat "$e/docs/memoire/CADRAGE.md")" '- relais payant : « Oui », plafond 2 $ par session — [dit] 2026-12-07'
+ok "mémoire en forme avec ces deux lignes" forge memory-check "$e"
+f2=$TMP/plugin-geste; mkdir -p "$f2"
+forge memory-init "$f2" créer plugin-geste >/dev/null
+forge cadrage-assume "$f2" "mémoire à l'usage=utilisateur" >/dev/null 2>&1
+has "cadrage-assume : une valeur passée l'emporte sur « aucune »" "$(cat "$f2/docs/memoire/CADRAGE.md")" "- mémoire à l'usage : utilisateur — [hypothèse] 2026-12-07"
 
 # Plan, approval, steps.
 ok "plan-add ajoute une étape" forge plan-add "$d" "Charpente" "un plugin chargeable" "plugin.json" "tests/static/test_manifest.sh" "bash tests/run-all.sh" "feat: charpente"

@@ -8,11 +8,14 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - succession : succède à `plugin-plugin` dans la marketplace `soon` ; le remplacement dans la marketplace reste une décision de Soon, prise à la publication — [dit] 2026-12-07
 - méthode : inventaire sans question, interview, cadrage, plan, un seul accord, puis travail autonome jusqu'à la PR, puis bilan — [dit] 2026-12-07
 - mémoire : en fichiers Markdown, bornée et compactée, sous `docs/memoire/` de chaque plugin, plus des leçons transverses `LECONS.md` — [dit] 2026-12-07
+- besoin contexte : plugin-forge surveille le remplissage de la session et décide quand il faut un contexte neuf, pour lui-même et pour les plugins qu'il crée — [dit] 2026-12-07
+- besoin bascule : un travail long passe seul à un contexte neuf, sans rien perdre et sans rien redemander ; la reprise manuelle (ouvrir une session, relancer le skill) ne suffit plus — [dit] 2026-12-07
+- besoin mémoire à l'usage : quand le besoin d'un plugin l'exige, l'interview propose un état que le plugin tient pour ses utilisateurs ; le modèle dit où il vit, comment il est borné et comment il est testé — [dit] 2026-12-07
 
 ## Utilisateurs
 
 - utilisateur : Soon, seul, sur un poste NixOS sans installation manuelle ; aussi en session cloud — [dit] 2026-12-07
-- sans interlocuteur : un sous-agent ou `claude -p` sans `AskUserQuestion` prend les valeurs recommandées comme hypothèses, génère, ne commite et ne pousse rien — [dit] 2026-12-07
+- sans interlocuteur : sans accord valide sur le disque, un sous-agent ou claude -p sans AskUserQuestion prend les valeurs recommandées comme hypothèses, génère, ne commite et ne pousse rien ; sous accord valide, la ligne « gestes sans AskUserQuestion sous accord valide » s'applique — [proposé] 2026-12-07
 
 ## Périmètre
 
@@ -29,6 +32,11 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - bilan : en français, depuis le disque : fait (commits, PR), sorties rouges puis vertes, hypothèses, blocages, prochaine étape, leçons ajoutées — [dit] 2026-12-07
 - modèle : `docs/MODELE.md`, chaque règle avec sa raison et sa source (documentation datée ou sonde de la base de faits) ; `docs/memoire/` en fait partie — [dit] 2026-12-07
 - découpage en skills : `new`, `change`, `check`, `release`, `reaudit` ; la reprise dans `new` et `change` — [proposé] 2026-12-07
+- pistes de bascule : hook SessionStart qui injecte le point de reprise (démarrage, reprise, /clear, compaction) et consigne de résumé avant compaction ; au seuil, l'étape suivante va à un sous-agent au contexte neuf ; plus une commande qui enchaîne des claude -p, sur demande et sous plafond — [proposé] 2026-12-07
+- seuil de bascule : à chaque étape : un contexte ne fait qu'une étape du plan, sous-agent neuf ou session claude -p neuve à chaque frontière ; lu sur le disque, sans mesure du remplissage — [proposé] 2026-12-07
+- gestes sans AskUserQuestion sous accord valide : commit, push de branche et PR : un accord valide sur le disque autorise les gestes que le plan liste, quelle que soit la session ; les skills prennent la règle de la garde ; sans accord valide, mode hypothèses inchangé ; les gestes interdits restent refusés — [proposé] 2026-12-07
+- mémoire à l'usage d'un plugin généré : dans le périmètre ; la portée se choisit à l'interview du plugin : par utilisateur sous ${XDG_DATA_HOME:-~/.local/share}/<plugin>/, ou par projet sous .claude/<plugin>/ du projet ; le modèle fixe la forme, la borne et le test — [proposé] 2026-12-07
+- mécanismes de contexte dans un plugin généré : sur choix à l'interview : proposés quand le besoin montre un travail long ou un état à tenir ; forge.sh add pose alors la mémoire à l'usage, le hook SessionStart qui la réinjecte, la règle de bascule du skill et leurs tests ; un plugin à geste unique n'en porte aucun — [proposé] 2026-12-07
 
 ## Hors-périmètre
 
@@ -49,6 +57,12 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - critère g : la suite ne lit aucun plugin réel ; elle fabrique ses propres plugins d'essai — [dit] 2026-12-07
 - critère h : chaque test est vu rouge puis vert ; un commit local par étape — [dit] 2026-12-07
 - critère i : le README dit que `plugin-claude` succède à `plugin-plugin` — [dit] 2026-12-07
+- critère contexte a : dans un dépôt géré, une session neuve reçoit le point de reprise sans question ; ailleurs, rien — [dit] 2026-12-07
+- critère contexte b : après une bascule simulée à une frontière d'étape, le travail reprend depuis le disque : aucune question répétée, aucun fait perdu — [dit] 2026-12-07
+- critère contexte c : la bascule se déclenche au seuil fixé, et pas avant — [dit] 2026-12-07
+- critère contexte d : un plugin d'essai généré reçoit les mêmes mécanismes, passe la validation stricte et sa propre suite — [dit] 2026-12-07
+- critère contexte e : si la mémoire à l'usage est retenue : un plugin d'essai la reçoit, bornée, avec le test de sa forme — [dit] 2026-12-07
+- critère contexte f : bash tests/run-all.sh vert, claude plugin validate . --strict vert, forge.sh check . sans écart, coût sous le budget, latence de la garde inchangée — [dit] 2026-12-07
 
 ## Composants
 
@@ -60,6 +74,14 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - base de faits : datée, avec sondes, revérifiée par `reaudit` — [dit] 2026-12-07
 - vérifications : test de chaque hook et script sur entrées simulées, validation stricte de chaque cible, contrôle statique et gratuit des déclencheurs de chaque skill, mesure du coût en contexte (échec au-delà de 1 000 tokens pour `plugin-claude`, alerte pour un plugin généré), test statique de la forme de chaque fichier de mémoire — [dit] 2026-12-07
 - évals payantes de plugin-claude : « Non », valeur par défaut ; cas d'évaluation écrits et contrôlés sans coût, non lancés — [hypothèse] 2026-12-07
+- hook de reprise : un seul script hooks/scripts/resume.sh sur SessionStart (toutes sources) et PreCompact ; dans un dépôt géré (docs/memoire/ETAT.md au-dessus du dossier de la session) il imprime le point de reprise, lu sur le disque sans rien écrire, borné ; silencieux ailleurs et en phase terminé ; fail-open — [proposé] 2026-12-07
+- hook resume, à attraper : SessionStart dans un dépôt géré : le point de reprise sort (mode, phase, étape suivante, accord, à demander, blocages, dernier fait) — [proposé] 2026-12-07
+- hook resume, à laisser passer : SessionStart hors d'un dépôt géré : silence, sortie 0, moins de 10 ms — [proposé] 2026-12-07
+- bascule : forge.sh handoff décide sur le disque, à la frontière d'étape : étape en cours, il refuse (pas de bascule au milieu d'une étape) ; étape finie, il donne la consigne de l'étape suivante pour un contexte neuf et la journalise ; step done annonce la frontière ; la session principale confie chaque étape à un sous-agent neuf, relit, lance la suite et commite ; l'outil ne distingue pas un sous-agent de sa session (même identifiant de session) : la règle « un contexte, une étape » tient par la consigne des skills et par la construction de relay, pas par un refus — [proposé] 2026-12-07
+- chaîne claude -p : forge.sh relay lance une session claude -p neuve par étape ; refusée sans accord valide, sans la ligne « relais payant » du cadrage du plugin visé et sans plafond --budget ; deux sessions sans avancer bloquent l'étape ; les options de permission viennent de Soon, passées telles quelles ; testée avec un faux claude, jamais lancée en vrai ici — [proposé] 2026-12-07
+- composants de contexte d'un plugin généré : deux sortes de forge.sh add : usage-memory (l'état du plugin pour ses utilisateurs, portée utilisateur ou projet, borné, avec le test de sa forme) et resume (hook SessionStart qui réinjecte cet état, son test, la règle de bascule du skill) — [proposé] 2026-12-07
+- sondes de session : trois sortes de sondes de plus dans la base de faits : init-only (claude --init-only, aucune conversation), print-offline (claude -p vers une adresse locale fermée, clé factice, HOME isolé : aucune dépense possible) et help ; un fait sans sonde gratuite entre « à vérifier », avec son secours — [proposé] 2026-12-07
+- question de la mémoire à l'usage : le cadrage d'un plugin neuf porte la ligne « mémoire à l'usage : à demander », valeur recommandée « aucune » ; « relais payant » n'est demandé que si Soon veut la chaîne, et sans cette ligne relay refuse — [proposé] 2026-12-07
 
 ## Langue
 
@@ -78,3 +100,9 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - dépôt après renommage : le dépôt GitHub reste `soonlysoul/plugin-claude` pendant cette session ; `homepage` et `repository` désignent déjà `soonlysoul/plugin-forge`, que Soon crée en renommant le dépôt (commande au bilan) — [proposé] 2026-12-07
 - emplacement de LECONS.md : `${XDG_DATA_HOME:-~/.local/share}/plugin-forge/LECONS.md` ; `${CLAUDE_PLUGIN_DATA}` existe mais est supprimé à la désinstallation et diffère entre `--plugin-dir` et le plugin installé — [dit] 2026-12-07
 - mise au modèle d'un plugin tiers : tout le modèle s'applique ; un plugin tiers que Soon modifie devient un plugin de Soon — renommé `plugin-<domaine>`, déplacé dans un dépôt `soonlysoul/`, auteur et marketplace locale de Soon ; la licence d'origine et l'attribution au tiers sont conservées — [dit] 2026-12-07
+- nouveau hook : inerte hors d'un dépôt géré, en moins de 10 ms, testé sur des entrées simulées — [dit] 2026-12-07
+- session claude -p d'essai : une dépense : son coût est annoncé, « Non » par défaut — [dit] 2026-12-07
+- faits de plateforme du contexte : acquis seulement si la documentation du jour et une sonde les confirment ; chacun entre dans scripts/facts/facts.json avec sa sonde — [dit] 2026-12-07
+- livraison du contexte : une PR sur soonlysoul/plugin-claude dont le corps reprend le plan et le bilan ; départ de la branche ccr-1d15b1e4-uabpsb tant que la PR #1 n'est pas fusionnée — [dit] 2026-12-07
+- branche de livraison : travail sur une branche neuve feat/contexte-bascule partie de ccr-1d15b1e4-uabpsb ; PR vers ccr-1d15b1e4-uabpsb tant que la PR #1 n'est pas fusionnée ; si la plateforme refuse une autre branche, repli : push sur ccr-1d15b1e4-uabpsb et section ajoutée au corps de la PR #1 — [proposé] 2026-12-07
+- version : reste 0.1.0, non publiée ; le CHANGELOG est complété sous cette entrée — [proposé] 2026-12-07

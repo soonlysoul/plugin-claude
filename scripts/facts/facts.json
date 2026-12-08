@@ -870,6 +870,275 @@
     }
   },
   {
+    "id": "hook-sessionstart-sources",
+    "statement": "SessionStart fires with `source` \"startup\" for a new session, \"resume\" under --continue or --resume and \"fork\" when --fork-session is added; its matcher filters on that value.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#sessionstart",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"matcher\":\"startup\",\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"startup\"]}]},{\"matcher\":\"resume\",\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"resume\"]}]},{\"matcher\":\"fork\",\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"fork\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin as <name>.json in the dump directory of the re-audit.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && cat >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde",
+          "--session-id",
+          "11111111-1111-4111-8111-111111111111"
+        ],
+        [
+          "sonde",
+          "--continue"
+        ],
+        [
+          "sonde",
+          "--resume",
+          "11111111-1111-4111-8111-111111111111",
+          "--fork-session"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": "[.runs[].dump] | map(keys) == [[\"startup\"], [\"resume\"], [\"fork\"]] and map(.[].source) == [\"startup\", \"resume\", \"fork\"]"
+      }
+    }
+  },
+  {
+    "id": "hook-sessionstart-input",
+    "statement": "At startup a SessionStart command hook reads on stdin `session_id`, `transcript_path`, `cwd`, `hook_event_name` and `source`, and no `permission_mode`; `model`, `agent_type` and `session_title` are optional.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#sessionstart-input",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"SessionStart\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin as <name>.json in the dump directory of the re-audit.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && cat >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "init-only",
+      "expect": {
+        "exit": 0,
+        "jq": ".runs[0].dump.SessionStart | ([\"cwd\", \"hook_event_name\", \"session_id\", \"source\", \"transcript_path\"] - keys) == [] and .hook_event_name == \"SessionStart\" and .source == \"startup\" and (has(\"permission_mode\") | not)"
+      }
+    }
+  },
+  {
+    "id": "hook-sessionstart-context",
+    "statement": "The `hookSpecificOutput.additionalContext` of a SessionStart hook and its plain-text stdout are added to the conversation as a system reminder before the first prompt, and saved in the session transcript.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#add-context-for-claude ; https://code.claude.com/docs/en/hooks#sessionstart-decision-control",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/context.sh\",\"json\"]},{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/context.sh\",\"text\"]}]}]}}",
+        "hooks/scripts/context.sh": "#!/usr/bin/env bash\n# Probe hook: hands SessionStart a context, as JSON or as plain text.\ncase $1 in\n  json) printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"SONDE-JSON\"}}' ;;\n  text) printf '%s\\n' 'SONDE-TEXTE' ;;\nesac"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": "[.transcript | .. | strings | select(contains(\"<system-reminder>\"))] | any(contains(\"SONDE-JSON\")) and any(contains(\"SONDE-TEXTE\"))"
+      }
+    }
+  },
+  {
+    "id": "hook-additional-context-cap",
+    "statement": "An `additionalContext` of more than 10,000 characters is written to a file in the session directory: Claude receives the path and a preview of its first 2,000 characters instead.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#add-context-for-claude",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/context.sh\",\"10000\",\"SONDE-A\"]},{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/context.sh\",\"10001\",\"SONDE-B\"]}]}]}}",
+        "hooks/scripts/context.sh": "#!/usr/bin/env bash\n# Probe hook: an additionalContext of exactly $1 characters that starts with $2.\njq -nc --argjson n \"$1\" --arg m \"$2\" \\\n  '{hookSpecificOutput: {hookEventName: \"SessionStart\", additionalContext: ($m + \"x\" * ($n - ($m | length)))}}'"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": "[.transcript | .. | strings | select(contains(\"<system-reminder>\") and contains(\"SONDE-A\"))] | any(contains(\"SONDE-A\" + \"x\" * 9993) and contains(\"<persisted-output>\") and contains(\"SONDE-B\" + \"x\" * 1993) and (contains(\"SONDE-B\" + \"x\" * 1994) | not))"
+      }
+    }
+  },
+  {
+    "id": "hook-sessionstart-initial-user-message",
+    "statement": "In non-interactive mode (-p) the `initialUserMessage` of a SessionStart hook becomes the first user turn, even when no prompt is passed.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#sessionstart-decision-control",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/message.sh\"]}]}]}}",
+        "hooks/scripts/message.sh": "#!/usr/bin/env bash\n# Probe hook: hands a -p run its first user message.\nprintf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"initialUserMessage\":\"SONDE-MESSAGE\"}}'"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "--output-format",
+          "json"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": "(.runs[0].json[0].session_id | type == \"string\") and ([.transcript | .. | strings | select(. == \"SONDE-MESSAGE\")] | length > 0)"
+      }
+    }
+  },
+  {
+    "id": "hook-sessionstart-types",
+    "statement": "On SessionStart only `command` and `mcp_tool` handlers are supported: a `prompt` or `agent` handler fails to run there.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#sessionstart",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"echo SONDE-COMMANDE\"},{\"type\":\"prompt\",\"prompt\":\"Reply OK.\"},{\"type\":\"agent\",\"prompt\":\"Reply OK.\"}]}]}}"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde",
+          "--output-format",
+          "stream-json",
+          "--verbose"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": "[.runs[0].json[] | select(.type == \"system\" and .subtype == \"hook_response\" and .hook_event == \"SessionStart\")] | (map(.outcome) | sort) == [\"error\", \"error\", \"success\"] and any(.outcome == \"success\" and (.stdout | contains(\"SONDE-COMMANDE\")))"
+      }
+    }
+  },
+  {
+    "id": "hook-sessionstart-exit-2-proceeds",
+    "statement": "A SessionStart hook cannot block a session: when it exits with code 2, or fails under `onFailure` \"block\" — which does there what exit code 2 does —, the session proceeds to its first prompt.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/hooks#exit-code-2-behavior-per-event ; https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/refuse.sh\",\"2\"]},{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/refuse.sh\",\"1\"],\"onFailure\":\"block\"}]}],\"UserPromptSubmit\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"UserPromptSubmit\"]}]}]}}",
+        "hooks/scripts/refuse.sh": "#!/usr/bin/env bash\n# Probe hook: a SessionStart hook that fails with the exit code it is given, as a hook that means to block would.\necho \"SONDE-REFUS-$1\" >&2\nexit \"$1\"",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin as <name>.json in the dump directory of the re-audit.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && cat >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde",
+          "--output-format",
+          "stream-json",
+          "--verbose"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": ".runs[0] | ([.json[] | select(.type == \"system\" and .subtype == \"hook_response\" and .hook_event == \"SessionStart\") | .exit_code] | sort) == [1, 2] and .dump.UserPromptSubmit.prompt == \"sonde\" and ([.json[] | select(.type == \"result\")] | length) == 1"
+      }
+    }
+  },
+  {
+    "id": "hook-session-events-accepted",
+    "statement": "The strict validator accepts plugin hooks on SessionStart with a matcher, PreCompact, PostCompact, SubagentStart, Stop and SessionEnd.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#hook-lifecycle",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"matcher\":\"startup|resume|clear|compact|fork\",\"hooks\":[{\"type\":\"command\",\"command\":\"true\"}]}],\"PreCompact\":[{\"matcher\":\"manual|auto\",\"hooks\":[{\"type\":\"command\",\"command\":\"true\"}]}],\"PostCompact\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"true\"}]}],\"SubagentStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"true\"}]}],\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"true\"}]}],\"SessionEnd\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"true\"}]}]}}"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": "[.provides.hooks[].event] == [\"SessionStart\", \"PreCompact\", \"PostCompact\", \"SubagentStart\", \"Stop\", \"SessionEnd\"]"
+      }
+    }
+  },
+  {
+    "id": "hook-env-session-id",
+    "statement": "A hook command process receives CLAUDE_CODE_SESSION_ID in its environment, equal to the `session_id` of its JSON input.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/env-vars#variables",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"SessionStart\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin and the session id its environment carries.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && jq -c '{input: ., id: env.CLAUDE_CODE_SESSION_ID}' >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "init-only",
+      "expect": {
+        "exit": 0,
+        "jq": ".runs[0].dump.SessionStart | (.id | type == \"string\" and length > 0) and .id == .input.session_id"
+      }
+    }
+  },
+  {
+    "id": "hook-env-project-dir",
+    "statement": "A hook command process receives CLAUDE_PROJECT_DIR in its environment: the project root where the session started — in a session started from a plain folder, the `cwd` its JSON input gives.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/hooks#reference-scripts-by-path",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"SessionStart\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin and the project folder its environment carries.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && jq -c '{input: ., dir: env.CLAUDE_PROJECT_DIR}' >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "init-only",
+      "expect": {
+        "exit": 0,
+        "jq": ".runs[0].dump.SessionStart | (.dir | type == \"string\" and startswith(\"/\")) and .dir == .input.cwd"
+      }
+    }
+  },
+  {
+    "id": "context-fill-no-hook-measure",
+    "statement": "No common input field of a hook and no variable of its environment gives the fill of the context window: at startup a SessionStart hook receives none.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#common-input-fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"SessionStart\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin and the names of its environment variables.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && jq -c '{input: ., env: (env | keys)}' >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "init-only",
+      "expect": {
+        "exit": 0,
+        "jq": ".runs[0].dump.SessionStart | (.input | has(\"session_id\")) and (.env | index(\"CLAUDE_PLUGIN_ROOT\") != null) and ([(.input | keys[]), .env[]] | map(select(test(\"context|tokens|usage|percent|window\"; \"i\"))) == [])"
+      }
+    }
+  },
+  {
     "id": "askuserquestion-answers-not-set-by-claude",
     "statement": "AskUserQuestion takes one to four questions; its `answers` input is optional and Claude does not set it: a PreToolUse hook supplies it through updatedInput to answer programmatically.",
     "claude_version": "2.1.337",
@@ -1302,6 +1571,143 @@
     "status": "verified"
   },
   {
+    "id": "cli-init-only",
+    "statement": "`claude --init-only` runs the Setup hooks with trigger \"init\" and the SessionStart hooks with source \"startup\", then exits without starting a conversation and prints nothing.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#setup",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"Setup\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"Setup\"]}]}],\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"SessionStart\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin as <name>.json in the dump directory of the re-audit.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && cat >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "init-only",
+      "expect": {
+        "exit": 0,
+        "jq": ".transcript == [] and (.runs[0] | .stdout == \"\" and .dump.Setup.trigger == \"init\" and .dump.SessionStart.source == \"startup\" and .dump.Setup.session_id == .dump.SessionStart.session_id)"
+      }
+    }
+  },
+  {
+    "id": "cli-print-flags",
+    "statement": "`claude --help` lists --print, --continue, --resume, --fork-session, --session-id, --output-format, --permission-mode, --allowedTools, --max-budget-usd and --plugin-dir; it lists neither --max-turns nor --init-only, which the CLI reference documents.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/cli-reference#cli-flags",
+    "status": "verified",
+    "probe": {
+      "command": "help",
+      "expect": {
+        "exit": 0,
+        "jq": ".runs[0].stdout as $help | all((\"--print\", \"--continue\", \"--resume\", \"--fork-session\", \"--session-id\", \"--output-format\", \"--permission-mode\", \"--allowedTools\", \"--max-budget-usd\", \"--plugin-dir\"); . as $flag | $help | test(\"  (-[a-z], )?\" + $flag + \"[ ,]\")) and all((\"--max-turns\", \"--init-only\"); . as $flag | $help | contains($flag) | not)"
+      }
+    }
+  },
+  {
+    "id": "cli-print-json-result",
+    "statement": "A `claude -p` run is a new session in which the hooks of a plugin fire; with --output-format json it prints one result object that carries `session_id`, `total_cost_usd` and `is_error`, and it exits non-zero when the run fails.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/headless#get-structured-output",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"SessionStart\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin as <name>.json in the dump directory of the re-audit.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && cat >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde",
+          "--output-format",
+          "json"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": ".runs[0] | .json[0] as $result | (.json | length) == 1 and ($result.session_id | type == \"string\") and $result.total_cost_usd == 0 and $result.is_error == true and .dump.SessionStart.source == \"startup\" and .dump.SessionStart.session_id == $result.session_id"
+      }
+    }
+  },
+  {
+    "id": "cli-print-continue-fork",
+    "statement": "`claude -p --continue` continues the most recent conversation of the current directory, `-p` sessions included, under the same session id; `--resume <id> --fork-session` continues it under a new one.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/cli-reference#cli-flags",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde",
+          "--session-id",
+          "11111111-1111-4111-8111-111111111111",
+          "--output-format",
+          "json"
+        ],
+        [
+          "sonde",
+          "--continue",
+          "--output-format",
+          "json"
+        ],
+        [
+          "sonde",
+          "--resume",
+          "11111111-1111-4111-8111-111111111111",
+          "--fork-session",
+          "--output-format",
+          "json"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": "[.runs[].json[0].session_id] | .[0] == \"11111111-1111-4111-8111-111111111111\" and .[1] == .[0] and (.[2] | type == \"string\") and .[2] != .[0]"
+      }
+    }
+  },
+  {
+    "id": "cli-print-starts-manual",
+    "statement": "Since v2.1.302 a `claude -p` run starts in Manual mode, reported as \"default\", when nothing sets a permission mode; --permission-mode sets another.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde",
+          "--output-format",
+          "stream-json",
+          "--verbose"
+        ],
+        [
+          "sonde",
+          "--output-format",
+          "stream-json",
+          "--verbose",
+          "--permission-mode",
+          "acceptEdits"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": "[.runs[].json[] | select(.type == \"system\" and .subtype == \"init\") | .permissionMode] == [\"default\", \"acceptEdits\"]"
+      }
+    }
+  },
+  {
     "id": "validator-provides-keys",
     "statement": "The `provides` object of `claude plugin validate --json` lists the components of the plugin by kind, always under the same keys: modules, hooks, mcpServers, lspServers, monitors, skills, commands, agents, outputStyles, themes, workflows and bin.",
     "claude_version": "2.1.337",
@@ -1447,6 +1853,26 @@
     }
   },
   {
+    "id": "validator-skips-sessionstart-hook-type",
+    "statement": "The validator does not report a `prompt` or `agent` handler on SessionStart, where neither can run: such a hook passes strict validation.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "probe, Claude Code 2.1.337 — not stated by the documentation of 2026-12-07",
+    "status": "to-verify",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"prompt\",\"prompt\":\"Reply OK.\"},{\"type\":\"agent\",\"prompt\":\"Reply OK.\"}]}]}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
     "id": "askuserquestion-posttooluse-response",
     "statement": "In PostToolUse, tool_response.answers of AskUserQuestion maps the exact text of each question to the answer — the label of the chosen option, or the text typed in \"Other\" as typed — and tool_response.annotations carries the attached notes.",
     "claude_version": "2.1.316",
@@ -1468,6 +1894,131 @@
     "claude_version": "2.1.316",
     "date": "2026-11-01",
     "source": "plugin-plugin session probe (phase 25, build/p25-probe), Claude Code 2.1.316 — the documentation of 2026-12-07 does not describe it",
+    "status": "to-verify"
+  },
+  {
+    "id": "cli-print-caps",
+    "statement": "--max-budget-usd and --max-turns only work in print mode, where they stop a run at the cap; `claude -p` accepts both, though `claude --help` lists only the first. Documentation only for the stop itself: it needs a model response. Fallback: a relay counts its own sessions and stops by itself.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/cli-reference#cli-flags",
+    "status": "to-verify",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde",
+          "--max-turns",
+          "1",
+          "--max-budget-usd",
+          "0.01",
+          "--output-format",
+          "json"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": ".runs[0].json[0].session_id | type == \"string\""
+      }
+    }
+  },
+  {
+    "id": "hook-sessionstart-clear-compact",
+    "statement": "SessionStart also fires with source \"clear\" after /clear and \"compact\" after an auto or manual compaction, where its output is added to the compacted context. Documentation only: no free probe runs /clear or a compaction. Fallback: a SessionStart hook treats every source the same way.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#sessionstart ; https://code.claude.com/docs/en/context-window#what-survives-compaction",
+    "status": "to-verify"
+  },
+  {
+    "id": "hook-precompact",
+    "statement": "PreCompact fires before a compaction, with matcher and `trigger` \"manual\" or \"auto\"; exit 2 blocks the compaction, and the stdout of a hook that exits 0 without blocking becomes instructions for the compaction summary, up to 10,000 characters. Documentation only: no free probe triggers a compaction. Fallback: a hook depends on no field that only a compaction gives.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#precompact",
+    "status": "to-verify"
+  },
+  {
+    "id": "hook-postcompact-input",
+    "statement": "PostCompact fires after a compaction and receives `trigger` and `compact_summary`; it has no decision control. Documentation only: no free probe triggers a compaction. Fallback: a hook depends on no field that only a compaction gives.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#postcompact",
+    "status": "to-verify"
+  },
+  {
+    "id": "hook-subagentstart-context",
+    "statement": "A SubagentStart hook cannot block a subagent but can add `additionalContext` at the start of its conversation; its input carries `agent_id` and `agent_type`, as does the input of any hook that fires inside a subagent. Documentation only: a subagent needs a model response. Fallback: nothing relies on it; a subagent gets its step from its prompt and from the memory on disk.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#subagentstart",
+    "status": "to-verify"
+  },
+  {
+    "id": "context-fill-exceptions",
+    "statement": "Two measures of the context fill are documented, neither of use to a plugin hook at work: on resume or fork after a model response SessionStart receives `context_tokens`, and a status-line script receives `context_window.used_percentage`, but a status line is a user or project setting, not a plugin component. Documentation only: both need a model response. Fallback: the switch threshold is the step boundary, read on disk.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/hooks#sessionstart-input ; https://code.claude.com/docs/en/statusline#available-data",
+    "status": "to-verify"
+  },
+  {
+    "id": "context-transcript-format-internal",
+    "statement": "The entry format of a session transcript is internal to Claude Code and changes between versions: a script that parses the file, for instance to measure the context, can break on any release. Documentation only: no probe shows a change to come. Fallback: nothing reads the transcript to decide a switch; the threshold is the step boundary, read on disk.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/sessions#where-transcripts-are-stored",
+    "status": "to-verify"
+  },
+  {
+    "id": "context-clear-compact-not-scriptable",
+    "statement": "Built-in commands such as /compact are not available through the Skill tool, and the hooks reference lists no output that starts a /clear or a compaction: neither Claude, a hook nor a skill can empty or compact the context. Documentation only: it needs a model response. Fallback: a fresh context is a subagent per step, or a new session started by the user or by a relay.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/skills#restrict-claude’s-skill-access",
+    "status": "to-verify"
+  },
+  {
+    "id": "cli-print-denies-unapproved",
+    "statement": "In a Manual-mode `claude -p` run a tool call that needs approval is denied unless an allow rule (--allowedTools, settings), a hook or a mode passed with --permission-mode approves it. Documentation only: a denial needs a model response. Fallback: the permission options of a relayed session come from the user and are passed on as they are.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/permission-modes#which-mode-a-non-interactive-run-starts-in",
+    "status": "to-verify"
+  },
+  {
+    "id": "agent-fresh-context",
+    "statement": "A subagent starts with a fresh, isolated context window — it sees neither the conversation history nor the files already read — and only its summary returns to the main conversation. Documentation only: a subagent needs a model response. Fallback: the rule « one context, one step » is carried by the instructions of the skills and by the relay, not by a refusal of the tool.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/sub-agents#what-loads-at-startup",
+    "status": "to-verify"
+  },
+  {
+    "id": "agent-shares-session-id",
+    "statement": "CLAUDE_CODE_SESSION_ID is set in Bash tool subprocesses to the current session ID, and the documentation names no variable for the agent: outside a hook input, which carries `agent_id`, a command cannot tell a subagent from its session. Documentation only: a subagent needs a model response. Fallback: the rule « one context, one step » is carried by the instructions of the skills and by the relay, not by a refusal of the tool.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-07",
+    "source": "https://code.claude.com/docs/en/env-vars#variables",
+    "status": "to-verify"
+  },
+  {
+    "id": "data-path-variables-not-in-bash-tool",
+    "statement": "CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA and CLAUDE_PROJECT_DIR are not in the environment of the commands Claude runs through the Bash tool, in the main session or in a subagent; hook commands receive them. Documentation only: the Bash tool needs a model response. Fallback: a skill passes the project folder to the script it calls, written as `${CLAUDE_PROJECT_DIR}` in its body; were the variable already there, passing it again changes nothing.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#where-each-variable-resolves",
+    "status": "to-verify"
+  },
+  {
+    "id": "skill-project-dir-substitution",
+    "statement": "`${CLAUDE_PROJECT_DIR}` is replaced, in the Markdown body of a skill and in the Bash rules of its `allowed-tools`, by the project root — the path hooks receive; in a plugin skill `${CLAUDE_PLUGIN_ROOT}` is replaced likewise. Documentation only: loading a skill needs a model response. Fallback: left as it is, the reference is empty in the shell and the state script falls back on the current folder.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/skills#available-string-substitutions",
     "status": "to-verify"
   }
 ]
