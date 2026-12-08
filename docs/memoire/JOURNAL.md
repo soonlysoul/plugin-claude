@@ -227,3 +227,6 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-08 | 10 | forge.sh lessons add (11 fois) | 0 | leçons ajoutées : 4 faits de plateforme, 6 pièges, 1 préférence — LECONS.md vit hors du dépôt, le corps de la PR les reprend
 2026-12-08 | 10 | gh api repos/soonlysoul/plugin-claude/pulls -X POST | 0 | PR #2 ouverte : feat/contexte-bascule → ccr-1d15b1e4-uabpsb
 2026-12-08 | fusion | gh api -X PUT repos/soonlysoul/plugin-claude/pulls/{2,1}/merge -f merge_method=merge | 0 | PR #2 puis PR #1 fusionnées sur le « Oui » de Soon — main = 9f16d42, même arbre que 9cefb08
+2026-12-08 | plan | forge.sh plan-new | - | nouveau plan en mode modifier ; l'ancien, 10 étape(s), est gardé dans docs/memoire/plans/PLAN-2026-12-08.md
+2026-12-08 | audit | forge.sh audit | 0 | origine : Soon ; 0 écart(s) au modèle
+2026-12-08 | 0 | bash tests/run-all.sh | 1 | suite rouge : 32 réussies, 2 échouées — test_release.sh, ordre de sort sous fr_FR.UTF-8 (état de départ, avant tout changement)

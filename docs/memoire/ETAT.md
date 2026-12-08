@@ -1,8 +1,8 @@
 # État — plugin-forge
 
 - mode : modifier
-- phase : terminé
-- étape suivante : aucune
+- phase : travail
+- étape suivante : 1. Suite indépendante de la langue du poste
 - dernière vérification verte : 2026-12-08, étape 10
 - mis à jour : 2026-12-08
 
