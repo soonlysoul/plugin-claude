@@ -296,3 +296,4 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-08 | 8 | claude plugin validate /home/soon/Documents/plugins/plugin-forge --strict | 0 | ✔ Validation passed
 2026-12-08 | 8 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-08 | 8 | bash /home/soon/Documents/plugins/plugin-forge/scripts/forge.sh release-check /home/soon/Documents/plugins/plugin-forge | 1 | pas prêt : arbre de travail non propre : 5 fichier(s) à commiter ou à écarter
+2026-12-08 | livraison | gh pr create --repo soonlysoul/plugin-claude | 0 | PR #4 ouverte : feat/marketplace → main
