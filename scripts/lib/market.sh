@@ -4,7 +4,7 @@
 # (market_home), and a git copy of soonlysoul/claude-plugins opens to the work only under the valid
 # approval of that catalogue plan, with the marker the guard reads (PUBLICATION_MARK, release.sh).
 # Nothing here commits, pushes or merges: the changes leave by a branch and a pull request; the
-# merges are Soon's.
+# merges are Soon's. market-status only reads: GitHub through gh, the catalogue on origin/main.
 
 # The word a catalogue work writes in the marker; a publication writes its plugin's name there.
 MARKET_MARK_WORD=catalogue
@@ -96,4 +96,284 @@ cmd_market_close() {
   h=$(market_home)
   [[ ! -f $h/$MEMORY/ETAT.md ]] || journal_add "$h" catalogue "forge.sh market-close" 0 "catalogue $MARKET_NAME refermé : $c"
   say "catalogue refermé : $c"
+}
+
+# --- GitHub, read only: every call goes through gh and comes back as raw JSON, read here by jq
+# (never --jq nor --template). Each reader prints its result, or the reason it failed with status 1.
+
+# gh_get <gh arguments...>: the JSON a read-only gh call prints, pages joined into one value; on
+# failure, gh's error on one line, status 1.
+gh_get() {
+  local out err rc
+  err=$(mktemp) || { printf 'fichier temporaire impossible'; return 1; }
+  out=$(gh "$@" 2>"$err")
+  rc=$?
+  if ((rc)); then
+    out=$(one_line "$(cat "$err")")
+    rm -f "$err"
+    printf '%s' "${out:0:200}"
+    [[ -n $out ]] || printf 'gh %s : sortie %s' "$1" "$rc"
+    return 1
+  fi
+  rm -f "$err"
+  jq -cs 'if length > 1 then add else .[0] end' <<<"$out" 2>/dev/null || { printf 'réponse de gh illisible'; return 1; }
+}
+# gh_repo <owner/repo>: the repository, as GitHub describes it (private, archived, default_branch…).
+gh_repo() { gh_get api "repos/$1"; }
+# gh_plugin_json <owner/repo>: the .claude-plugin/plugin.json of the default branch, as JSON;
+# status 1 when the repository has none that reads (« plugin.json absent » on HTTP 404), 2 when
+# GitHub could not be read — the reason on stdout.
+gh_plugin_json() {
+  local out
+  if ! out=$(gh_get api "repos/$1/contents/.claude-plugin/plugin.json"); then
+    if [[ $out == *'HTTP 404'* ]]; then printf 'plugin.json absent'; return 1; fi
+    printf '%s' "$out"
+    return 2
+  fi
+  jq -r '.content // empty' <<<"$out" | base64 -d 2>/dev/null | jq -ce 'objects' 2>/dev/null || { printf 'plugin.json illisible'; return 1; }
+}
+# gh_tags <owner/repo>: the names of the repository's tags, one per line, every page read.
+gh_tags() {
+  local out
+  out=$(gh_get api --paginate "repos/$1/tags") || { printf '%s' "$out"; return 1; }
+  jq -r '.[]?.name // empty' <<<"$out"
+}
+# gh_open_prs / gh_merged_prs: the open pull requests of the catalogue, [{number, title,
+# headRefName}], and the last merged ones, [{number, headRefName}].
+gh_open_prs() { gh_get pr list --repo "$MARKET_REPO" --state open --limit 100 --json number,title,headRefName; }
+gh_merged_prs() { gh_get pr list --repo "$MARKET_REPO" --state merged --limit 100 --json number,headRefName; }
+# gh_public_repos: the names of the owner's public repositories that are not archived, one per line.
+gh_public_repos() {
+  local out
+  out=$(gh_get repo list "$OWNER" --visibility public --no-archived --limit 200 --json name) || { printf '%s' "$out"; return 1; }
+  jq -r '.[]?.name // empty' <<<"$out"
+}
+
+# name_pattern <name>: a regular expression (ERE, and jq's) that finds the name as a whole word —
+# « catalogue/ajout-plugin-x » and « Ajoute plugin-x. » name plugin-x, « plugin-x-2 » does not.
+name_pattern() { printf '(^|[^a-z0-9])%s($|[^a-z0-9-])' "$(sed 's/[][\.^$*+?(){}|/]/\\&/g' <<<"$1")"; }
+# prs_naming <prs JSON> <name>: the pull requests whose title or branch names the plugin, « #n title »
+# one per line.
+prs_naming() {
+  jq -r --arg re "$(name_pattern "$2")" '.[]? | select((.title // "" | test($re)) or (.headRefName // "" | test($re))) | "#\(.number) \(.title // "")"' <<<"$1"
+}
+# market_prs_naming <name>: the open pull requests of the catalogue that already name the plugin;
+# status 1 with the reason when they cannot be read.
+market_prs_naming() {
+  local prs
+  command -v gh >/dev/null 2>&1 || { printf 'gh introuvable'; return 1; }
+  prs=$(gh_open_prs) || { printf '%s' "$prs"; return 1; }
+  prs_naming "$prs" "$1"
+}
+
+# The findings of market-status, one per line, counted: « ok : », « ÉCART : », « non vérifié : »,
+# « à relire : ». MS_GAPS and MS_UNVERIFIED make the exit code.
+MS_GAPS=0 MS_UNVERIFIED=0
+ms_ok() { say "ok : $*"; }
+ms_gap() { MS_GAPS=$((MS_GAPS + 1)); say "ÉCART : $*"; }
+ms_unverified() { MS_UNVERIFIED=$((MS_UNVERIFIED + 1)); say "non vérifié : $*"; }
+ms_count() { echo $((MS_GAPS + MS_UNVERIFIED)); }
+
+# ms_entries <copy> <marketplace JSON>: each entry against its plugin.json on the default branch of
+# its repository, its tag <name>--v<version>, and its repository — public, not archived.
+ms_entries() {
+  local e name repo info pj rc pname pversion pdesc edesc eversion tags tag before
+  local -a entries=()
+  mapfile -t entries < <(jq -c '.plugins[]?' <<<"$2")
+  say "== entrées — ${#entries[@]}, face à leur plugin.json sur GitHub"
+  for e in ${entries[@]+"${entries[@]}"}; do
+    before=$(ms_count)
+    name=$(jq -r '.name // "" | tostring' <<<"$e")
+    repo=$(jq -r 'if (.source | type) == "object" and .source.source == "github" then .source.repo // "" else "" end' <<<"$e")
+    if [[ -z $repo ]]; then ms_unverified "$name — source $(jq -c .source <<<"$e") : pas un dépôt GitHub, rien à lire"; continue; fi
+    if info=$(gh_repo "$repo"); then
+      [[ $(jq -r '.private' <<<"$info") != true ]] || ms_gap "$name — dépôt $repo privé : un autre poste ne peut pas l'installer"
+      [[ $(jq -r '.archived' <<<"$info") != true ]] || ms_gap "$name — dépôt $repo archivé"
+    elif [[ $info == *'HTTP 404'* ]]; then ms_gap "$name — dépôt $repo introuvable sur GitHub"; continue
+    else ms_unverified "$name — dépôt $repo : $info"; fi
+    pj=$(gh_plugin_json "$repo")
+    rc=$?
+    if ((rc == 1)); then ms_gap "$name — $pj sur la branche par défaut de $repo"; continue
+    elif ((rc)); then ms_unverified "$name — plugin.json de $repo : $pj"; continue; fi
+    pname=$(jq -r '.name // "" | tostring' <<<"$pj") pversion=$(jq -r '.version // "" | tostring' <<<"$pj")
+    pdesc=$(jq -r '.description // "" | tostring' <<<"$pj")
+    edesc=$(jq -r '.description // "" | tostring' <<<"$e") eversion=$(jq -r '.version // "" | tostring' <<<"$e")
+    [[ $pname == "$name" ]] || ms_gap "$name — son plugin.json s'appelle « $pname » : l'entrée porte le même nom"
+    [[ $pdesc == "$edesc" ]] || ms_gap "$name — description à aligner sur son plugin.json : « $pdesc »"
+    [[ -z $eversion || $eversion == "$pversion" ]] \
+      || ms_gap "$name — l'entrée porte la version $eversion, son plugin.json ${pversion:-aucune} : retirer version de l'entrée, le plugin.json fait foi"
+    tag=${pname:-$name}--v$pversion
+    if [[ -z $pversion ]]; then ms_gap "$name — plugin.json sans version : aucune étiquette à attendre"
+    elif tags=$(gh_tags "$repo"); then
+      grep -qxF -- "$tag" <<<"$tags" \
+        || ms_gap "$name — étiquette $tag absente de $repo$(grep -qxF -- "v$pversion" <<<"$tags" && printf ' (v%s présente, ancienne forme)' "$pversion")"
+    else ms_unverified "$name — étiquettes de $repo : $tags"; fi
+    (($(ms_count) > before)) || ms_ok "$name $pversion — nom, description et étiquette $tag à jour, dépôt $repo public"
+  done
+}
+
+# ms_prs <copy> <open PRs JSON> <shallow>: each open PR tried against main, then against each other,
+# by git merge-tree on the remote-tracking branches — nothing is merged, no working tree is touched.
+ms_prs() {
+  local c=$1 line n head title rc i j
+  local -a lines=() nums=() heads=()
+  mapfile -t lines < <(jq -r 'sort_by(.number)[] | [.number, .headRefName, .title] | @tsv' <<<"$2")
+  say "== PR ouvertes de $MARKET_REPO — ${#lines[@]}"
+  ((${#lines[@]})) || { say "aucune PR ouverte"; return 0; }
+  for line in "${lines[@]}"; do
+    IFS=$'\t' read -r n head title <<<"$line"
+    if [[ $3 == true ]]; then say "PR #$n $title ($head) — non essayée : copie superficielle"; continue; fi
+    if ! git -C "$c" rev-parse -q --verify "refs/remotes/origin/$head^{commit}" >/dev/null; then
+      ms_unverified "PR #$n $title — branche $head introuvable sur origin (PR d'un fork ?)"
+      continue
+    fi
+    git -C "$c" merge-tree --write-tree origin/main "refs/remotes/origin/$head" >/dev/null 2>&1
+    rc=$?
+    case $rc in
+      0) ms_ok "PR #$n $title ($head) — se fusionne dans main" ;;
+      1) ms_gap "PR #$n $title ($head) — en conflit avec main : à remettre à jour" ;;
+      *) ms_unverified "PR #$n $title ($head) — essai de fusion impossible (git merge-tree, sortie $rc)" ;;
+    esac
+    nums+=("$n") heads+=("$head")
+  done
+  for ((i = 0; i < ${#nums[@]}; i++)); do
+    for ((j = i + 1; j < ${#nums[@]}; j++)); do
+      git -C "$c" merge-tree --write-tree "refs/remotes/origin/${heads[i]}" "refs/remotes/origin/${heads[j]}" >/dev/null 2>&1
+      rc=$?
+      case $rc in
+        0) ;;
+        1) ms_gap "les PR #${nums[i]} et #${nums[j]} se gênent : fusionner l'une, puis remettre l'autre à jour" ;;
+        *) ms_unverified "PR #${nums[i]} et #${nums[j]} — essai de fusion impossible (git merge-tree, sortie $rc)" ;;
+      esac
+    done
+  done
+}
+
+# ms_unlisted <marketplace JSON> <open PRs JSON or "">: the owner's public repositories that carry a
+# plugin.json and are neither an entry nor a name renames maps.
+ms_unlisted() {
+  local list repo full pj rc pname pversion before by known renamed target
+  local -a repos=()
+  say "== dépôts publics de $OWNER qui portent un plugin"
+  if ! list=$(gh_public_repos); then ms_unverified "dépôts publics de $OWNER : $list"; return 0; fi
+  mapfile -t repos <<<"$list"
+  before=$(ms_count)
+  known=$(jq -r '.plugins[]? | ((.source | objects | select(.source == "github") | .repo // empty), (.name // empty))' <<<"$1")
+  renamed=$(jq -r '(.renames // {}) | to_entries[] | [.key, (.value // "")] | @tsv' <<<"$1")
+  for repo in ${repos[@]+"${repos[@]}"}; do
+    [[ -n $repo ]] || continue
+    full=$OWNER/$repo
+    [[ $full != "$MARKET_REPO" ]] || continue
+    grep -qxF -- "$full" <<<"$known" && continue
+    pj=$(gh_plugin_json "$full")
+    rc=$?
+    if ((rc == 1)); then continue
+    elif ((rc)); then ms_unverified "$full : plugin.json non lu — $pj"; continue; fi
+    pname=$(jq -r '.name // "" | tostring' <<<"$pj") pversion=$(jq -r '.version // "" | tostring' <<<"$pj")
+    if grep -qxF -- "$pname" <<<"$known"; then ms_ok "$full — $pname, déjà au catalogue par un autre dépôt"; continue; fi
+    if target=$(awk -F'\t' -v n="$pname" -v r="$repo" '$1 == n || $1 == r { print $2; found = 1; exit } END { exit !found }' <<<"$renamed"); then
+      ms_ok "$full — $pname, $([[ -n $target ]] && printf 'renommé en %s' "$target" || printf 'retiré du catalogue') (renames)"
+      continue
+    fi
+    by=$([[ -n ${2:-} ]] && prs_naming "$2" "$pname" | sed 's/ .*//' | joined)
+    ms_gap "plugin public hors du catalogue : $full ($pname${pversion:+ $pversion})${by:+ — nommé par la PR ouverte $by}"
+  done
+  (($(ms_count) > before)) || say "aucun plugin public hors du catalogue"
+}
+
+# ms_branches <copy> <open PRs JSON or ""> <shallow>: the branches of origin already merged — those
+# main contains, and those of a merged PR — that still stand.
+ms_branches() {
+  local c=$1 b merged open prn before
+  local -a branches=()
+  say "== branches de origin"
+  mapfile -t branches < <(git -C "$c" for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin/ | grep -vxE 'main|HEAD')
+  if ! merged=$(gh_merged_prs); then ms_unverified "PR fusionnées du catalogue : $merged"; merged='[]'; fi
+  open=$(jq -r '.[]?.headRefName // empty' <<<"${2:-[]}")
+  before=$(ms_count)
+  for b in ${branches[@]+"${branches[@]}"}; do
+    [[ -n $b ]] || continue
+    grep -qxF -- "$b" <<<"$open" && continue
+    prn=$(jq -r --arg b "$b" '[.[]? | select(.headRefName == $b) | "#\(.number)"] | join(", ")' <<<"$merged")
+    if [[ -n $prn ]] || { [[ $3 != true ]] && git -C "$c" merge-base --is-ancestor "refs/remotes/origin/$b" origin/main 2>/dev/null; }; then
+      ms_gap "branche fusionnée encore présente : $b${prn:+ (PR $prn)}"
+    fi
+  done
+  (($(ms_count) > before)) || say "aucune branche fusionnée encore présente"
+}
+
+# ms_readme <marketplace JSON> <README text>: the table and the install lines of the README against
+# marketplace.json; the names renames maps that the README still cites are to be read again.
+ms_readme() {
+  local mj=$1 readme=$2 name desc row install before x k target n
+  say "== README face à marketplace.json"
+  if [[ -z $readme ]]; then ms_gap "README.md absent de origin/main"; return 0; fi
+  before=$(ms_count)
+  while IFS=$'\t' read -r name desc; do
+    [[ -n $name ]] || continue
+    row=$(P="| \`$name\` | " awk 'index($0, ENVIRON["P"]) == 1 { print; exit }' <<<"$readme")
+    if [[ -z $row ]]; then ms_gap "README — $name : pas de ligne au tableau"
+    elif [[ $row != "| \`$name\` | ${desc//|/\\|} |"* ]]; then ms_gap "README — $name : description du tableau à aligner sur marketplace.json"; fi
+    install="claude plugin install $name@$MARKET_NAME --scope user"
+    grep -qxF -- "$install" <<<"$readme" || ms_gap "README — $name : ligne d'installation « $install » absente"
+  done < <(jq -r '.plugins[]? | [.name // "", .description // ""] | @tsv' <<<"$mj")
+  while IFS= read -r x; do
+    [[ -n $x ]] && ! jq -e --arg n "$x" '[.plugins[]?.name] | index($n) != null' <<<"$mj" >/dev/null \
+      && ms_gap "README — $x : ligne du tableau d'un plugin absent de marketplace.json"
+  done < <(sed -nE 's/^\| `([^`]+)` \| .*/\1/p' <<<"$readme")
+  while IFS= read -r x; do
+    [[ -n $x ]] && ! jq -e --arg n "$x" '[.plugins[]?.name] | index($n) != null' <<<"$mj" >/dev/null \
+      && ms_gap "README — $x : ligne d'installation d'un plugin absent de marketplace.json"
+  done < <(sed -nE "s/^claude plugin install ([^ @]+)@$MARKET_NAME --scope user\$/\\1/p" <<<"$readme")
+  (($(ms_count) > before)) || ms_ok "tableau et lignes d'installation du README suivent marketplace.json"
+  while IFS=$'\t' read -r k target; do
+    [[ -n $k ]] || continue
+    n=$(grep -cE -- "$(name_pattern "$k")" <<<"$readme")
+    ((n == 0)) || say "à relire : README — « $k » cité $n fois ; ce nom $([[ -n $target ]] && printf 'renvoie à %s' "$target" || printf 'est retiré du catalogue') (renames)"
+  done < <(jq -r '(.renames // {}) | to_entries[] | [.key, (.value // "")] | @tsv' <<<"$mj")
+}
+
+# ms_validate <copy>: claude plugin validate --strict on an export of origin/main, in a temporary
+# folder removed afterwards — never on the copy.
+ms_validate() {
+  local tmp out
+  say "== validation stricte de origin/main"
+  command -v claude >/dev/null 2>&1 || { say "validation stricte : non faite — claude introuvable"; return 0; }
+  tmp=$(mktemp -d) || { ms_unverified "validation stricte : dossier temporaire impossible"; return 0; }
+  if ! git -C "$1" archive origin/main | tar -x -C "$tmp" 2>/dev/null; then ms_unverified "validation stricte : export de origin/main impossible"
+  elif out=$(claude plugin validate "$tmp" --strict 2>&1); then ms_ok "claude plugin validate --strict"
+  else ms_gap "validation stricte : $(grep -F '❯' <<<"$out" | sed 's/^ *❯ *//' | joined)"; fi
+  rm -rf "$tmp"
+}
+
+# @cmd market-status <copie du catalogue> — l'état du catalogue soon, lu sur GitHub par gh et sur origin/main de la copie : chaque entrée face à son plugin.json et à son étiquette, PR ouvertes essayées contre main et entre elles, plugins publics hors du catalogue, branches fusionnées, README, validation stricte ; n'écrit rien — seul git fetch met à jour les références distantes de la copie ; sortie 0 sans écart, 1 sinon
+cmd_market_status() {
+  local c out mj readme prs='' shallow short
+  [[ $# == 1 ]] || die "usage : market-status <copie du catalogue>"
+  need jq git gh
+  c=$(market_copy "$1") || exit 2
+  git -C "$c" remote get-url origin >/dev/null 2>&1 || die "$c n'a pas de remote origin : l'état du catalogue se lit sur origin/main"
+  MS_GAPS=0 MS_UNVERIFIED=0
+  # Every branch of origin, into the remote-tracking references only: no branch of the copy, no
+  # working tree moves.
+  out=$(git -C "$c" fetch --quiet --prune origin '+refs/heads/*:refs/remotes/origin/*' 2>&1) \
+    || ms_unverified "git fetch origin a échoué — $(one_line "$out" | cut -c1-160) ; état lu sur les références déjà là"
+  git -C "$c" rev-parse -q --verify 'origin/main^{commit}' >/dev/null || die "origin/main introuvable dans $c"
+  mj=$(git -C "$c" show origin/main:.claude-plugin/marketplace.json 2>/dev/null | jq -c . 2>/dev/null) || die "marketplace.json illisible sur origin/main de $c"
+  readme=$(git -C "$c" show origin/main:README.md 2>/dev/null) || readme=''
+  shallow=$(git -C "$c" rev-parse --is-shallow-repository 2>/dev/null)
+  short=$(git -C "$c" rev-parse --short origin/main)
+  say "catalogue $MARKET_NAME — $c, origin/main $short ; lu sur GitHub par gh et sur origin/main : seules les références distantes de la copie ont suivi origin"
+  [[ $shallow != true ]] \
+    || ms_unverified "la copie est superficielle (clone --depth) : ni essai de fusion des PR, ni recherche des branches que main contient — cloner $MARKET_REPO en entier"
+  ms_entries "$c" "$mj"
+  if prs=$(gh_open_prs); then ms_prs "$c" "$prs" "$shallow"
+  else say "== PR ouvertes de $MARKET_REPO"; ms_unverified "PR ouvertes du catalogue : $prs"; prs=''; fi
+  ms_unlisted "$mj" "$prs"
+  ms_branches "$c" "$prs" "$shallow"
+  ms_readme "$mj" "$readme"
+  ms_validate "$c"
+  if (($(ms_count) == 0)); then say "catalogue $MARKET_NAME en ordre : aucun écart — origin/main $short"; return 0; fi
+  say "catalogue $MARKET_NAME : $MS_GAPS écart(s), $MS_UNVERIFIED non vérifié(s) — origin/main $short"
+  return 1
 }

@@ -32,7 +32,7 @@
 - test : tests/integration/test_market.sh avec un faux gh et un catalogue d'essai (dérive de description, étiquette manquante, deux PR en conflit, plugin public non listé, branche fusionnée), rouge tant que market-status manque ; la commande ne change ni la copie ni ses branches
 - vérification : bash tests/integration/test_market.sh && bash tests/integration/test_release.sh
 - commit : feat(market): état du catalogue soon lu sur GitHub
-- statut : à faire
+- statut : fait
 
 ### 4. Ajouter un plugin et aligner les descriptions
 
@@ -85,6 +85,7 @@
 - risque : l'effet de forceRemoveDeletedPlugins sur un nom renvoyé vers null n'est pas dit clairement par la documentation : fait « à vérifier », désinstallations de secours au bilan
 - risque : le dépôt s'appelle encore soonlysoul/plugin-claude : l'entrée du catalogue vers soonlysoul/plugin-forge ne marche qu'après le renommage par Soon
 - risque : la suite prend environ 3 minutes ; market-status dépend de gh : les tests passent par un faux gh, jamais par le réseau
+- hypothèse : étape 3 : market-status compte comme écart (sortie 1) les branches fusionnées encore présentes et les plugins publics hors du catalogue ; « à relire » (un nom de renames encore cité au README, ce qu'une section de migration fait à bon droit) ne compte pas ; une copie superficielle, comme celle que Claude Code tient, compte « non vérifié » : ni essai de fusion des PR, ni recherche des branches que main contient
 
 ## Gestes sortants
 

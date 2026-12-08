@@ -64,9 +64,9 @@ cmd_release_version() {
   say "$version"
 }
 
-# @cmd release-check <dir> — la répétition d'une publication, en lecture seule : arbre propre, aucun écart au modèle, suite verte, version proposée, entrée de la marketplace soon ; sortie 0 quand le plugin est prêt
+# @cmd release-check <dir> — la répétition d'une publication, en lecture seule : arbre propre, aucun écart au modèle, suite verte, version proposée, entrée de la marketplace soon, PR ouvertes du catalogue qui nomment déjà le plugin ; sortie 0 quand le plugin est prêt
 cmd_release_check() {
-  local d name version last out names entry
+  local d name version last out names entry line
   local -a problems=()
   d=$(abs_dir "${1:-}") || exit 2
   need jq git
@@ -95,6 +95,11 @@ cmd_release_check() {
     elif [[ $(jq -r '.description // ""' <<<"$entry") == "$(jq -r '.description // ""' "$d/.claude-plugin/plugin.json")" ]]; then say "marketplace $MARKET_NAME : entrée présente, description à jour"
     else say "marketplace $MARKET_NAME : entrée présente, description à mettre à jour (forge.sh release-entry)"; fi
   else say "marketplace $MARKET_NAME : copie locale introuvable ($(market_dir)) — à cloner pour préparer l'entrée"; fi
+  # Informational: an open PR of the catalogue may already carry the entry; it changes no verdict.
+  if out=$(market_prs_naming "$name"); then
+    if [[ -z $out ]]; then say "PR ouvertes du catalogue : aucune ne nomme $name"
+    else while IFS= read -r line; do say "PR ouverte du catalogue qui nomme déjà $name : $line"; done <<<"$out"; fi
+  else say "PR du catalogue non vérifiées — $out"; fi
   if ((${#problems[@]})); then
     printf 'pas prêt : %s\n' "${problems[@]}"
     return 1

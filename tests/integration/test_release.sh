@@ -5,9 +5,14 @@
 . "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 . "$PLUGIN_ROOT/tests/helpers/forge.sh"
 . "$PLUGIN_ROOT/tests/helpers/plugin.sh"
+. "$PLUGIN_ROOT/tests/helpers/fake-gh.sh"
 SUITE="préparer une publication"
 isolate
 GUARD="$SCRIPTS/guard.sh"
+# GitHub is a fake gh, first in PATH: release-check reads the open PRs of the catalogue there,
+# never on the network.
+github=$TMP/github
+fake_gh "$github"
 d=$TMP/plugin-essai; m=$d/docs/memoire
 make_plugin "$d" plugin-essai
 add_skill "$d" review
@@ -46,19 +51,38 @@ README
 git_init "$market"; git -C "$market" add -A; git -C "$market" commit -q -m "catalogue"
 export PLUGIN_FORGE_MARKETPLACE=$market
 
-# The rehearsal reads and judges; it changes nothing.
+# The rehearsal reads and judges; it changes nothing. The open PRs of the catalogue that already
+# name the plugin are said, and change no verdict.
+jq -n '[{number: 4, title: "Ajoute plugin-essai", headRefName: "publication/plugin-essai"},
+  {number: 5, title: "Ajoute plugin-essai-2", headRefName: "publication/autre"},
+  {number: 6, title: "Descriptions", headRefName: "catalogue/plugin-essai"},
+  {number: 7, title: "Retire plugin-nixos", headRefName: "catalogue/retrait"}]' >"$github/pr-open.json"
 echo "brouillon" >"$d/notes.txt"
 ko "release-check refuse un arbre non propre" forge release-check "$d"
 has "le refus nomme l'arbre" "$OUT" "arbre"
+has "PR ouverte du catalogue qui nomme le plugin dans son titre" "$OUT" "PR ouverte du catalogue qui nomme déjà plugin-essai : #4 Ajoute plugin-essai"
+has "PR ouverte du catalogue qui nomme le plugin dans sa branche" "$OUT" "PR ouverte du catalogue qui nomme déjà plugin-essai : #6 Descriptions"
+lacks "un nom plus long n'est pas le plugin" "$OUT" "#5"
+lacks "une PR qui ne le nomme pas n'est pas citée" "$OUT" "#7"
+has "les PR lues sont celles du catalogue" "$(cat "$github/calls.log")" "gh pr list --repo soonlysoul/claude-plugins --state open"
+same "release-check n'écrit rien sur GitHub" "$(grep -c '^ÉCRITURE' "$github/calls.log")" "0"
 rm "$d/notes.txt"
 if command -v claude >/dev/null 2>&1; then
   before=$(git -C "$d" status --porcelain; commits)
-  ok "release-check : première publication prête" forge release-check "$d"
+  ok "release-check : première publication prête, malgré une PR ouverte qui nomme le plugin" forge release-check "$d"
   has "première publication : la version du manifeste, telle quelle" "$OUT" "première publication : 0.1.0"
   has "la suite du plugin a tourné" "$OUT" "suite verte"
   has "aucun écart au modèle" "$OUT" "aucun écart"
   has "l'entrée de la marketplace est à ajouter" "$OUT" "à ajouter"
+  has "la PR ouverte est dite" "$OUT" "nomme déjà plugin-essai : #4"
   same "release-check ne change rien" "$(git -C "$d" status --porcelain; commits)" "$before"
+  mv "$github/pr-open.json" "$github/pr-open.json.ecartee"
+  ok "release-check : prêt quand gh échoue" forge release-check "$d"
+  has "gh qui échoue : PR non vérifiées" "$OUT" "PR du catalogue non vérifiées — fake gh: no fixture pr-open.json"
+  OUT=$(env PATH="$(path_without_gh)" bash "$FORGE" release-check "$d" 2>&1) \
+    && pass "release-check : prêt sans gh" || fail "release-check : prêt sans gh" "${OUT:0:400}"
+  has "sans gh : PR non vérifiées" "$OUT" "PR du catalogue non vérifiées — gh introuvable"
+  mv "$github/pr-open.json.ecartee" "$github/pr-open.json"
   printf '# Notes\n' >"$d/CLAUDE.md"; git -C "$d" add -A; git -C "$d" commit -q -m "docs: notes"
   ko "release-check refuse un plugin qui s'écarte du modèle" forge release-check "$d"
   has "le refus nomme l'écart" "$OUT" "CLAUDE.md"

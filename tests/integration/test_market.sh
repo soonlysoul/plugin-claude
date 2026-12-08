@@ -170,4 +170,199 @@ ok "plan-new en mode catalogue" forge plan-new "$home" catalogue --abandon
 ko "l'accord du nouveau plan est en attente" forge accord "$home"
 ko "market-open refusé sous le nouveau plan sans accord" forge market-open "$copy"
 [[ ! -e $mark ]] && pass "nouveau plan sans accord : aucun marqueur" || fail "nouveau plan sans accord : aucun marqueur"
+
+echo "-- état du catalogue : le faux gh"
+# GitHub is a fake gh under TMP, first in PATH: fixtures served, every call logged, writes refused.
+. "$PLUGIN_ROOT/tests/helpers/fake-gh.sh"
+probe=$TMP/gh-sonde
+fake_gh "$probe"
+same "le faux gh passe avant le vrai" "$(command -v gh)" "$TMP/bin-gh/gh"
+ko "le faux gh refuse une fusion" gh pr merge 3 --merge
+ko "le faux gh refuse une écriture par l'API" gh api -X POST repos/soonlysoul/claude-plugins/pulls -f title=x
+ko "le faux gh refuse --jq" gh api repos/soonlysoul/claude-plugins --jq .name
+same "les écritures sont consignées" "$(grep -c '^ÉCRITURE ' "$probe/calls.log")" "2"
+ko "le faux gh : 404 sans fixture" gh api repos/soonlysoul/absent
+has "le faux gh : le 404 se dit comme gh" "$OUT" "HTTP 404"
+
+echo "-- état du catalogue : un catalogue d'essai"
+# origin: a bare repository standing for soonlysoul/claude-plugins. Its main lists three plugins and
+# maps a removed name to null; the README has a stale description and an install line for the
+# removed name. Branches from the first commit: two open PRs that each merge into main but touch
+# neighbouring lines (one changes the last entry's description, the other appends an entry after
+# it), an open PR that main has overtaken, a branch merged into main, one merged by squash.
+origin=$TMP/origin.git author=$TMP/auteur
+git init -q --bare -b main "$origin"
+mkdir -p "$author/.claude-plugin"
+git_init "$author"
+git -C "$author" remote add origin "$origin"
+jq -n '{name: "soon", description: "Plugins Claude Code de Soon.", owner: {name: "Soon"}, plugins: [
+  {name: "plugin-nixos", source: {source: "github", repo: "soonlysoul/plugin-nixos"}, description: "Gérer NixOS."},
+  {name: "plugin-sql", source: {source: "github", repo: "soonlysoul/plugin-sql"}, description: "Relit les migrations SQL.", version: "0.2.0"},
+  {name: "plugin-motion", source: {source: "github", repo: "soonlysoul/plugin-motion"}, description: "Vidéos Remotion."}],
+  renames: {"plugin-ancien": null}}' >"$author/.claude-plugin/marketplace.json"
+cat >"$author/README.md" <<'README'
+# Marketplace Claude Code `soon`
+
+| Plugin | Rôle | Dépôt |
+| --- | --- | --- |
+| `plugin-nixos` | Gérer NixOS. | [soonlysoul/plugin-nixos](https://github.com/soonlysoul/plugin-nixos) |
+| `plugin-sql` | Relit les migrations. | [soonlysoul/plugin-sql](https://github.com/soonlysoul/plugin-sql) |
+| `plugin-motion` | Vidéos Remotion. | [soonlysoul/plugin-motion](https://github.com/soonlysoul/plugin-motion) |
+
+## Installer sur un appareil
+
+```bash
+claude plugin marketplace add soonlysoul/claude-plugins
+claude plugin install plugin-nixos@soon --scope user
+claude plugin install plugin-sql@soon --scope user
+claude plugin install plugin-motion@soon --scope user
+claude plugin install plugin-ancien@soon --scope user
+```
+
+## Désinstaller
+
+```bash
+claude plugin uninstall plugin-nixos@soon --scope user
+```
+README
+git -C "$author" add -A; git -C "$author" commit -q -m "catalogue"
+git -C "$author" push -q origin main
+# The copy under test: cloned now, on a work branch, with a change of its own not committed.
+status_copy=$TMP/copie-etat
+git clone -q "$origin" "$status_copy"
+git -C "$status_copy" switch -q -c catalogue/descriptions
+echo "brouillon" >>"$status_copy/README.md"
+# branch <name> <command...>: a branch from the first commit, one commit, pushed.
+branch() {
+  local b=$1; shift
+  git -C "$author" switch -q -c "$b" main
+  "$@"
+  git -C "$author" commit -q -am "$b"
+  git -C "$author" push -q origin "$b"
+}
+mj_edit() { jq "$1" "$author/.claude-plugin/marketplace.json" >"$author/mj.tmp" && mv "$author/mj.tmp" "$author/.claude-plugin/marketplace.json"; }
+readme_edit() { sed -i "$1" "$author/README.md"; }
+branch catalogue/vieille readme_edit 's/^claude plugin uninstall plugin-nixos@soon --scope user$/claude plugin uninstall plugin-nixos@soon/'
+motion_description() { mj_edit '.plugins[2].description = "Vidéos Remotion, storyboard d’abord."'; readme_edit 's/^| `plugin-motion` | Vidéos Remotion\. |/| `plugin-motion` | Vidéos Remotion, storyboard d’abord. |/'; }
+branch catalogue/motion-description motion_description
+add_orphan() {
+  mj_edit '.plugins += [{name: "plugin-orphelin", source: {source: "github", repo: "soonlysoul/plugin-orphelin"}, description: "Un plugin public."}]'
+  readme_edit '/^| `plugin-motion` | /a | `plugin-orphelin` | Un plugin public. | [soonlysoul/plugin-orphelin](https://github.com/soonlysoul/plugin-orphelin) |'
+  readme_edit '/^claude plugin install plugin-ancien@soon --scope user$/a claude plugin install plugin-orphelin@soon --scope user'
+}
+branch catalogue/ajout-orphelin add_orphan
+branch catalogue/desinstaller readme_edit '/^claude plugin uninstall plugin-nixos@soon --scope user$/a claude plugin marketplace remove soon'
+branch catalogue/squash readme_edit 's/^# Marketplace Claude Code `soon`$/# Le catalogue `soon`/'
+git -C "$author" switch -q main
+git -C "$author" merge -q --no-ff -m "Merge pull request #9 from soonlysoul/catalogue/desinstaller" catalogue/desinstaller
+git -C "$author" push -q origin main
+git -C "$author" merge-tree --write-tree main catalogue/motion-description >/dev/null && git -C "$author" merge-tree --write-tree main catalogue/ajout-orphelin >/dev/null \
+  && pass "catalogue d'essai : les PR #11 et #12 se fusionnent chacune dans main" || fail "catalogue d'essai : les PR #11 et #12 se fusionnent chacune dans main"
+! git -C "$author" merge-tree --write-tree catalogue/motion-description catalogue/ajout-orphelin >/dev/null \
+  && pass "catalogue d'essai : les PR #11 et #12 se gênent" || fail "catalogue d'essai : les PR #11 et #12 se gênent"
+
+# The fake GitHub: the plugin repositories, the owner's public repositories, the PRs.
+github=$TMP/github
+fake_gh "$github"
+fake_gh_plugin "$github" soonlysoul/plugin-nixos plugin-nixos 1.0.0 "Gérer NixOS." plugin-nixos--v0.9.0 plugin-nixos--v1.0.0
+fake_gh_plugin "$github" soonlysoul/plugin-sql plugin-sql 0.3.0 "Relit les migrations SQL avant qu’elles tournent." plugin-sql--v0.2.0 plugin-sql--v0.3.0
+fake_gh_plugin "$github" soonlysoul/plugin-motion plugin-motion 0.2.0 "Vidéos Remotion." plugin-motion--v0.1.0
+fake_gh_plugin "$github" soonlysoul/plugin-orphelin plugin-orphelin 0.1.0 "Un plugin public." plugin-orphelin--v0.1.0
+fake_gh_plugin "$github" soonlysoul/plugin-ancien plugin-ancien 1.2.0 "Retiré." plugin-ancien--v1.2.0
+jq -n '[("claude-plugins", "plugin-nixos", "plugin-sql", "plugin-motion", "plugin-orphelin", "plugin-ancien", "dotfiles") | {name: .}]' >"$github/repos.json"
+jq -n '[{number: 12, title: "Ajoute plugin-orphelin", headRefName: "catalogue/ajout-orphelin"},
+  {number: 11, title: "Description de plugin-motion", headRefName: "catalogue/motion-description"},
+  {number: 10, title: "Désinstallation sans portée", headRefName: "catalogue/vieille"}]' >"$github/pr-open.json"
+jq -n '[{number: 9, headRefName: "catalogue/desinstaller"}, {number: 7, headRefName: "catalogue/squash"}, {number: 5, headRefName: "catalogue/ancienne"}]' >"$github/pr-merged.json"
+
+echo "-- état du catalogue : market-status"
+snapshot() { git -C "$1" status --porcelain; git -C "$1" symbolic-ref HEAD; git -C "$1" rev-parse HEAD; git -C "$1" stash list; git -C "$1" for-each-ref refs/heads refs/tags; sha256sum "$1/README.md" "$1/.claude-plugin/marketplace.json"; }
+before=$(snapshot "$status_copy") origin_before=$(git -C "$origin" for-each-ref)
+OUT=$(forge market-status "$status_copy" 2>&1); rc=$?
+same "market-status : sortie 1 quand le catalogue a des écarts" "$rc" "1"
+report=$OUT
+same "market-status ne change ni l'arbre de travail, ni les branches, ni HEAD de la copie" "$(snapshot "$status_copy")" "$before"
+same "market-status ne change rien à origin" "$(git -C "$origin" for-each-ref)" "$origin_before"
+has "seules les références distantes de la copie suivent origin" "$(git -C "$status_copy" for-each-ref --format='%(refname)' refs/remotes/origin)" "refs/remotes/origin/catalogue/ajout-orphelin"
+same "aucune écriture sur GitHub" "$(grep -c '^ÉCRITURE' "$github/calls.log")" "0"
+lacks "GitHub lu en JSON brut : sans --jq" "$(cat "$github/calls.log")" "--jq"
+lacks "GitHub lu en JSON brut : sans --template" "$(cat "$github/calls.log")" "--template"
+has "les PR ouvertes viennent du catalogue" "$(cat "$github/calls.log")" "gh pr list --repo soonlysoul/claude-plugins --state open"
+lacks "le dépôt du catalogue n'est pas lu comme un plugin" "$(cat "$github/calls.log")" "repos/soonlysoul/claude-plugins/contents"
+# The entries against their plugin.json and their tags.
+has "entrée à jour : nom, description, étiquette, dépôt public" "$report" "ok : plugin-nixos 1.0.0"
+has "dérive de description" "$report" "ÉCART : plugin-sql — description à aligner sur son plugin.json : « Relit les migrations SQL avant qu’elles tournent. »"
+has "version de l'entrée qui diffère du plugin.json" "$report" "ÉCART : plugin-sql — l'entrée porte la version 0.2.0, son plugin.json 0.3.0"
+has "étiquette manquante" "$report" "ÉCART : plugin-motion — étiquette plugin-motion--v0.2.0 absente de soonlysoul/plugin-motion"
+lacks "plugin-nixos : aucun écart" "$(grep '^ÉCART' <<<"$report")" "plugin-nixos"
+# The open PRs, against main and against each other.
+has "PR qui se fusionne dans main" "$report" "ok : PR #11 Description de plugin-motion (catalogue/motion-description) — se fusionne dans main"
+has "PR que main a dépassée" "$report" "ÉCART : PR #10 Désinstallation sans portée (catalogue/vieille) — en conflit avec main : à remettre à jour"
+has "deux PR qui se gênent" "$report" "ÉCART : les PR #11 et #12 se gênent : fusionner l'une, puis remettre l'autre à jour"
+lacks "PR #10 et #11 ne se gênent pas" "$report" "#10 et #11"
+lacks "PR #10 et #12 ne se gênent pas" "$report" "#10 et #12"
+# The owner's public repositories that carry a plugin.
+has "plugin public hors du catalogue" "$report" "ÉCART : plugin public hors du catalogue : soonlysoul/plugin-orphelin (plugin-orphelin 0.1.0) — nommé par la PR ouverte #12"
+lacks "un nom renvoyé par renames n'est pas hors du catalogue" "$(grep '^ÉCART' <<<"$report")" "soonlysoul/plugin-ancien"
+has "un nom renvoyé par renames est dit" "$report" "ok : soonlysoul/plugin-ancien — plugin-ancien, retiré du catalogue (renames)"
+lacks "un dépôt sans plugin.json n'est pas un plugin" "$report" "dotfiles"
+# The branches already merged.
+has "branche fusionnée dans main encore présente" "$report" "ÉCART : branche fusionnée encore présente : catalogue/desinstaller (PR #9)"
+has "branche d'une PR fusionnée par squash encore présente" "$report" "ÉCART : branche fusionnée encore présente : catalogue/squash (PR #7)"
+lacks "une branche déjà supprimée n'est pas citée" "$report" "catalogue/ancienne"
+lacks "la branche d'une PR ouverte n'est pas fusionnée" "$(grep 'branche fusionnée' <<<"$report")" "catalogue/vieille"
+# The README against marketplace.json, read on origin/main, never in the working tree.
+has "README : description du tableau à aligner" "$report" "ÉCART : README — plugin-sql : description du tableau à aligner sur marketplace.json"
+has "README : ligne d'installation d'un nom retiré" "$report" "ÉCART : README — plugin-ancien : ligne d'installation d'un plugin absent de marketplace.json"
+has "README : un nom renvoyé par renames est à relire" "$report" "à relire : README — « plugin-ancien » cité 1 fois ; ce nom est retiré du catalogue (renames)"
+lacks "README lu sur origin/main, pas dans l'arbre de travail" "$report" "brouillon"
+lacks "README : plugin-nixos a sa ligne et son installation" "$(grep '^ÉCART : README' <<<"$report")" "plugin-nixos"
+# The strict validation, on an export of origin/main.
+if command -v claude >/dev/null 2>&1; then has "validation stricte de origin/main" "$report" "ok : claude plugin validate --strict"
+else has "validation stricte : non faite sans claude" "$report" "validation stricte : non faite — claude introuvable"; fi
+has "bilan : écarts comptés" "$(tail -n 1 <<<"$report")" "catalogue soon : 10 écart(s), 0 non vérifié(s)"
+same "un écart par ligne : dix lignes ÉCART" "$(grep -c '^ÉCART : ' <<<"$report")" "10"
+
+echo "-- état du catalogue : refus et lectures manquées"
+ko "market-status refuse un dossier qui n'est pas une copie du catalogue" forge market-status "$plain"
+ko "market-status refuse l'appel sans copie" forge market-status
+OUT=$(env PATH="$(path_without_gh)" bash "$FORGE" market-status "$status_copy" 2>&1); rc=$?
+same "sans gh : sortie 2" "$rc" "2"
+has "sans gh : le dit" "$OUT" "gh est requis et introuvable"
+same "sans gh : la copie reste telle quelle" "$(snapshot "$status_copy")" "$before"
+# A clean catalogue: exit 0; then one reading that fails: « non vérifié », exit 1, no crash.
+clean=$TMP/origin-propre.git clean_author=$TMP/auteur-propre clean_copy=$TMP/copie-propre clean_gh=$TMP/github-propre
+git init -q --bare -b main "$clean"
+mkdir -p "$clean_author/.claude-plugin"
+git_init "$clean_author"
+jq -n '{name: "soon", description: "Plugins Claude Code de Soon.", owner: {name: "Soon"}, plugins: [
+  {name: "plugin-nixos", source: {source: "github", repo: "soonlysoul/plugin-nixos"}, description: "Gérer NixOS."}]}' >"$clean_author/.claude-plugin/marketplace.json"
+printf '# `soon`\n\n| Plugin | Rôle | Dépôt |\n| --- | --- | --- |\n| `plugin-nixos` | Gérer NixOS. | [soonlysoul/plugin-nixos](https://github.com/soonlysoul/plugin-nixos) |\n\n```bash\nclaude plugin install plugin-nixos@soon --scope user\n```\n' >"$clean_author/README.md"
+git -C "$clean_author" add -A; git -C "$clean_author" commit -q -m "catalogue"
+git -C "$clean_author" push -q "$clean" main
+git clone -q "$clean" "$clean_copy"
+fake_gh "$clean_gh"
+fake_gh_plugin "$clean_gh" soonlysoul/plugin-nixos plugin-nixos 1.0.0 "Gérer NixOS." plugin-nixos--v1.0.0
+jq -n '[{name: "claude-plugins"}, {name: "plugin-nixos"}]' >"$clean_gh/repos.json"
+echo '[]' >"$clean_gh/pr-open.json"; echo '[]' >"$clean_gh/pr-merged.json"
+OUT=$(forge market-status "$clean_copy" 2>&1); rc=$?
+same "catalogue en ordre : sortie 0" "$rc" "0"
+has "catalogue en ordre : le bilan le dit" "$(tail -n 1 <<<"$OUT")" "catalogue soon en ordre : aucun écart"
+has "catalogue en ordre : aucune PR ouverte" "$OUT" "aucune PR ouverte"
+mv "$clean_gh/api/repos/soonlysoul/plugin-nixos/tags.json" "$clean_gh/api/repos/soonlysoul/plugin-nixos/tags.err"
+echo "gh: Server Error (HTTP 502)" >"$clean_gh/api/repos/soonlysoul/plugin-nixos/tags.err"
+rm "$clean_gh/pr-merged.json"
+OUT=$(forge market-status "$clean_copy" 2>&1); rc=$?
+same "une lecture de GitHub qui échoue : sortie 1, sans plantage" "$rc" "1"
+has "étiquettes non vérifiées, avec la raison" "$OUT" "non vérifié : plugin-nixos — étiquettes de soonlysoul/plugin-nixos : gh: Server Error (HTTP 502)"
+has "PR fusionnées non vérifiées" "$OUT" "non vérifié : PR fusionnées du catalogue"
+lacks "une lecture manquée n'est pas un écart" "$OUT" "ÉCART"
+has "bilan : non vérifiés comptés" "$(tail -n 1 <<<"$OUT")" "catalogue soon : 0 écart(s), 2 non vérifié(s)"
+# A shallow clone, like the one Claude Code keeps: the merge trials are not made, and it says so.
+git clone -q --depth 1 "file://$origin" "$TMP/copie-superficielle" 2>/dev/null
+fake_gh "$github"
+OUT=$(forge market-status "$TMP/copie-superficielle" 2>&1); rc=$?
+same "copie superficielle : sortie 1" "$rc" "1"
+has "copie superficielle : les essais de fusion ne sont pas vérifiés" "$OUT" "non vérifié : la copie est superficielle"
+same "toujours aucune écriture sur GitHub" "$(cat "$github/calls.log" "$clean_gh/calls.log" | grep -c '^ÉCRITURE')" "0"
 finish
