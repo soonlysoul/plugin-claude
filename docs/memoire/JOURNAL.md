@@ -276,3 +276,13 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-08 | 6 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-08 | 6 | bash scripts/forge.sh cost . | 0 | reaudit : 100 en permanence, 870 à l'appel
 2026-12-08 | 6 | claude plugin validate . --strict | 0 | ✔ Validation passed
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 7 donnée à un contexte neuf : Modèle, faits et documentation
+2026-12-08 | 7 | bash tests/static/test_model.sh | 1 | modèle docs/MODELE.md : 109 réussis, 28 échoués, 0 sautés
+2026-12-08 | 7 | bash tests/static/test_facts.sh | 1 | base de faits : forme : 82 réussis, 11 échoués, 0 sautés
+2026-12-08 | 7 | bash scripts/forge.sh reaudit | 0 | bilan : 83 sonde(s), 83 ok, 0 écart(s), 51 fait(s) à revérifier — Claude Code 2.1.339
+2026-12-08 | 7 | bash tests/static/test_model.sh | 0 | modèle docs/MODELE.md : 137 réussis, 0 échoués, 0 sautés
+2026-12-08 | 7 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 93 réussis, 0 échoués, 0 sautés
+2026-12-08 | 7 | bash scripts/forge.sh facts check | 0 | base de faits bien formée : 127 faits, 83 sondes
+2026-12-08 | 7 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 7 | claude plugin validate . --strict | 0 | ✔ Validation passed
+2026-12-08 | 7 | bash scripts/forge.sh cost . | 0 | reaudit : 100 en permanence, 870 à l'appel

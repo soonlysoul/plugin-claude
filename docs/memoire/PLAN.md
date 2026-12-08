@@ -68,7 +68,7 @@
 - test : tests/static/test_facts.sh et tests/static/test_model.sh, rouges tant que les faits cités par M23 manquent à la base
 - vérification : bash scripts/forge.sh reaudit && bash tests/run-all.sh
 - commit : docs: le mode catalogue dans le modèle, les faits et le README
-- statut : à faire
+- statut : fait
 
 ### 8. Préparer plugin-forge 0.1.0
 
@@ -91,6 +91,7 @@
 - hypothèse : étape 5 : market-remove refuse aussi un successeur qui est lui-même une clé de renames (Claude Code suit renames avant plugins : la validation stricte voit un cycle à travers un tel nom) et un catalogue dont renames ne se résout déjà pas ; une entrée que renames renvoie déjà vers la même cible est retirée sans toucher sa clé
 - hypothèse : étape 5 : market-commands, origin/main illisible : les gestes de secours couvrent chaque clé de renames de l'arbre de travail, chaîne suivie jusqu'au bout (null : désinstallation ; successeur : installation puis désinstallation), pas seulement les clés vers null ; un nom encore listé dans l'arbre n'en a aucun
 - hypothèse : étape 5 : après un renvoi --to, market-remove ne propose pas d'archiver l'ancien dépôt (GitHub redirige le nom d'un dépôt renommé vers le nouveau) ; market-commands refuse --archive d'un dépôt qui porte encore une entrée, du catalogue lui-même, et --delete-branch main ou master
+- hypothèse : étape 7 : deux faits du catalogue de plus que le but n'en nomme, chacun avec sa sonde validate gratuite : marketplace-force-remove-boolean (une valeur non booléenne est refusée, « expected boolean ») et marketplace-renames-entry-mapped-null (une entrée aussi renvoyée vers null passe) ; marketplace-renames reste tel quel, étendu par marketplace-renames-chain-keys-first
 
 ## Gestes sortants
 
@@ -101,3 +102,6 @@
 
 - 2026-12-08 : étape 2 : tests/memory-form.sh touché hors liste — la liste des modes y vit (MF_MODES, partagée par memory.sh) ; sans « catalogue » là, memory-check refusait la mémoire du catalogue
 - 2026-12-08 : étape 6 : tests/static/test_parcours.sh touché hors liste — son épingle sommait les octets de toutes les descriptions (1 626 pour les cinq d'avant) et un sixième skill la dépassait (1 898) ; les cinq restent épinglées à 1 626, marketplace l'est sur son propre texte (306 octets), un skill sans épingle échoue ; coût permanent mesuré 743 tokens sous le seuil de 1 000
+- 2026-12-08 : étape 7 : skills/check/SKILL.md touché hors liste — test_model.sh exige que le skill check renvoie aux règles M1 à la dernière ; M27 ajoutée, « M1 to M26 » devient « M1 to M27 » (corps du skill, description inchangée)
+- 2026-12-08 : étape 7 : tests/integration/test_self.sh touché hors liste — il exigeait « reste une décision de Soon » au README, que la décision de Soon du 2026-12-08 (plugin-forge remplace plugin-plugin dans la marketplace) rend fausse ; l'assertion dit maintenant le remplacement décidé et refuse l'ancienne phrase ; s'y ajoutent /plugin-forge:marketplace parmi les skills, la section « Le catalogue soon » (commandes, copie par défaut, mémoire, une seule PR, gestes de Soon), la ligne de la garde et trois faits du catalogue cités par les limites
+- 2026-12-08 : le cadrage (lignes « succession » et « plugin-plugin ») dit le remplacement de plugin-plugin fait « dans ce plan » ; le plan approuvé le confie à la PR du catalogue qui suit, par le skill marketplace sous son propre accord (décision du 2026-12-08) ; le cadrage n'est pas réécrit, pour ne pas périmer l'accord

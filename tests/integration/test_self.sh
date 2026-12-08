@@ -32,12 +32,15 @@ ok "base de faits en forme" forge facts check
 
 readme=$(<"$PLUGIN_ROOT/README.md")
 has "README : succède à plugin-plugin (critère i)" "$readme" 'succède à `plugin-plugin`'
-has "README : le remplacement dans la marketplace reste à Soon" "$readme" "reste une décision de Soon"
+# Soon decided on 2026-12-08 that plugin-forge replaces plugin-plugin in the marketplace soon: the
+# README says the decision, no longer that it is still to take.
+has "README : plugin-forge remplace plugin-plugin dans la marketplace, décidé par Soon" "$readme" 'remplace `plugin-plugin` dans la marketplace `soon`'
+lacks "README : le remplacement n'est plus dit à décider" "$readme" "reste une décision de Soon"
 lacks "README : plus rien « à venir »" "$readme" "à venir"
 for section in "## Installation" "## Usage" "## Dépendances" "## Sécurité" "## Dépannage" "## Licence"; do
   has "README : section $section" "$readme" $'\n'"$section"$'\n'
 done
-for skill in new change check release reaudit; do has "README : /plugin-forge:$skill" "$readme" "/plugin-forge:$skill"; done
+for skill in new change check release reaudit marketplace; do has "README : /plugin-forge:$skill" "$readme" "/plugin-forge:$skill"; done
 has "README : la ligne d'installation" "$readme" "/plugin install plugin-forge@soon"
 has "README : la mémoire par plugin" "$readme" "docs/memoire/"
 has "README : les leçons transverses" "$readme" "LECONS.md"
@@ -138,6 +141,20 @@ has "README : la borne du hook de reprise d'un plugin généré" "$context" "$(t
 has "README : le hook de reprise est refusé sans mémoire à l'usage" "$context" "refusé sans mémoire à l'usage"
 has "README : un plugin à geste unique n'en porte aucun" "$context" "geste unique"
 
+echo "-- le catalogue soon"
+has "README : la section du catalogue" "$readme" $'\n'"### Le catalogue \`soon\`"$'\n'
+catalogue=$(section "### Le catalogue \`soon\`" <<<"$readme")
+for name in market-status market-open market-close market-add market-sync market-remove market-commands; do
+  has "README, catalogue : forge.sh $name" "$catalogue" "\`forge.sh $name <copie>"
+done
+has "README, catalogue : la copie par défaut" "$catalogue" '`$(forge.sh market-home)/claude-plugins`'
+has "README, catalogue : jamais la copie de Claude Code" "$catalogue" '`~/.claude/plugins/`'
+has "README, catalogue : où vit sa mémoire" "$catalogue" '`${XDG_DATA_HOME:-~/.local/share}/plugin-forge/marketplace/docs/memoire/`'
+has "README, catalogue : une seule pull request" "$catalogue" "une seule pull request"
+has "README, catalogue : ce qui reste à Soon" "$catalogue" "Les fusions, les archivages de dépôts et les désinstallations restent à Soon"
+has "README, sécurité : la garde nomme les deux skills qui ouvrent la marketplace" \
+  "$(grep -F 'modifier la marketplace `soon` hors' <<<"$security")" "/plugin-forge:marketplace"
+
 echo "-- ce que la plateforme ne permet pas"
 has "README : la section des limites de la plateforme" "$readme" $'\n'"### Ce que la plateforme ne permet pas"$'\n'
 limits=$(section "### Ce que la plateforme ne permet pas" <<<"$readme")
@@ -154,7 +171,7 @@ has "README : un agent de plugin ne porte pas de hooks" "$limits" "ne porte pas 
 has "README : le secours d'un fait à vérifier" "$limits" "Secours"
 for id in context-fill-no-hook-measure context-clear-compact-not-scriptable agent-fresh-context \
   askuserquestion-availability agent-plugin-ignored-fields hook-sessionstart-clear-compact hook-precompact \
-  hook-postcompact-input; do
+  hook-postcompact-input marketplace-force-remove-deleted marketplace-force-remove-effect marketplace-renames-effect; do
   has "README : la limite cite le fait $id" "$limits" "\`$id\`"
 done
 # In this section every name between backticks made of words joined by hyphens is a fact of the

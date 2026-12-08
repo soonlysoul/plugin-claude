@@ -495,6 +495,104 @@
     }
   },
   {
+    "id": "marketplace-renames-chain-keys-first",
+    "statement": "The validator follows a `renames` chain by its keys before it looks at `plugins`: a name that is both an entry and a key of `renames` is followed through renames, so {\"plugin-ancien\": \"plugin-sonde\", \"plugin-sonde\": \"plugin-ancien\"} is refused as « chain does not resolve (cycle) » although plugin-sonde is an entry; a target that is neither an entry nor a key is « chain does not resolve (target-missing) ».",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/plugins/marketplace-reference#validation-messages",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"description\":\"Local marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\"}],\"renames\":{\"plugin-ancien\":\"plugin-sonde\",\"plugin-sonde\":\"plugin-ancien\"}}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "chain does not resolve \\(cycle\\)"
+      }
+    }
+  },
+  {
+    "id": "marketplace-renames-entry-mapped-null",
+    "statement": "A name still listed in `plugins` and also mapped to null in `renames` passes strict validation.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/plugins/marketplace-reference#top-level-fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"description\":\"Local marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\"}],\"renames\":{\"plugin-sonde\":null}}",
+        "README.md": "# plugin-sonde"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "match": "Validation passed"
+      }
+    }
+  },
+  {
+    "id": "marketplace-renames-effect",
+    "statement": "Once a user's copy of the marketplace picks up a `renames` entry, a former name mapped to a current name loads under the new name: Claude Code rewrites the old key to the new one in `enabledPlugins` and `pluginConfigs` of the user, project and local settings and shows « Renamed to \"<new>\" in the \"<marketplace>\" marketplace » once; a name mapped to null has its key dropped from those scopes, with « Removed from the \"<marketplace>\" marketplace »; managed settings are not rewritten. The documentation asks to treat `renames` as append-only history, since Claude Code follows the chain from the oldest name. No free probe tells it: it takes a real update of the marketplace on a machine. Fallback: `forge.sh market-commands` prints, for each name of `renames` that the branch drops from the catalogue, the uninstall of a name mapped to null, or the install of its successor then the uninstall of the old name, for Soon to run on each machine after `claude plugin marketplace update soon`.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/plugins/host-marketplace#migrate-users-with-a-renames-map",
+    "status": "to-verify"
+  },
+  {
+    "id": "marketplace-force-remove-deleted",
+    "statement": "The top-level `forceRemoveDeletedPlugins` of marketplace.json is a boolean; set to true, it passes strict validation with no error and no warning.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/plugins/marketplace-reference#top-level-fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"description\":\"Local marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\"}],\"forceRemoveDeletedPlugins\":true}",
+        "README.md": "# plugin-sonde"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 0,
+        "jq": ".success == true and (.manifest.errors | length) == 0 and (.manifest.warnings | length) == 0"
+      }
+    }
+  },
+  {
+    "id": "marketplace-force-remove-boolean",
+    "statement": "A `forceRemoveDeletedPlugins` that is not a boolean, such as the string \"true\", is a validation error: « expected boolean ».",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/plugins/marketplace-reference#top-level-fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"description\":\"Local marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\"}],\"forceRemoveDeletedPlugins\":\"true\"}"
+      },
+      "command": "validate",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "match": "forceRemoveDeletedPlugins: Invalid input: expected boolean"
+      }
+    }
+  },
+  {
+    "id": "marketplace-force-remove-effect",
+    "statement": "With `forceRemoveDeletedPlugins` true, once a user's copy of the marketplace picks up the change, Claude Code compares at session start what the user installed from that marketplace with its entries and its `renames` map, uninstalls each plugin that is neither listed nor renamed from the user, project and local scopes (a plugin that only managed settings installed stays), and lists it under « Needs attention » on the Installed tab of /plugin. Whether a name mapped to null in `renames` counts as removed is not stated, and no free probe tells it: it takes a real update of the marketplace on a machine. Fallback: `forge.sh market-commands` prints, for each name the branch drops from the catalogue, the `claude plugin uninstall <name>@soon --scope user` that Soon runs on each machine after `claude plugin marketplace update soon`.",
+    "claude_version": "2.1.339",
+    "date": "2026-12-08",
+    "source": "https://code.claude.com/docs/en/plugins/host-marketplace#uninstall-removed-plugins-from-users-machines",
+    "status": "to-verify"
+  },
+  {
     "id": "skill-location-and-frontmatter",
     "statement": "A skill is skills/<name>/SKILL.md with YAML frontmatter between --- markers on the first line; every field is optional, and the validator warns when the frontmatter block or the `description` is missing.",
     "claude_version": "2.1.337",

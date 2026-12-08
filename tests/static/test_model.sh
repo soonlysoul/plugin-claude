@@ -48,7 +48,7 @@ model_errors() {
 errors=$(model_errors "$MODEL")
 if [[ -z $errors ]]; then pass "docs/MODELE.md : chaque règle a son contrôle, sa raison et sa source"; else fail "docs/MODELE.md" "$errors"; fi
 count=$(grep -cE '^### M[0-9]+\.' "$MODEL" 2>/dev/null)
-((count >= 26)) && pass "$count règles" || fail "au moins vingt-six règles" "trouvé ${count:-0}"
+((count >= 27)) && pass "$count règles" || fail "au moins vingt-sept règles" "trouvé ${count:-0}"
 
 # The head of the model: what a source is. A fact is probed wherever a free probe can tell — by
 # the validator or by one of the three session probes, none of which can spend — and « à
@@ -149,6 +149,31 @@ says 26 "la chaîne de sessions de plugin-forge, sur demande et sous plafond" '`
 says 26 "contrôlée par check dans un plugin généré" '`[reprise]`'
 cites 26 context-fill-no-hook-measure context-fill-exceptions context-transcript-format-internal \
   context-clear-compact-not-scriptable agent-fresh-context agent-shares-session-id
+# The catalogue soon (M23, M27): it changes only in a publication or a catalogue work, each opened by
+# its command after Soon's approval; the rule of the catalogue says where the work happens, where its
+# memory lives, the form of an entry, how a plugin leaves the catalogue, and what stays Soon's. What
+# strict validation accepts is a verified fact; what a machine does on update stays to verify.
+says 23 "la marketplace soon change pendant une publication, ouverte par sa commande" '`forge.sh release-open`'
+says 23 "… ou pendant un travail sur le catalogue, ouvert par sa commande" '`forge.sh market-open`'
+says 23 "… chacun après l'accord de Soon" "après l'accord de Soon"
+says 23 "renvoi à la règle du catalogue" "(M27)"
+says 27 "titre" "### M27. Catalogue soon"
+says 27 "une copie complète du catalogue" "copie complète"
+says 27 "jamais la copie que Claude Code tient à jour" "Claude Code tient à jour"
+says 27 "ouverte sous l'accord d'un plan de catalogue" "plan de catalogue"
+says 27 "refermée par market-close" '`forge.sh market-close`'
+says 27 "la mémoire du catalogue vit sur le poste" '`${XDG_DATA_HOME:-~/.local/share}/plugin-forge/marketplace/docs/memoire/`'
+says 27 "une branche et une pull request par plan" "une branche et une pull request"
+says 27 "une entrée : source github" '`{"source": "github", "repo": "<propriétaire>/<nom>"}`'
+says 27 "une entrée : sans version" "sans version"
+says 27 "une entrée : la description du plugin.json" "description de son \`plugin.json\`"
+says 27 "un retrait : le nom renvoyé vers null ou vers un successeur" '`renames`'
+says 27 "renames en ajout seul" "ajout seul"
+says 27 "forceRemoveDeletedPlugins au choix de Soon" '`forceRemoveDeletedPlugins`'
+says 27 "fusions, archivages et désinstallations restent à Soon" "désinstallations"
+says 27 "les gestes de Soon, donnés par market-commands" '`forge.sh market-commands`'
+cites 27 marketplace-github-source marketplace-version-in-plugin-json marketplace-renames marketplace-renames-chain-keys-first \
+  marketplace-force-remove-deleted marketplace-force-remove-effect marketplace-renames-effect
 checked=$(grep -ohE '^# M[0-9]+' "$PLUGIN_ROOT/scripts/lib/check.sh" "$PLUGIN_ROOT/tests/components-form.sh" | tr -d '# ' | sort -u | tr '\n' ' ')
 for n in 24 25 26; do has "un contrôle nomme la règle M$n" " $checked" " M$n "; done
 # The rules these three lean on say it: a hook on SessionStart (M8), the test of a state (M16).
@@ -179,6 +204,7 @@ mutate "règle sans contrôle" "M17 sans contrôle" '/^### M17\./,/^### M18\./{/
 mutate "mémoire à l'usage sans source" "M24 sans source" '/^### M24\./,/^### M25\./{/^- Source : /d}'
 mutate "hook de reprise sans raison" "M25 sans raison" '/^### M25\./,/^### M26\./{/^- Raison : /d}'
 mutate "bascule sans contrôle" "M26 sans contrôle" '/^### M26\./,${/^- Contrôle : /d}'
+mutate "catalogue sans raison" "M27 sans raison" '/^### M27\./,${/^- Raison : /d}'
 mutate "fait cité absent de la base" "fait cité absent" 's/`hook-exec-form`/`hook-forme-inventee`/'
 mutate "fait à vérifier cité comme acquis" "reste à vérifier" 's/ \(à vérifier[^)]*\)//'
 mutate "fait à vérifier cité sans son secours" "cité sans son secours" 's/ — secours : [^)]*\)/)/'

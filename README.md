@@ -2,7 +2,7 @@
 
 Plugin Claude Code qui crée de nouveaux plugins Claude Code et modifie des plugins existants, du cadrage à la pull request : inventaire sans question, interview courte, plan, un seul accord, travail autonome testé, bilan. Un travail long ne tient pas dans un seul contexte : son état vit sur le disque, et chaque étape du plan part d'un contexte neuf.
 
-Il succède à `plugin-plugin`. Son remplacement dans la marketplace `soon` reste une décision de Soon, prise au moment de la publication : `/plugin-forge:release` pose la question et ne suppose rien.
+Il succède à `plugin-plugin`. Soon l'a décidé le 2026-12-08 : plugin-forge remplace `plugin-plugin` dans la marketplace `soon`. Le remplacement se fait par la pull request du catalogue qui suit ce travail — l'entrée de `plugin-plugin` retirée, son nom renvoyé vers `plugin-forge` dans `renames` —, et sa fusion revient à Soon.
 
 Le dépôt s'appelle encore `soonlysoul/plugin-claude` ; le plugin s'appelle `plugin-forge`, parce que la validation stricte refuse un nom qui se lit comme celui d'un plugin d'Anthropic. Le manifeste désigne déjà `soonlysoul/plugin-forge` ; le renommage reste à Soon :
 
@@ -39,6 +39,7 @@ Pour un essai sans installation : `claude --plugin-dir <clone du dépôt>`. Clau
 | `/plugin-forge:check` | Liste, en lecture seule, les écarts d'un plugin au modèle. | « vérifie le plugin », « ce plugin suit-il le modèle », « quels écarts au modèle » |
 | `/plugin-forge:release` | Prépare une publication dans des pull requests : version, CHANGELOG, README, entrée de la marketplace `soon`. | sur demande seulement |
 | `/plugin-forge:reaudit` | Revérifie les faits de plateforme du modèle après une mise à jour de Claude Code. | sur demande seulement |
+| `/plugin-forge:marketplace` | Gère la marketplace `soon` dans son ensemble, en une seule pull request : état lu sur GitHub, ajout d'un plugin, descriptions alignées, retrait ou renommage, README du catalogue ; puis les commandes de ce qui reste à Soon. | sur demande seulement |
 
 ### Le parcours de `new` et de `change`
 
@@ -72,6 +73,21 @@ Un travail long déborde un contexte. plugin-forge ne mesure pas le remplissage 
 - `forge.sh add <dossier> usage-memory <nom> --scope <user|project>` pose la mémoire à l'usage — l'état que le plugin tient pour ses utilisateurs, qui n'est pas `docs/memoire/`, la mémoire de sa fabrication : un script d'état en bash seul, `scripts/<nom>.sh` (`path`, `show`, `set`, `forget`, `check`), et le test de sa forme, `tests/integration/test_usage_<nom>.sh`, avec le contrôle partagé `tests/usage-form.sh`. L'état vit chez l'utilisateur, jamais dans le dossier du plugin : portée `user`, sur son poste, `${XDG_DATA_HOME:-~/.local/share}/<plugin>/<nom>.md` ; portée `project`, dans son projet, `.claude/<plugin>/<nom>.md`, que le projet ignore ou versionne à son choix. Il est borné : 40 lignes par défaut et 100 au plus (`--max`), 200 octets par ligne, 8 000 octets en tout ; au-delà d'une borne, la ligne la plus anciennement écrite sort, et le script la nomme.
 - `forge.sh add <dossier> resume <nom> --skill <skill>` pose le hook `SessionStart` qui rend cet état à chaque session neuve — muet sans état, borné à 9 700 octets, sans jamais bloquer —, son test sur entrées simulées, et la règle de bascule dans les règles clés du skill nommé. Il est refusé sans mémoire à l'usage.
 
+### Le catalogue `soon`
+
+`/plugin-forge:marketplace` gère la marketplace `soon` — le dépôt `soonlysoul/claude-plugins` — dans son ensemble, sur demande de Soon seulement, avec la discipline d'une publication : l'état du catalogue d'abord, puis un plan, un seul accord, et une seule pull request qui porte tous les changements du plan. Des pull requests parallèles toucheraient des lignes voisines du catalogue et se mettraient en conflit.
+
+Le travail se fait dans une copie complète du catalogue, par défaut `$(forge.sh market-home)/claude-plugins` (`gh repo clone soonlysoul/claude-plugins` quand elle manque), jamais dans la copie que Claude Code tient à jour sous `~/.claude/plugins/`, qu'une mise à jour écrase. Le catalogue n'est pas un plugin : la mémoire de ce travail — cadrage, plan, accord, journal — vit sur le poste, sous `${XDG_DATA_HOME:-~/.local/share}/plugin-forge/marketplace/docs/memoire/`, à côté des leçons. Le dépôt public reste ainsi sans fichier de travail, et une copie supprimée n'emporte pas la mémoire ; le plan et le bilan partent aussi dans le corps de la pull request.
+
+- `forge.sh market-status <copie>` donne l'état, en lecture seule, lu sur GitHub et sur `origin/main` : chaque entrée face au `plugin.json` de son dépôt et à son étiquette, les pull requests ouvertes essayées contre `main` et entre elles, les plugins publics hors du catalogue, les branches déjà fusionnées, le README, la validation stricte. Sortie 1 sur un écart.
+- `forge.sh market-open <copie>` ouvre la copie au travail, sous l'accord valide de Soon sur le plan de catalogue : la garde laisse alors modifier, commiter et pousser une branche, jamais `main`. `forge.sh market-close <copie>` la referme.
+- `forge.sh market-add <copie> <propriétaire/dépôt>` écrit l'entrée d'un plugin, géré par plugin-forge ou non, depuis son `plugin.json` sur GitHub — source `github`, sans version, sa description —, avec sa ligne du tableau et sa ligne d'installation du README. Il refuse un dépôt privé ou archivé, et un plugin dont le nom diffère de son dépôt.
+- `forge.sh market-sync <copie>` aligne en une passe chaque description qui a dérivé sur le `plugin.json` de son dépôt : une description ne s'écrit jamais à la main.
+- `forge.sh market-remove <copie> <nom> [--to <successeur>] [--force-remove]` retire l'entrée et renvoie son nom, dans `renames`, vers null ou vers son successeur déjà au catalogue. `renames` est un historique en ajout seul, et ses chaînes sont vérifiées. `--force-remove` pose `forceRemoveDeletedPlugins`, au choix de Soon.
+- `forge.sh market-commands <copie> --pr <n>` donne au bilan les commandes exactes de ce qui reste à Soon, dans l'ordre : fusions, branches fusionnées à supprimer, archivages, mise à jour de chaque poste avec ses désinstallations de secours. Il n'exécute rien.
+
+Aucune de ces commandes ne commite : les changements partent ensemble, par une branche et une pull request. Les fusions, les archivages de dépôts et les désinstallations restent à Soon. `forge.sh release-check` signale aussi, avant une publication, une pull request ouverte du catalogue qui nomme déjà le plugin.
+
 ### Ce que la plateforme ne permet pas
 
 plugin-forge ne promet que ce que la plateforme tient. Chaque limite renvoie à des faits de la base décrite plus bas, que `forge.sh facts show <id>` donne en entier. Un fait dit « à vérifier » est dit par la documentation du jour sans qu'une sonde gratuite le prouve : la règle qui s'appuie sur lui prévoit son secours.
@@ -82,6 +98,7 @@ plugin-forge ne promet que ce que la plateforme tient. Chaque limite renvoie à 
 - **Un sous-agent ne pose pas de question** — `AskUserQuestion` lui est retiré, comme à une session `claude -p` sans hôte de permission (`askuserquestion-availability`) — **et un agent de plugin ne porte pas de hooks** (`agent-plugin-ignored-fields`). Ce que le disque ne lui dit pas, un sous-agent le prend comme hypothèse et le note.
 - **Un hook `SessionStart` n'arrête pas une session** (`hook-sessionstart-exit-2-proceeds`), et au-delà de 10 000 caractères ce qu'il ajoute au contexte n'est plus qu'un aperçu (`hook-additional-context-cap`) : le hook de reprise échoue ouvert, et sa sortie est bornée.
 - **La compaction reste à vérifier.** `hook-sessionstart-clear-compact` (les sources `clear` et `compact` de `SessionStart`), `hook-precompact` et `hook-postcompact-input` (les entrées de `PreCompact` et de `PostCompact`) sont dits par la documentation, mais aucune sonde gratuite ne lance `/clear` ni une compaction. Secours : le hook traite toute source de la même façon et ne dépend d'aucun champ propre à la compaction. Que le modèle lise bien le point de reprise injecté ne se prouve que par une vraie session, payante : elle n'a pas été lancée.
+- **Ce que la mise à jour du catalogue fait sur un poste n'est pas prouvé.** La validation stricte accepte `forceRemoveDeletedPlugins` à `true` et refuse toute autre valeur qu'un booléen (`marketplace-force-remove-deleted`, `marketplace-force-remove-boolean`) ; elle suit une chaîne de `renames` par ses clés avant les entrées (`marketplace-renames-chain-keys-first`). À vérifier : ce que fait un poste quand sa copie du catalogue reçoit le changement — la désinstallation d'un plugin ni listé ni renommé, sans que la documentation dise si un nom renvoyé vers null en est (`marketplace-force-remove-effect`), et la réécriture des clés de `enabledPlugins` et de `pluginConfigs` pour un nom renommé ou retiré (`marketplace-renames-effect`) ; seule une vraie mise à jour sur un poste le montrerait. Secours : `forge.sh market-commands` donne à Soon, après `claude plugin marketplace update soon`, la désinstallation de chaque nom retiré et l'installation d'un successeur.
 - **Le plafond d'une session du relais n'est pas prouvé.** Une session `claude -p` démarre en mode Manuel (`cli-print-starts-manual`). À vérifier : son arrêt au plafond (`cli-print-caps`) et le refus, en mode Manuel, d'un outil non approuvé (`cli-print-denies-unapproved`) sont dits par la documentation seule — les prouver demanderait une réponse du modèle, donc une dépense. Secours : le relais compte ses sessions et s'arrête de lui-même, et les options de permission viennent de Soon.
 
 ### Le modèle et l'outil
@@ -104,7 +121,7 @@ Trois hooks, chacun un script bash local, sans réseau, sur quatre événements.
 
 - fusionner une pull request ; pousser sur `main` ; pousser en force ou supprimer une référence ; réécrire un historique publié ;
 - poser une étiquette, créer une release ; supprimer un dépôt ;
-- modifier la marketplace `soon` hors d'une publication ouverte par `/plugin-forge:release` ;
+- modifier la marketplace `soon` hors d'une publication ouverte par `/plugin-forge:release` (`forge.sh release-open`) ou d'un travail sur le catalogue ouvert par `/plugin-forge:marketplace` (`forge.sh market-open`) ;
 - tout geste sortant — push, pull request, création de dépôt — et tout commit une fois le travail commencé, tant que `PLAN.md` ne porte pas l'accord de Soon pour le cadrage actuel ;
 - une question dont Claude aurait rempli la réponse, et toute écriture de la ligne d'accord par Claude.
 
@@ -116,7 +133,7 @@ Dans son contexte elle échoue fermée : sans jq ou devant une entrée illisible
 
 **Limites.** La garde arrête un geste tapé par erreur, pas un contournement délibéré : elle ne suit ni un script qui pousse, ni un alias, ni un texte passé à un shell par un heredoc ; elle ne développe pas les variables ; tout dossier qui contient `docs/memoire/` compte comme géré. Les règles de protection de branche de GitHub restent la vraie barrière.
 
-**Données.** La mémoire reste dans le dépôt du plugin, les leçons sur le poste. Aucun secret ni identifiant n'y est écrit ; `forge.sh memory-check <dossier>` signale une adresse ou un secret qui s'y trouverait. La mémoire à l'usage d'un plugin généré vit en clair sur le poste ou dans le projet de son utilisateur, et son hook de reprise la rend telle quelle au contexte : aucun secret n'y est consigné — une règle de relecture, le script d'état ne refusant aucune valeur.
+**Données.** La mémoire reste dans le dépôt du plugin ; les leçons et la mémoire du catalogue `soon` restent sur le poste. Aucun secret ni identifiant n'y est écrit ; `forge.sh memory-check <dossier>` signale une adresse ou un secret qui s'y trouverait. La mémoire à l'usage d'un plugin généré vit en clair sur le poste ou dans le projet de son utilisateur, et son hook de reprise la rend telle quelle au contexte : aucun secret n'y est consigné — une règle de relecture, le script d'état ne refusant aucune valeur.
 
 ## Dépannage
 
@@ -127,6 +144,8 @@ Dans son contexte elle échoue fermée : sans jq ou devant une entrée illisible
 - **Reprendre après une coupure** : relancer le skill ; il lit `forge.sh resume <dossier>` et repart de là. Dans un dépôt géré — `docs/memoire/ETAT.md` dans le dossier de la session ou au-dessus — la session neuve a déjà reçu le point de reprise, tant que la phase n'est pas « terminé ».
 - **« refusé : étape … en cours — la bascule se fait à la frontière d'étape »** : `forge.sh handoff <dossier>` ne donne une consigne qu'entre deux étapes ; un contexte neuf qui arrive au milieu d'une étape la reprend, depuis `forge.sh resume <dossier>`.
 - **`forge.sh relay <dossier>` refuse** : le message dit ce qui manque — l'accord valide, la ligne « relais payant » du cadrage, ou `--budget`. Ajouter la ligne après l'accord le périme : le plan est présenté de nouveau.
+- **`forge.sh market-open <copie>` refuse** : le message dit ce qui manque. Sans mémoire du catalogue, sans plan en mode catalogue ou sans l'accord valide de Soon sur ce plan, le catalogue ne s'ouvre pas : `forge.sh resume "$(forge.sh market-home)"` dit où en est le travail. La copie que Claude Code tient à jour sous `~/.claude/plugins/` est refusée : cloner `soonlysoul/claude-plugins` ailleurs, par défaut `$(forge.sh market-home)/claude-plugins`. Une copie ouverte par une publication se referme d'abord par `forge.sh release-close <copie>`.
+- **`forge.sh market-status` dit « non vérifié »** : sur une copie superficielle (`git clone --depth`, comme celle de Claude Code), il n'essaie pas la fusion des pull requests et ne cherche pas les branches que `main` contient ; cloner le catalogue en entier. Une lecture sur GitHub qui échoue — `gh` non connecté, ou le poste hors ligne — est aussi « non vérifié », jamais « ok » ; sans `gh`, la commande refuse.
 - **Après une mise à jour de Claude Code** : `/plugin-forge:reaudit`. `bash scripts/forge.sh reaudit` relance chaque sonde avec le `claude` installé, sans rien dépenser, et liste les faits « à revérifier » : ceux qu'aucune sonde ne tranche, à relire dans la documentation du jour — le travail du skill, sur demande de Soon.
 - **Vérifier le plugin lui-même** : `bash tests/run-all.sh` lance sa suite, qui fabrique ses propres plugins d'essai et ne lit aucun plugin du poste ; `claude plugin validate . --strict` valide ses manifestes ; `bash scripts/forge.sh check .` liste ses écarts au modèle ; `bash scripts/forge.sh cost .` mesure son coût en contexte permanent, qui reste sous 1 000 tokens — la mesure est celle de `claude plugin details`, et elle bouge d'une version de Claude Code à l'autre pour un même texte.
 
