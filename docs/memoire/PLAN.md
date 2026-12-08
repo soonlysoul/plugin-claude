@@ -50,7 +50,7 @@
 - test : tests/integration/test_market.sh : retrait vers null, renvoi vers un successeur, chaîne existante (flutter-forge → plugin-flutter → null) validée strictement, README nettoyé, --force-remove, commandes dans l'ordre ; rouge tant que market-remove et market-commands manquent
 - vérification : bash tests/integration/test_market.sh && claude plugin validate <catalogue d'essai> --strict
 - commit : feat(market): retrait et renommage d'un plugin du catalogue
-- statut : à faire
+- statut : fait
 
 ### 6. Skill marketplace
 
@@ -88,6 +88,9 @@
 - hypothèse : étape 3 : market-status compte comme écart (sortie 1) les branches fusionnées encore présentes et les plugins publics hors du catalogue ; « à relire » (un nom de renames encore cité au README, ce qu'une section de migration fait à bon droit) ne compte pas ; une copie superficielle, comme celle que Claude Code tient, compte « non vérifié » : ni essai de fusion des PR, ni recherche des branches que main contient
 - hypothèse : étape 4 : market-sync laisse telle quelle, avec une ligne, une entrée dont la source n'est pas GitHub, sans la compter dans la sortie ; une source épinglée (ref ou sha) n'est jamais réécrite : une description qui a dérivé y est un ÉCART à aligner à la main, le rédacteur commun ôterait l'épingle ; une ligne « à la main » du rédacteur (README sans tableau ou sans lignes d'installation) compte comme écart
 - hypothèse : étape 4 : market-add refuse aussi un plugin.json sans description et un dépôt introuvable ou non lu ; un plugin.json sans version ou des étiquettes non lues donnent un avertissement, comme l'étiquette manquante ; une entrée dont le nom est aussi une clé de renames n'est pas traitée ici (la validation stricte l'accepte) : à l'étape 5, market-remove et renames
+- hypothèse : étape 5 : market-remove refuse aussi un successeur qui est lui-même une clé de renames (Claude Code suit renames avant plugins : la validation stricte voit un cycle à travers un tel nom) et un catalogue dont renames ne se résout déjà pas ; une entrée que renames renvoie déjà vers la même cible est retirée sans toucher sa clé
+- hypothèse : étape 5 : market-commands, origin/main illisible : les gestes de secours couvrent chaque clé de renames de l'arbre de travail, chaîne suivie jusqu'au bout (null : désinstallation ; successeur : installation puis désinstallation), pas seulement les clés vers null ; un nom encore listé dans l'arbre n'en a aucun
+- hypothèse : étape 5 : après un renvoi --to, market-remove ne propose pas d'archiver l'ancien dépôt (GitHub redirige le nom d'un dépôt renommé vers le nouveau) ; market-commands refuse --archive d'un dépôt qui porte encore une entrée, du catalogue lui-même, et --delete-branch main ou master
 
 ## Gestes sortants
 

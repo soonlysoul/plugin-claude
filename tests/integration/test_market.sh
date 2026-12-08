@@ -541,4 +541,290 @@ ok "market-close referme la copie où écrire" forge market-close "$add_copy"
 ko "copie refermée : market-add refusé à nouveau" forge market-add "$add_copy" soonlysoul/plugin-orphelin
 ko "copie refermée : market-sync refusé à nouveau" forge market-sync "$add_copy"
 ok "la mémoire du catalogue reste en forme" forge memory-check "$home"
+
+echo "-- retrait d'un plugin : le contrôle des chaînes de renames"
+# market_renames_errors, called on its own: each key of renames whose chain does not resolve the
+# way claude plugin validate follows it — through the keys of renames, to null or to an entry.
+renames_errors() { FORGE_ROOT=$PLUGIN_ROOT bash -c '. "$FORGE_ROOT/scripts/lib/common.sh"; . "$FORGE_ROOT/scripts/lib/market.sh"; market_renames_errors "$1"' _ "$1"; }
+chains=$TMP/chaines
+# chain_fixture <name> <renames JSON>: a catalogue with one entry, plugin-nixos, and these renames.
+chain_fixture() {
+  mkdir -p "$chains/$1/.claude-plugin"
+  jq -n --argjson r "$2" '{name: "soon", description: "Plugins Claude Code de Soon.", owner: {name: "Soon"},
+    plugins: [{name: "plugin-nixos", source: {source: "github", repo: "soonlysoul/plugin-nixos"}, description: "Gérer NixOS."}],
+    renames: $r}' >"$chains/$1/.claude-plugin/marketplace.json"
+}
+chain_fixture valide '{"flutter-forge": "plugin-flutter", "plugin-flutter": null, "a-un": "a-deux", "a-deux": "plugin-nixos"}'
+chain_fixture cycle '{"a-un": "a-deux", "a-deux": "a-un", "plugin-ancien": null}'
+chain_fixture boucle '{"a-un": "a-un"}'
+chain_fixture pendante '{"flutter-forge": "plugin-flutter"}'
+chain_fixture valeur '{"a-un": 3}'
+OUT=$(renames_errors "$chains/valide/.claude-plugin/marketplace.json" 2>&1); rc=$?
+same "chaînes qui finissent sur null ou sur une entrée : aucune erreur" "$OUT" ""
+same "chaînes valides : sortie 0" "$rc" "0"
+OUT=$(renames_errors "$chains/cycle/.claude-plugin/marketplace.json" 2>&1)
+has "cycle : la première clé est signalée" "$OUT" "renames.a-un : cycle"
+has "cycle : la seconde clé est signalée" "$OUT" "renames.a-deux : cycle"
+lacks "cycle : une clé vers null n'est pas signalée" "$OUT" "plugin-ancien"
+same "cycle : une ligne par clé en défaut" "$(grep -c . <<<"$OUT")" "2"
+has "une clé qui renvoie à elle-même est un cycle" "$(renames_errors "$chains/boucle/.claude-plugin/marketplace.json" 2>&1)" "renames.a-un : cycle"
+OUT=$(renames_errors "$chains/pendante/.claude-plugin/marketplace.json" 2>&1)
+has "chaîne qui ne finit ni sur null ni sur une entrée : signalée" "$OUT" "renames.flutter-forge : chaîne sans issue"
+has "la chaîne sans issue nomme sa cible" "$OUT" "plugin-flutter"
+has "une valeur qui n'est ni un nom ni null est signalée" "$(renames_errors "$chains/valeur/.claude-plugin/marketplace.json" 2>&1)" "renames.a-un : "
+if command -v claude >/dev/null 2>&1; then
+  ok "le contrôle s'accorde avec claude plugin validate : chaînes valides" claude plugin validate "$chains/valide" --strict
+  for broken in cycle boucle pendante valeur; do
+    ko "le contrôle s'accorde avec claude plugin validate : $broken refusé" claude plugin validate "$chains/$broken" --strict
+  done
+else skip "accord du contrôle avec claude plugin validate" "claude introuvable"; fi
+
+echo "-- retrait d'un plugin : un catalogue d'essai"
+# origin: a bare repository standing for soonlysoul/claude-plugins. Its main lists five plugins,
+# keeps an old rename (flutter-forge → plugin-flutter) and a removal (plugin-ancien → null); its
+# README has the table, the install lines, a migration paragraph, a name that only starts like
+# plugin-flutter, and an uninstall section.
+rm_origin=$TMP/origin-retrait.git rm_author=$TMP/auteur-retrait rm_copy=$TMP/copie-retrait
+git init -q --bare -b main "$rm_origin"
+mkdir -p "$rm_author/.claude-plugin"
+git_init "$rm_author"
+jq -n '{name: "soon", description: "Plugins Claude Code de Soon.", owner: {name: "Soon"}, plugins: [
+  {name: "plugin-nixos", source: {source: "github", repo: "soonlysoul/plugin-nixos"}, description: "Gérer NixOS."},
+  {name: "plugin-flutter", source: {source: "github", repo: "soonlysoul/plugin-flutter"}, description: "Applications Flutter."},
+  {name: "plugin-motion", source: {source: "github", repo: "soonlysoul/plugin-motion"}, description: "Vidéos Remotion."},
+  {name: "plugin-video", source: {source: "github", repo: "soonlysoul/plugin-video"}, description: "Vidéos, du storyboard au rendu."},
+  {name: "plugin-sql", source: {source: "github", repo: "soonlysoul/plugin-sql"}, description: "Relit les migrations SQL."}],
+  renames: {"flutter-forge": "plugin-flutter", "plugin-ancien": null}}' >"$rm_author/.claude-plugin/marketplace.json"
+cat >"$rm_author/README.md" <<'README'
+# Marketplace Claude Code `soon`
+
+| Plugin | Rôle | Dépôt |
+| --- | --- | --- |
+| `plugin-nixos` | Gérer NixOS. | [soonlysoul/plugin-nixos](https://github.com/soonlysoul/plugin-nixos) |
+| `plugin-flutter` | Applications Flutter. | [soonlysoul/plugin-flutter](https://github.com/soonlysoul/plugin-flutter) |
+| `plugin-motion` | Vidéos Remotion. | [soonlysoul/plugin-motion](https://github.com/soonlysoul/plugin-motion) |
+| `plugin-video` | Vidéos, du storyboard au rendu. | [soonlysoul/plugin-video](https://github.com/soonlysoul/plugin-video) |
+| `plugin-sql` | Relit les migrations SQL. | [soonlysoul/plugin-sql](https://github.com/soonlysoul/plugin-sql) |
+
+## Installer sur un appareil
+
+```bash
+claude plugin marketplace add soonlysoul/claude-plugins
+claude plugin install plugin-nixos@soon --scope user
+claude plugin install plugin-flutter@soon --scope user
+claude plugin install plugin-motion@soon --scope user
+claude plugin install plugin-video@soon --scope user
+claude plugin install plugin-sql@soon --scope user
+```
+
+## Migration
+
+flutter-forge s'appelle désormais plugin-flutter : Claude Code suit le renommage.
+plugin-flutter-web n'est pas encore publié.
+
+## Désinstaller
+
+```bash
+claude plugin uninstall plugin-flutter@soon --scope user
+```
+README
+git -C "$rm_author" add -A; git -C "$rm_author" commit -q -m "catalogue"
+git -C "$rm_author" push -q "$rm_origin" main
+git clone -q "$rm_origin" "$rm_copy"
+git -C "$rm_copy" switch -q -c catalogue/retrait
+rm_mj=$rm_copy/.claude-plugin/marketplace.json rm_readme=$rm_copy/README.md
+rm_commits=$(git -C "$rm_copy" rev-list --count HEAD)
+rm_files() { sha256sum "$rm_mj" "$rm_readme"; }
+# valid <label> [copy]: claude plugin validate --strict on the copy, when claude is there.
+valid() {
+  if command -v claude >/dev/null 2>&1; then ok "$1" claude plugin validate "${2:-$rm_copy}" --strict
+  else skip "$1" "claude introuvable"; fi
+}
+valid "le catalogue d'essai du retrait est valide au départ"
+# The fake GitHub of the removal: an empty fixtures folder — no command of this part reads GitHub.
+rm_gh=$TMP/github-retrait
+fake_gh "$rm_gh"
+
+echo "-- retrait d'un plugin : copie fermée"
+before=$(rm_files)
+OUT=$(forge market-remove "$rm_copy" plugin-flutter 2>&1); rc=$?
+same "market-remove refusé sur une copie fermée : sortie 2" "$rc" "2"
+has "le refus renvoie à market-open" "$OUT" "forge.sh market-open"
+ko "market-remove refusé sur une copie ouverte pour une publication" forge market-remove "$pub" plugin-nixos
+has "le refus nomme la publication" "$OUT" "plugin-essai"
+ko "market-remove refuse un dossier qui n'est pas une copie du catalogue" forge market-remove "$plain" plugin-flutter
+same "copie fermée : marketplace.json et README inchangés" "$(rm_files)" "$before"
+
+echo "-- retrait d'un plugin : sous l'accord du plan de catalogue"
+forge plan-add "$home" "Retrait de plugin-flutter" "plugin-flutter retiré, plugin-motion renvoyé vers plugin-video" ".claude-plugin/marketplace.json, README.md" \
+  "forge.sh market-status" "claude plugin validate . --strict" "feat(catalogue): retrait de plugin-flutter" >/dev/null
+approve
+ok "l'accord du plan de catalogue est valide" forge accord "$home"
+ok "market-open ouvre la copie du retrait" forge market-open "$rm_copy"
+
+echo "-- retrait d'un plugin : vers null, à travers une chaîne existante"
+others=$(jq -c '[.plugins[] | select(.name != "plugin-flutter")]' "$rm_mj")
+ok "market-remove retire plugin-flutter" forge market-remove "$rm_copy" plugin-flutter
+removed=$OUT
+same "l'entrée est retirée, les autres restent telles quelles" "$(jq -c '.plugins' "$rm_mj")" "$others"
+same "renames : l'historique gardé, le nom retiré renvoie à null" "$(jq -c '.renames' "$rm_mj")" \
+  '{"flutter-forge":"plugin-flutter","plugin-ancien":null,"plugin-flutter":null}'
+same "sans --force-remove : forceRemoveDeletedPlugins n'est pas posé" "$(jq -c 'has("forceRemoveDeletedPlugins")' "$rm_mj")" "false"
+same "le contrôle des chaînes : aucune erreur après le retrait" "$(renames_errors "$rm_mj" 2>&1)" ""
+has "market-remove dit l'entrée retirée" "$removed" "marketplace.json : entrée plugin-flutter retirée"
+has "market-remove dit le renvoi vers null" "$removed" "renames : plugin-flutter → null"
+has "market-remove dit la chaîne gardée" "$removed" "flutter-forge → plugin-flutter → null"
+same "README : la ligne du tableau est retirée" "$(grep -c '^| `plugin-flutter` | ' "$rm_readme")" "0"
+same "README : la ligne d'installation est retirée" "$(grep -cxF 'claude plugin install plugin-flutter@soon --scope user' "$rm_readme")" "0"
+has "market-remove dit la ligne du tableau retirée" "$removed" "README : ligne du tableau retirée"
+has "market-remove dit la ligne d'installation retirée" "$removed" "README : ligne d'installation retirée"
+n=$(grep -nF "flutter-forge s'appelle désormais plugin-flutter" "$rm_readme" | cut -d: -f1)
+has "une mention en prose est à relire, avec sa ligne" "$removed" "à relire : README ligne $n : flutter-forge s'appelle désormais plugin-flutter"
+n=$(grep -nxF 'claude plugin uninstall plugin-flutter@soon --scope user' "$rm_readme" | cut -d: -f1)
+has "la ligne de désinstallation est à relire" "$removed" "à relire : README ligne $n : claude plugin uninstall plugin-flutter@soon --scope user"
+lacks "un nom qui commence pareil n'est pas une mention" "$removed" "plugin-flutter-web"
+same "deux mentions à relire, pas plus" "$(grep -c '^à relire : ' <<<"$removed")" "2"
+same "README : une ligne du tableau par entrée" "$(grep -c '^| `plugin-' "$rm_readme")" "$(jq '.plugins | length' "$rm_mj")"
+has "market-remove dit que rien n'est commité" "$removed" "rien n'est commité"
+has "market-remove renvoie aux commandes de Soon, avec l'archivage du dépôt retiré" "$removed" "forge.sh market-commands $rm_copy --pr <n> --archive soonlysoul/plugin-flutter"
+has "journal du catalogue : le retrait" "$(tail -n 1 "$m/JOURNAL.md")" "forge.sh market-remove plugin-flutter"
+valid "chaîne flutter-forge → plugin-flutter → null : validation stricte"
+state=$(rm_files)
+ok "market-remove deux fois : sans erreur" forge market-remove "$rm_copy" plugin-flutter
+has "market-remove deux fois : déjà retiré" "$OUT" "déjà retiré"
+same "market-remove deux fois : rien ne change" "$(rm_files)" "$state"
+
+echo "-- retrait d'un plugin : renvoi vers un successeur"
+ok "market-remove --to renvoie plugin-motion vers plugin-video" forge market-remove "$rm_copy" plugin-motion --to plugin-video
+moved=$OUT
+same "plugin-motion n'est plus une entrée" "$(jq -c '[.plugins[].name]' "$rm_mj")" '["plugin-nixos","plugin-video","plugin-sql"]'
+same "renames : plugin-motion renvoie à plugin-video, l'historique gardé" "$(jq -c '.renames' "$rm_mj")" \
+  '{"flutter-forge":"plugin-flutter","plugin-ancien":null,"plugin-flutter":null,"plugin-motion":"plugin-video"}'
+has "market-remove dit le renvoi vers le successeur" "$moved" "renames : plugin-motion → plugin-video"
+same "README : la ligne du tableau de plugin-motion est retirée" "$(grep -c '^| `plugin-motion` | ' "$rm_readme")" "0"
+same "README : la ligne d'installation de plugin-motion est retirée" "$(grep -cxF 'claude plugin install plugin-motion@soon --scope user' "$rm_readme")" "0"
+same "README : la ligne du tableau du successeur reste" "$(grep -c '^| `plugin-video` | ' "$rm_readme")" "1"
+same "README : la ligne d'installation du successeur reste" "$(grep -cxF 'claude plugin install plugin-video@soon --scope user' "$rm_readme")" "1"
+lacks "aucune autre mention de plugin-motion : rien à relire" "$moved" "à relire : README"
+has "renvoi vers un successeur : les commandes de Soon sans archivage" "$moved" "forge.sh market-commands $rm_copy --pr <n>"
+lacks "renvoi vers un successeur : l'ancien dépôt n'est pas à archiver (GitHub redirige un dépôt renommé)" "$moved" "--archive"
+valid "renvoi vers un successeur : validation stricte"
+state=$(rm_files)
+ok "market-remove --to deux fois : sans erreur" forge market-remove "$rm_copy" plugin-motion --to plugin-video
+has "market-remove --to deux fois : déjà retiré" "$OUT" "déjà retiré"
+same "market-remove --to deux fois : rien ne change" "$(rm_files)" "$state"
+
+echo "-- retrait d'un plugin : refus"
+state=$(rm_files)
+OUT=$(forge market-remove "$rm_copy" plugin-sql --to plugin-absent 2>&1); rc=$?
+same "successeur qui n'est pas une entrée : refusé, sortie 2" "$rc" "2"
+has "le refus renvoie à market-add d'abord" "$OUT" "forge.sh market-add"
+has "le refus dit d'abord" "$OUT" "d'abord"
+ko "successeur retiré lui-même : refusé" forge market-remove "$rm_copy" plugin-sql --to plugin-flutter
+ko "un plugin ne se renvoie pas vers lui-même" forge market-remove "$rm_copy" plugin-sql --to plugin-sql
+ko "un nom qui n'est ni une entrée ni un nom de renames : refusé" forge market-remove "$rm_copy" plugin-inconnu
+has "le refus le dit" "$OUT" "ni une entrée"
+ko "un nom déjà renvoyé vers null ne se renvoie pas ailleurs" forge market-remove "$rm_copy" plugin-ancien --to plugin-video
+has "le refus dit que renames ne se réécrit pas" "$OUT" "ne se réécrit pas"
+ko "un nom déjà renvoyé vers un successeur ne se renvoie pas vers null" forge market-remove "$rm_copy" plugin-motion
+has "le refus nomme le successeur déjà inscrit" "$OUT" "plugin-video"
+ko "--to sans successeur : refusé" forge market-remove "$rm_copy" plugin-sql --to
+ko "option inconnue : refusée" forge market-remove "$rm_copy" plugin-sql --vite
+ko "l'appel sans nom : refusé" forge market-remove "$rm_copy"
+same "refus : marketplace.json et README inchangés" "$(rm_files)" "$state"
+# A copy whose renames already fails: nothing is removed until it is mended by hand.
+broken=$TMP/copie-retrait-rompue
+cp -r "$rm_copy" "$broken"
+jq '.renames["vieux-nom"] = "plugin-absent"' "$broken/.claude-plugin/marketplace.json" >"$TMP/mj.tmp" && mv "$TMP/mj.tmp" "$broken/.claude-plugin/marketplace.json"
+broken_state=$(sha256sum "$broken/.claude-plugin/marketplace.json" "$broken/README.md")
+OUT=$(forge market-remove "$broken" plugin-sql 2>&1); rc=$?
+same "renames déjà sans issue : refusé, sortie 2" "$rc" "2"
+has "le refus nomme la clé sans issue" "$OUT" "renames.vieux-nom"
+same "renames déjà sans issue : rien ne change" "$(sha256sum "$broken/.claude-plugin/marketplace.json" "$broken/README.md")" "$broken_state"
+# An entry whose name renames already maps — a plugin removed, then listed again: its key stays.
+again=$TMP/copie-retrait-reprise
+cp -r "$rm_copy" "$again"
+jq '.renames["plugin-nixos"] = null' "$again/.claude-plugin/marketplace.json" >"$TMP/mj.tmp" && mv "$TMP/mj.tmp" "$again/.claude-plugin/marketplace.json"
+ko "un successeur que renames renvoie ailleurs : refusé" forge market-remove "$again" plugin-sql --to plugin-nixos
+has "le refus nomme renames" "$OUT" "renames"
+ko "une entrée déjà renvoyée vers null ne se renvoie pas vers un successeur" forge market-remove "$again" plugin-nixos --to plugin-video
+ok "une entrée déjà renvoyée vers null se retire" forge market-remove "$again" plugin-nixos
+same "l'entrée est retirée" "$(jq -c '[.plugins[].name]' "$again/.claude-plugin/marketplace.json")" '["plugin-video","plugin-sql"]'
+same "sa clé de renames reste telle quelle" "$(jq -c '.renames | to_entries | map(select(.key == "plugin-nixos")) | from_entries' "$again/.claude-plugin/marketplace.json")" '{"plugin-nixos":null}'
+valid "entrée déjà renvoyée vers null, retirée : validation stricte" "$again"
+
+echo "-- retrait d'un plugin : --force-remove"
+ok "market-remove --force-remove retire plugin-sql" forge market-remove "$rm_copy" plugin-sql --force-remove
+forced=$OUT
+same "forceRemoveDeletedPlugins : vrai, au niveau du catalogue" "$(jq -c '.forceRemoveDeletedPlugins' "$rm_mj")" "true"
+same "plugin-sql renvoyé vers null" "$(jq -c '.renames | has("plugin-sql") and .["plugin-sql"] == null' "$rm_mj")" "true"
+has "market-remove dit forceRemoveDeletedPlugins posé" "$forced" "forceRemoveDeletedPlugins posé"
+valid "forceRemoveDeletedPlugins : validation stricte"
+state=$(rm_files)
+ok "market-remove --force-remove deux fois : sans erreur" forge market-remove "$rm_copy" plugin-sql --force-remove
+has "market-remove --force-remove deux fois : déjà retiré" "$OUT" "déjà retiré"
+same "market-remove --force-remove deux fois : rien ne change" "$(rm_files)" "$state"
+same "forceRemoveDeletedPlugins : une seule clé" "$(grep -c '"forceRemoveDeletedPlugins"' "$rm_mj")" "1"
+same "market-remove ne commite rien" "$(git -C "$rm_copy" rev-list --count HEAD)" "$rm_commits"
+ok "market-close referme la copie du retrait" forge market-close "$rm_copy"
+ko "copie refermée : market-remove refusé à nouveau" forge market-remove "$rm_copy" plugin-video
+
+echo "-- les commandes de Soon : market-commands"
+# The copy now maps, on its branch, plugin-flutter and plugin-sql to null and plugin-motion to
+# plugin-video, three names origin/main still lists; flutter-forge and plugin-ancien were already
+# out of origin/main. market-commands reads the copy, executes nothing — and reads a closed copy.
+before=$(snapshot "$rm_copy")
+ok "market-commands donne les commandes de Soon" forge market-commands "$rm_copy" --pr 14 --pr 13 --delete-branch catalogue/ajout \
+  --archive soonlysoul/plugin-flutter --archive soonlysoul/plugin-sql
+cmds=$OUT
+has "en tête : ces gestes sont ceux de Soon, plugin-forge n'en exécute aucun" "$(head -n 1 <<<"$cmds")" "plugin-forge n'en exécute aucun"
+same "les sections, numérotées, dans l'ordre" "$(grep -E '^[0-9]+\. ' <<<"$cmds" | cut -c1-24)" "$(printf '%s\n' \
+  "1. Relire puis fusionner" "2. Supprimer sur GitHub l" "3. Archiver les dépôts de" "4. Sur chaque poste, une " "5. Vérifier :" | cut -c1-24)"
+same "les commandes exactes, dans l'ordre" "$(sed -n 's/^     //p' <<<"$cmds")" "$(printf '%s\n' \
+  "gh pr merge 14 --repo soonlysoul/claude-plugins --merge" \
+  "gh pr merge 13 --repo soonlysoul/claude-plugins --merge" \
+  "git -C $rm_copy push origin --delete catalogue/ajout" \
+  "gh repo edit soonlysoul/claude-plugins --delete-branch-on-merge" \
+  "gh repo archive soonlysoul/plugin-flutter --yes" \
+  "gh repo archive soonlysoul/plugin-sql --yes" \
+  "claude plugin marketplace update soon" \
+  "claude plugin uninstall plugin-flutter@soon --scope user" \
+  "claude plugin uninstall plugin-sql@soon --scope user" \
+  "claude plugin install plugin-video@soon --scope user" \
+  "claude plugin uninstall plugin-motion@soon --scope user" \
+  "claude plugin list")"
+has "l'archivage se dit réversible" "$cmds" "gh repo unarchive"
+has "l'archivage met en garde contre l'ancien nom d'un dépôt renommé" "$cmds" "jamais l'ancien nom d'un dépôt renommé"
+has "les désinstallations sont dites de secours" "$cmds" "secours"
+lacks "un nom déjà hors de origin/main n'est pas désinstallé" "$cmds" "flutter-forge@soon"
+lacks "plugin-ancien, déjà retiré sur origin/main, n'est pas désinstallé" "$cmds" "plugin-ancien"
+same "market-commands ne change rien à la copie" "$(snapshot "$rm_copy")" "$before"
+[[ ! -s $rm_gh/calls.log ]] && pass "market-commands n'appelle pas gh" || fail "market-commands n'appelle pas gh" "$(cat "$rm_gh/calls.log")"
+ok "market-commands sans option" forge market-commands "$rm_copy"
+lacks "sans --pr : aucune fusion" "$OUT" "gh pr merge"
+lacks "sans --delete-branch : aucune suppression de branche" "$OUT" "push origin --delete"
+lacks "sans --delete-branch : pas de réglage du dépôt" "$OUT" "delete-branch-on-merge"
+lacks "sans --archive : aucun archivage" "$OUT" "gh repo archive"
+same "sans option : la mise à jour du poste puis la vérification" "$(grep -E '^[0-9]+\. ' <<<"$OUT" | cut -c1-12)" "$(printf '%s\n' "1. Sur chaque poste" "2. Vérifier :" | cut -c1-12)"
+has "sans option : les désinstallations de secours restent" "$OUT" "claude plugin uninstall plugin-sql@soon --scope user"
+# origin/main unreadable: every name of renames in the working tree, each chain followed to its end.
+loose=$TMP/copie-sans-origin
+cp -r "$rm_copy" "$loose"
+git -C "$loose" remote remove origin
+ok "market-commands sans origin/main" forge market-commands "$loose"
+has "origin/main illisible : il le dit" "$OUT" "origin/main illisible"
+has "sans origin/main : un nom de la chaîne suivie jusqu'à null" "$OUT" "claude plugin uninstall flutter-forge@soon --scope user"
+has "sans origin/main : un nom renvoyé vers null" "$OUT" "claude plugin uninstall plugin-ancien@soon --scope user"
+has "sans origin/main : le successeur s'installe" "$OUT" "claude plugin install plugin-video@soon --scope user"
+same "market-commands n'appelle toujours pas gh" "$(cat "$rm_gh/calls.log" 2>/dev/null)" ""
+ko "market-commands refuse un dossier qui n'est pas une copie du catalogue" forge market-commands "$plain"
+ko "market-commands refuse un numéro de PR qui n'en est pas un" forge market-commands "$rm_copy" --pr douze
+ko "market-commands refuse un dépôt sans propriétaire" forge market-commands "$rm_copy" --archive plugin-flutter
+ko "market-commands refuse d'archiver le catalogue lui-même" forge market-commands "$rm_copy" --archive soonlysoul/claude-plugins
+ko "market-commands refuse d'archiver le dépôt d'une entrée encore au catalogue" forge market-commands "$rm_copy" --archive soonlysoul/Plugin-Video
+has "le refus nomme l'entrée" "$OUT" "porte encore l'entrée plugin-video"
+ko "market-commands refuse de supprimer main" forge market-commands "$rm_copy" --delete-branch main
+ko "market-commands refuse une option inconnue" forge market-commands "$rm_copy" --vite
+same "rien n'est commité dans la copie du retrait" "$(git -C "$rm_copy" rev-list --count HEAD)" "$rm_commits"
+ok "la mémoire du catalogue reste en forme après le retrait" forge memory-check "$home"
 finish

@@ -541,3 +541,225 @@ cmd_market_sync() {
   say "catalogue $MARKET_NAME : $aligned description(s) alignée(s), $MS_GAPS écart(s), $MS_UNVERIFIED non vérifié(s)"
   (($(ms_count) == 0))
 }
+
+# --- Removing or renaming a plugin. renames is the catalogue's history, append-only: a key is
+# added, never rewritten nor dropped; Claude Code follows a chain from the oldest name, through the
+# keys of renames, to null (the plugin is gone) or to a name of plugins (its successor).
+
+# RENAMES_JQ: the jq definitions both the check and the commands read the chains with.
+# chain($r; $seen; $v): the names met from a key, its end last — null, a name outside the keys of
+# renames, or the name that closes a cycle. resolves($r; $names; $seen; $v): nothing when the chain
+# ends on null or on a name of plugins, else the reason it does not.
+# shellcheck disable=SC2016  # jq variables, not shell ones
+RENAMES_JQ='
+  def chain($r; $seen; $v):
+    if ($v | type) == "string" and ($r | has($v)) and ($seen | index($v)) == null
+    then chain($r; $seen + [$v]; $r[$v]) else $seen + [$v] end;
+  def shown: map(. // "null" | tostring) | join(" → ");
+  def resolves($r; $names; $seen; $v):
+    if $v == null then empty
+    elif ($v | type) != "string" then "valeur \($v | tojson) : ni un nom ni null"
+    elif ($r | has($v)) then
+      if ($seen | index($v)) != null then "cycle : \($seen + [$v] | shown)"
+      else resolves($r; $names; $seen + [$v]; $r[$v]) end
+    elif ($names | index($v)) != null then empty
+    else "chaîne sans issue : \($seen + [$v] | shown) — « \($v) » : ni une entrée de plugins, ni une clé de renames, ni null" end;'
+
+# market_renames_errors <marketplace.json>: each key of renames whose chain does not resolve the way
+# claude plugin validate follows it — a cycle, a dead end, a value that is neither a name nor null —
+# one line per key, nothing when every chain resolves.
+market_renames_errors() {
+  jq -r "$RENAMES_JQ"'
+    (.renames // {}) as $r | [.plugins[]?.name] as $names
+    | $r | keys_unsorted[] as $k | resolves($r; $names; [$k]; $r[$k]) | "renames.\($k) : \(.)"' "$1" 2>/dev/null \
+    || printf "marketplace.json illisible, ou renames qui n'est pas un objet : %s\n" "$1"
+}
+
+# market_remove_readme <copy> <name>: the row of the table and the install line of the plugin taken
+# out of the README, one line per change.
+market_remove_readme() {
+  local readme=$1/README.md row install
+  [[ -f $readme ]] || return 0
+  row="| \`$2\` | " install="claude plugin install $2@$MARKET_NAME --scope user"
+  if P=$row awk 'index($0, ENVIRON["P"]) == 1 { found = 1 } END { exit !found }' "$readme"; then
+    P=$row rewrite "$readme" 'index($0, ENVIRON["P"]) == 1 { next } { print }'
+    say "README : ligne du tableau retirée"
+  fi
+  if grep -qxF -- "$install" "$readme"; then
+    I=$install rewrite "$readme" '$0 == ENVIRON["I"] { next } { print }'
+    say "README : ligne d'installation retirée"
+  fi
+}
+
+# market_readme_mentions <copy> <name>: every other line of the README that still names the plugin
+# as a whole word — prose for the skill to read again and edit by hand.
+market_readme_mentions() {
+  [[ -f $1/README.md ]] || return 0
+  grep -nE -- "$(name_pattern "$2")" "$1/README.md" | sed -E 's/^([0-9]+):/à relire : README ligne \1 : /'
+}
+
+# @cmd market-remove <copie du catalogue> <nom> [--to <successeur>] [--force-remove] — retire l'entrée d'un plugin du catalogue soon et renvoie son nom, dans renames, vers null ou vers un successeur déjà au catalogue : historique en ajout seul, chaînes vérifiées ; retire sa ligne du tableau et sa ligne d'installation du README, nomme les autres mentions à relire ; --force-remove pose forceRemoveDeletedPlugins ; copie ouverte par market-open ; ne commite rien
+cmd_market_remove() {
+  local usage c name to='' force=false mj target listed keyed current repo errs saved out mentions forced=''
+  local -a done_=()
+  usage="usage : market-remove <copie du catalogue> <nom> [--to <successeur>] [--force-remove]"
+  (($# >= 2)) || die "$usage"
+  c=$1 name=$2
+  shift 2
+  while (($#)); do
+    case $1 in
+      --to) [[ -n ${2:-} && $2 != -* ]] || die "$usage"; to=$2; shift ;;
+      --force-remove) force=true ;;
+      *) die "$usage" ;;
+    esac
+    shift
+  done
+  need jq git
+  c=$(market_copy "$c") || exit 2
+  market_require_open "$c"
+  mj=$c/.claude-plugin/marketplace.json
+  jq -e '.plugins | arrays' "$mj" >/dev/null 2>&1 || die "marketplace.json de $c sans liste plugins"
+  [[ $to != "$name" ]] || die "« $name » ne se renvoie pas vers lui-même : --to nomme le plugin qui le remplace"
+  errs=$(market_renames_errors "$mj")
+  [[ -z $errs ]] || die "renames ne se résout déjà pas dans $c — $(joined <<<"$errs") ; à corriger à la main avant tout retrait"
+  target=$(jq -nc --arg t "$to" 'if $t == "" then null else $t end')
+  listed=$(jq --arg n "$name" '[.plugins[].name] | index($n) != null' "$mj")
+  keyed=$(jq --arg n "$name" '(.renames // {}) | has($n)' "$mj")
+  current=$(jq -c --arg n "$name" '(.renames // {})[$n]' "$mj")
+  [[ $listed == true || $keyed == true ]] || die "« $name » n'est ni une entrée du catalogue ni un nom de renames : rien à retirer"
+  if [[ -n $to ]]; then
+    jq -e --arg s "$to" '[.plugins[].name] | index($s) != null' "$mj" >/dev/null \
+      || die "le successeur « $to » n'est pas une entrée du catalogue : forge.sh market-add $c $OWNER/$to d'abord, puis le retrait"
+    jq -e --arg s "$to" '(.renames // {}) | has($s) | not' "$mj" >/dev/null \
+      || die "le successeur « $to » est aussi une clé de renames, vers $(jq -r --arg s "$to" '.renames[$s] // "null"' "$mj") : Claude Code suivrait la chaîne au-delà de lui — renames est à corriger à la main d'abord"
+  fi
+  [[ $keyed != true || $current == "$target" ]] \
+    || die "« $name » est déjà renvoyé vers $(jq -r 'if . == null then "null" else "« \(.) »" end' <<<"$current") dans renames : l'historique de renames ne se réécrit pas — une clé s'ajoute, aucune ne change"
+  repo=$(jq -r --arg n "$name" 'first(.plugins[] | select(.name == $n) | .source | objects | select(.source == "github") | .repo // empty)' "$mj")
+  # One edit of marketplace.json, only when something changes: a file already in shape keeps its form.
+  [[ $listed != true ]] || done_+=("marketplace.json : entrée $name retirée")
+  if [[ $keyed != true ]]; then
+    if [[ -n $to ]]; then done_+=("marketplace.json : renames : $name → $to, les postes suivent le renommage")
+    else done_+=("marketplace.json : renames : $name → null, retiré du catalogue"); fi
+  fi
+  [[ $force != true ]] || jq -e '.forceRemoveDeletedPlugins == true' "$mj" >/dev/null \
+    || forced="marketplace.json : forceRemoveDeletedPlugins posé — à l'ouverture d'une session, Claude Code désinstalle les plugins du catalogue ni listés ni renommés"
+  if ((${#done_[@]})) || [[ -n $forced ]]; then
+    saved=$(mktemp) || die "fichier temporaire impossible"
+    cat "$mj" >"$saved"
+    json_edit "$mj" --arg n "$name" --argjson t "$target" --argjson f "$force" '
+      .plugins |= map(select(.name != $n))
+      | if (.renames // {}) | has($n) then . else .renames = ((.renames // {}) + {($n): $t}) end
+      | if $f then .forceRemoveDeletedPlugins = true else . end'
+    errs=$(market_renames_errors "$mj")
+    if [[ -n $errs ]]; then
+      cat "$saved" >"$mj"
+      rm -f "$saved"
+      die "le retrait romprait renames — $(joined <<<"$errs") ; marketplace.json remis tel quel"
+    fi
+    rm -f "$saved"
+    # The older names that led to the removed one keep their key: their chain now goes on through it.
+    if [[ $keyed != true ]]; then
+      while IFS= read -r out; do [[ -z $out ]] || done_+=("marketplace.json : renames gardé : $out"); done < <(
+        jq -r --arg n "$name" "$RENAMES_JQ"'
+          (.renames // {}) as $r | $r | keys_unsorted[] as $k | select($k != $n)
+          | chain($r; [$k]; $r[$k]) | select(index($n) != null) | shown' "$mj")
+    fi
+    [[ -z $forced ]] || done_+=("$forced")
+  fi
+  out=$(market_remove_readme "$c" "$name")
+  [[ -z $out ]] || done_+=("$out")
+  mentions=$(market_readme_mentions "$c" "$name")
+  if ((${#done_[@]} == 0)); then
+    say "déjà retiré : « $name » n'est plus une entrée et renames le renvoie déjà vers ${to:-null} — rien à changer dans $c"
+    [[ -z $mentions ]] || say "$mentions"
+    return 0
+  fi
+  printf '%s\n' "${done_[@]}"
+  [[ -z $mentions ]] || say "$mentions"
+  market_done "$c" "forge.sh market-remove $name${to:+ --to $to}$([[ $force == true ]] && printf ' --force-remove')" 0 \
+    "$name retiré de $c, renvoyé vers ${to:-null} dans renames"
+  # A renamed plugin's repository may be the successor's under its old name — GitHub redirects it:
+  # its archiving is never suggested.
+  if [[ -z $to && -n $repo ]]; then
+    say "les gestes de Soon, une fois la PR prête — fusion, archivage de $repo, désinstallation de secours : forge.sh market-commands $c --pr <n> --archive $repo"
+  else say "les gestes de Soon, une fois la PR prête — fusion, désinstallations de secours : forge.sh market-commands $c --pr <n>"; fi
+}
+
+# @cmd market-commands <copie du catalogue> [--pr <n>]... [--delete-branch <branche>]... [--archive <propriétaire/dépôt>]... — pour le bilan : les commandes exactes de ce qui reste à Soon, dans l'ordre — fusions des PR du catalogue, branches fusionnées à supprimer, archivages, mise à jour d'un poste avec ses désinstallations de secours, vérification ; lit la copie, n'exécute rien
+cmd_market_commands() {
+  local usage c tree main k end n=0 p
+  local -a prs=() branches=() archives=() gone=() moved=()
+  usage="usage : market-commands <copie du catalogue> [--pr <n>]... [--delete-branch <branche>]... [--archive <propriétaire/dépôt>]..."
+  (($# >= 1)) || die "$usage"
+  c=$1
+  shift
+  while (($#)); do
+    case $1 in
+      --pr) [[ ${2:-} =~ ^[0-9]+$ ]] || die "--pr attend le numéro d'une pull request du catalogue — $usage"; prs+=("$2"); shift ;;
+      --delete-branch)
+        [[ -n ${2:-} && $2 != -* ]] || die "$usage"
+        [[ $2 != main && $2 != master ]] || die "$2 ne se supprime pas : --delete-branch nomme une branche déjà fusionnée"
+        branches+=("$2"); shift ;;
+      --archive)
+        [[ ${2:-} =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || die "--archive attend un dépôt GitHub, propriétaire/dépôt — $usage"
+        [[ $2 != "$MARKET_REPO" ]] || die "$MARKET_REPO est le catalogue lui-même : --archive nomme le dépôt d'un plugin retiré"
+        archives+=("$2"); shift ;;
+      *) die "$usage" ;;
+    esac
+    shift
+  done
+  need jq git
+  c=$(market_copy "$c") || exit 2
+  tree=$(jq -c . "$c/.claude-plugin/marketplace.json" 2>/dev/null) || die "marketplace.json illisible dans $c"
+  for p in ${archives[@]+"${archives[@]}"}; do
+    k=$(jq -r --arg r "$p" '[.plugins[]? | select(.source | objects | .source == "github" and ((.repo // "") | ascii_downcase) == ($r | ascii_downcase)) | .name] | join(", ")' <<<"$tree")
+    [[ -z $k ]] || die "$p porte encore l'entrée $k du catalogue : il ne s'archive pas"
+  done
+  # What the branch changes for a machine: the names of renames that origin/main still lists and the
+  # working tree no longer does, each chain followed to its end. Read only: git show, no fetch.
+  main=$(git -C "$c" show origin/main:.claude-plugin/marketplace.json 2>/dev/null | jq -c . 2>/dev/null)
+  while IFS=$'\t' read -r k end; do
+    [[ -n $k ]] || continue
+    if [[ -z $end ]]; then gone+=("$k"); else moved+=("$k"$'\t'"$end"); fi
+  done < <(jq -r --argjson main "${main:-null}" "$RENAMES_JQ"'
+    (.renames // {}) as $r | [.plugins[]?.name] as $names
+    | ($main | if . == null then null else [.plugins[]?.name] end) as $before
+    | $r | keys_unsorted[] as $k
+    | select(($names | index($k)) == null and ($before == null or ($before | index($k)) != null))
+    | [$k, (chain($r; [$k]; $r[$k]) | last // "")] | @tsv' <<<"$tree")
+  say "Ce qui reste à Soon, dans cet ordre — ces gestes sont les siens : plugin-forge n'en exécute aucun."
+  say ""
+  if ((${#prs[@]})); then
+    n=$((n + 1))
+    say "$n. Relire puis fusionner les pull requests du catalogue, dans cet ordre :"
+    for p in "${prs[@]}"; do say "     gh pr merge $p --repo $MARKET_REPO --merge"; done
+  fi
+  if ((${#branches[@]})); then
+    n=$((n + 1))
+    say "$n. Supprimer sur GitHub les branches déjà fusionnées, depuis la copie du catalogue :"
+    for p in "${branches[@]}"; do say "     git -C $(printf '%q' "$c") push origin --delete $(printf '%q' "$p")"; done
+    say "   puis, une fois, pour que GitHub supprime de lui-même la branche d'une PR à sa fusion :"
+    say "     gh repo edit $MARKET_REPO --delete-branch-on-merge"
+  fi
+  if ((${#archives[@]})); then
+    n=$((n + 1))
+    say "$n. Archiver les dépôts des plugins retirés — réversible : gh repo unarchive <dépôt> ; jamais l'ancien nom d'un dépôt renommé, que GitHub redirige vers le nouveau :"
+    for p in "${archives[@]}"; do say "     gh repo archive $p --yes"; done
+  fi
+  n=$((n + 1))
+  say "$n. Sur chaque poste, une fois les fusions faites :"
+  say "     claude plugin marketplace update $MARKET_NAME"
+  [[ -n $main ]] || say "   origin/main illisible dans $c : les gestes de secours couvrent chaque nom de renames de l'arbre de travail"
+  if ((${#gone[@]} + ${#moved[@]})); then
+    say "   puis, en secours, si la mise à jour ne l'a pas déjà fait — l'effet de forceRemoveDeletedPlugins sur un nom renvoyé vers null n'est pas documenté clairement :"
+    for k in ${gone[@]+"${gone[@]}"}; do say "     claude plugin uninstall $k@$MARKET_NAME --scope user"; done
+    for p in ${moved[@]+"${moved[@]}"}; do
+      say "     claude plugin install ${p#*$'\t'}@$MARKET_NAME --scope user"
+      say "     claude plugin uninstall ${p%%$'\t'*}@$MARKET_NAME --scope user"
+    done
+  fi
+  n=$((n + 1))
+  say "$n. Vérifier :"
+  say "     claude plugin list"
+}
