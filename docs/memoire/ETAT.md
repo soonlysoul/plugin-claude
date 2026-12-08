@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 9. Documentation et vérifications finales
-- dernière vérification verte : 2026-12-08, étape 8
+- étape suivante : 10. Livraison
+- dernière vérification verte : 2026-12-08, étape 9
 - mis à jour : 2026-12-08
 
 ## Blocages ouverts

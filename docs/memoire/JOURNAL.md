@@ -211,3 +211,16 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-08 | 8 | bash tests/static/test_parcours.sh | 1 | règles du parcours : gestes sous accord valide, un contexte par étape : 39 réussis, 2 échoués, 0 sautés
 2026-12-08 | 8 | bash tests/static/test_parcours.sh | 0 | règles du parcours : gestes sous accord valide, un contexte par étape : 42 réussis, 0 échoués, 0 sautés
 2026-12-08 | 8 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 9 donnée à un contexte neuf : Documentation et vérifications finales
+2026-12-08 | 9 | bash tests/integration/test_self.sh | 1 | plugin-forge suit son propre modèle : 49 réussis, 98 échoués, 0 sautés
+2026-12-08 | 9 | bash tests/integration/test_self.sh | 0 | plugin-forge suit son propre modèle : 147 réussis, 0 échoués, 0 sautés
+2026-12-08 | 9 | bash tests/integration/test_self.sh | 0 | plugin-forge suit son propre modèle : 147 réussis, 0 échoués, 0 sautés
+2026-12-08 | 9 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 9 | claude plugin validate . --strict | 0 | √ Validation passed
+2026-12-08 | 9 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-08 | 9 | bash scripts/forge.sh triggers . | 0 | ok release : skill manuel, aucune phrase ne le déclenche
+2026-12-08 | 9 | bash scripts/forge.sh cost . --alert | 0 | change : 140 en permanence, 2400 à l'appel
+2026-12-08 | 9 | bash scripts/forge.sh memory-check . | 0 | mémoire en forme
+2026-12-08 | 9 | bash scripts/forge.sh reaudit | 0 | bilan : 79 sonde(s), 79 ok, 0 écart(s), 49 fait(s) à revérifier — Claude Code 2.1.339
+2026-12-08 | 9 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 9 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

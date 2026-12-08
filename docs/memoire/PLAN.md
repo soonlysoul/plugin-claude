@@ -86,7 +86,7 @@
 - test : `tests/integration/test_self.sh`, rouge tant que le README ne dit pas ces commandes et ces limites
 - vérification : `bash tests/run-all.sh`, `claude plugin validate . --strict`, `bash scripts/forge.sh check .`, `bash scripts/forge.sh triggers .`, `bash scripts/forge.sh cost . --alert`, `bash scripts/forge.sh memory-check .`
 - commit : `docs: gestion du contexte et bascule dans le README et le CHANGELOG`
-- statut : à faire
+- statut : fait
 
 ### 10. Livraison
 
@@ -129,6 +129,7 @@
 - hypothèse : étape 8 : « aucun secret dans un état » (M24) n'a pas de contrôle outillé — le script d'état ne refuse aucune valeur : relecture ; l'en-tête du modèle ne fige plus une version pour toute la base, qui en porte plusieurs ; « relais payant » se demande avant l'accord (une ligne ajoutée ensuite le périme), l'estimation étant deux sessions par étape au plus × le plafond par session ; l'import d'une mémoire au format de plugin-plugin n'a pas de clé équivalente à « mémoire à l'usage » : la ligne y reste à demander
 - risque : étape 8 : avec le claude installé (2.1.339), claude plugin details estime le coût permanent à 636 tokens et le skill change à 160, au-delà de l'alerte de 150 — la même mesure sur une copie intacte du commit de l'étape 7 : tests/static/test_parcours.sh, qui épingle 606 tokens et « aucune alerte », est rouge sans que cette étape ait touché une description ; l'épingle et la description de change ne sont pas touchées ici, la décision revient à la session principale et à Soon
 - risque : après la mise à jour vers Claude Code 2.1.339, les 79 sondes de la base de faits passent toujours (0 écart), mais 49 faits datés de 2.1.337 restent à revérifier contre la documentation du jour : c'est le mode ré-auditer, sur demande de Soon
+- hypothèse : étape 9 : le README dit le contexte sous « ### Le contexte : reprise et bascule » et les limites sous « ### Ce que la plateforme ne permet pas » ; dans cette dernière section, tout nom entre accents graves fait de mots joints par des tirets est un fait de la base, et sur une ligne les faits nommés avant les mots « à vérifier » sont vérifiés, ceux nommés après sont à vérifier — tests/integration/test_self.sh le contrôle contre forge.sh facts list, comme chaque script et événement de hook, source de SessionStart, option de commande, sorte de composant, borne et sorte de sonde que le README nomme ; deux limites s'ajoutent à celles du plan (un hook SessionStart n'arrête pas une session ; l'arrêt d'une session claude -p à son plafond n'est pas prouvé) ; ni le README ni le CHANGELOG ne donnent de coût en tokens autre que le budget de 1 000, et le test refuse un tel chiffre sans la version de Claude Code qui l'a mesuré ; les ajouts du CHANGELOG entrent sous « Ajouté » de l'entrée 0.1.0
 
 ## Gestes sortants
 
