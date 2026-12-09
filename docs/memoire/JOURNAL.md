@@ -135,3 +135,17 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 1 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | 1 | market_remove_readme sur le README d'essai à second bloc | - | market-remove retire aussi la ligne du tableau et la ligne d'installation de la section « Depuis … », sans les nommer à relire ; laissé tel quel, aucun test ne prouve un défaut
 2026-12-09 | livraison | gh pr create --repo soonlysoul/plugin-forge | 0 | PR #6 ouverte : fix/market-install-block → main
+2026-12-09 | livraison | gh pr view 6 -R soonlysoul/plugin-forge | 0 | PR #6 fusionnée par Soon — main = 4228b24
+2026-12-09 | plan | forge.sh plan-new | - | nouveau plan en mode modifier ; l'ancien, 1 étape(s), est gardé dans docs/memoire/plans/PLAN-2026-12-09-2.md
+2026-12-09 | audit | forge.sh audit | 0 | origine : Soon ; 0 écart(s) au modèle
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 1 donnée à un contexte neuf : Relève : la commande d'une session neuve
+2026-12-09 | 1 | bash tests/integration/test_takeover.sh | 1 | relève d'une session neuve : 57 réussis, 168 échoués, 0 sautés
+2026-12-09 | 1 | bash tests/integration/test_takeover.sh | 0 | relève d'une session neuve : 225 réussis, 0 échoués, 0 sautés
+2026-12-09 | 1 | bash tests/run-all.sh | 1 | suite rouge : 35 réussies, 1 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 1 | bash tests/integration/test_takeover.sh | 0 | relève d'une session neuve : 225 réussis, 0 échoués, 0 sautés
+2026-12-09 | 1 | bash tests/static/test_independence.sh | 0 | indépendance de la suite : 46 réussis, 0 échoués, 0 sautés
+2026-12-09 | 1 | mutations de takeover.sh et handoff.sh sur une copie (PLUGIN_UNDER_TEST), test_takeover.sh | - | 12 mutations, 11 attrapées d'emblée ; la douzième (titre non coupé au journal) l'est depuis l'assertion ajoutée
+2026-12-09 | 1 | consigne de relève démesurée, dossier de 179 octets | - | 11 497 octets, 40 lignes au pire mesuré ; 11 820 au plus avec un chemin d'outil de 180 octets : sous la borne de 12 000
+2026-12-09 | 1 | bash tests/integration/test_takeover.sh | 0 | relève d'une session neuve : 226 réussis, 0 échoués, 0 sautés
+2026-12-09 | 1 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 181 réussis, 0 échoués, 0 sautés
+2026-12-09 | 1 | bash tests/run-all.sh | 0 | suite verte : 36 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

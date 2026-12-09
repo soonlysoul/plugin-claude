@@ -89,3 +89,43 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : l'ordre de sort dépend de la langue du poste (fr_FR place CHANGELOG.md avant .claude-plugin/) ; le code est juste, le test ne l'est pas
 - tranché par : Claude
 - révisable : oui
+
+## 2026-12-09 — Qu'est-ce qui autorise une session neuve à reprendre seule ?
+
+- choix : l'accord de Soon inscrit dans PLAN.md (« Travail autonome jusqu'à la PR ») et la règle du parcours : une session neuve sous accord valide poursuit le travail ; le texte du réveil cite ces faits vérifiables (ligne d'accord et sa date, phase, étape, d'où vient la session) et nomme forge.sh takeover, qui les recontrôle
+- alternatives écartées : une règle écrite dans CLAUDE.md ou AGENTS.md du plugin géré, comme plugin-appforge ; un accord à part pour le changement de session ; un texte de réveil en forme d'ordre
+- raison : un plugin ne porte pas de CLAUDE.md (modèle) et avant l'accord seul docs/memoire/ change ; l'accord unique couvre déjà le travail autonome quelle que soit la session ; les essais de plugin-appforge montrent qu'un ordre est refusé par la session neuve et qu'un constat appuyé sur un accord enregistré est suivi
+- tranché par : Claude, dans le cadre du plan approuvé
+- révisable : oui — l'essai réel (étape 7) dit si ces faits suffisent
+
+## 2026-12-09 — Quand le hook de réveil réveille-t-il ?
+
+- choix : source clear : toujours, dès que le disque dit phase travail et accord valide ; source startup : seulement sous le lanceur (PLUGIN_FORGE_ATELIER) ; jamais pour resume, compact ni fork, ni dans un sous-agent, une session claude -p (CLAUDE_CODE_ENTRYPOINT sdk…) ou du relais (PLUGIN_FORGE_RELAY=1) ; trois réveils au plus pour un même état (numéro et statut de l'étape suivante), comptés dans .git/plugin-forge-reveil
+- alternatives écartées : une note de passation écrite par la session précédente, comme plugin-appforge ; une fenêtre de fraîcheur ; un réveil à toute ouverture
+- raison : Soon veut qu'un /clear suffise, à tout moment ; l'état du disque (plan approuvé, travail en cours) est la note ; ouvrir claude pour autre chose ne doit rien lancer ; le plafond évite l'emballement
+- tranché par : Claude, dans le cadre du plan approuvé
+- révisable : oui
+
+## 2026-12-09 — Où vit l'état d'exécution du changement de session ?
+
+- choix : hors de docs/memoire/ et de l'historique : le lanceur crée un dossier d'exécution (mktemp -d sous ${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}) et le donne à ses sessions par PLUGIN_FORGE_ATELIER ; forge.sh step done y note la frontière atteinte (fichier frontiere : dépôt, session, étape) et le hook Stop y pose la marque de relève (fichier releve : dépôt) ; le compteur de réveils vit dans .git/plugin-forge-reveil du dépôt géré, à côté du marqueur de publication
+- alternatives écartées : des fichiers sous docs/memoire/ ; un dossier d'état par dépôt sous ~/.local/state
+- raison : un état d'exécution versionné salirait chaque commit ; le dossier du lanceur lie la marque à ce lanceur-là, sans clé de chemin ; sans lanceur rien n'est écrit hors du compteur
+- tranché par : Claude, dans le cadre du plan approuvé
+- révisable : oui
+
+## 2026-12-09 — Que fait une session réveillée, et qui fait l'étape ?
+
+- choix : elle lance forge.sh takeover <dir> et fait elle-même l'étape que la consigne donne — son contexte est neuf —, la marque faite et la commite sous l'accord valide ; ensuite, sous le lanceur elle finit son tour (le lanceur ouvre la suivante), sans lanceur elle redevient la session principale et confie chaque étape suivante à un sous-agent (forge.sh handoff)
+- alternatives écartées : toujours déléguer à un sous-agent ; s'arrêter à chaque frontière pour demander /clear
+- raison : « un contexte, une étape » : une session neuve est un contexte neuf ; s'arrêter pour demander /clear ferait attendre Soon à chaque étape d'un travail dit autonome
+- tranché par : Claude, dans le cadre du plan approuvé
+- révisable : oui
+
+## 2026-12-09 — Quelle forme prend le lanceur du poste ?
+
+- choix : scripts/atelier.sh, en bash seul, est autonome : forge.sh atelier-install en pose une copie marquée de sa version sous ${XDG_DATA_HOME:-~/.local/share}/plugin-forge/atelier, et dans un dépôt géré un ./atelier de trois lignes qui l'appelle depuis son dossier, exclu par .git/info/exclude
+- alternatives écartées : un fichier qui porte le chemin du plugin, à réécrire à chaque mise à jour ; un exécutable sous bin/
+- raison : le dossier du plugin change à chaque mise à jour et bin/ fait échouer la validation stricte ; le lanceur n'a besoin que de claude : les hooks viennent du plugin installé
+- tranché par : Soon (« les deux »), la forme par Claude
+- révisable : oui

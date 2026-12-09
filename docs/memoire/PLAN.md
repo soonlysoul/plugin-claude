@@ -2,28 +2,98 @@
 
 ## Accord
 
-- accord : « Oui » — 2026-12-09T08:03:40Z — cadrage 9f3d2aa2444c068a997d3e351c98de65965dba03
+- en attente
 
 ## Étapes
 
-### 1. Ligne d'installation dans le bloc d'installation
+### 1. Relève : la commande d'une session neuve
 
-- but : le bloc d'installation du README du catalogue est la première suite de lignes « claude plugin install <nom>@soon --scope user » qui se suivent, le tableau la première suite de lignes « | `<nom>` | » : market_entry_readme (donc market-add et release-entry) y ajoute et y cherche la ligne ; ms_readme (market-status) signale une ligne présente seulement hors de ce bloc
-- fichiers : scripts/lib/market.sh, tests/integration/test_market.sh
-- test : tests/integration/test_market.sh sur un README qui porte un second bloc plus bas (migration « Depuis … » avec une ligne d'installation) : market-add doit écrire dans le premier bloc, et market-status signaler une ligne qui n'est que dans le second ; rouge aujourd'hui
-- vérification : bash tests/integration/test_market.sh && bash tests/integration/test_release.sh && bash tests/run-all.sh
-- commit : fix(market): ligne d'installation écrite et cherchée dans le bloc d'installation du README
-- statut : fait
+- but : forge.sh takeover <dir> dit à une session neuve — après /clear, ou ouverte par le lanceur — où reprendre : refusée hors phase travail, sans accord valide ou périmé (rien n'est lancé, elle le dit) ; étape en cours : la consigne de reprise de cette étape ; frontière d'étape : la consigne de l'étape suivante, journalisée une fois sous « relève » ; plus d'étape : renvoie au bilan ; la consigne dit le rôle d'une session neuve (elle fait cette étape elle-même, la marque faite et la commite sous l'accord, puis sous le lanceur finit son tour, sinon confie les suivantes à des sous-agents) et ce qu'elle dit d'abord à Soon, en deux lignes ; relancée dans le même état elle redit la même chose sans rien journaliser de plus ; bornée comme la consigne de handoff
+- fichiers : scripts/lib/takeover.sh, scripts/lib/handoff.sh, tests/integration/test_takeover.sh
+- test : tests/integration/test_takeover.sh, rouge tant que la commande manque : refus hors phase travail et sans accord valide, consigne à la frontière, reprise d'une étape en cours, plan fini, une seule ligne de journal par état, rôle dit sous le lanceur (PLUGIN_FORGE_ATELIER) et sans lui, borne tenue
+- vérification : bash tests/integration/test_takeover.sh && bash tests/integration/test_handoff.sh && bash tests/run-all.sh
+- commit : feat: relève d'une session neuve, sa consigne lue sur le disque (takeover)
+- statut : en cours
+
+### 2. Hook de réveil après /clear ou par le lanceur
+
+- but : hooks/scripts/wake.sh, câblé sur SessionStart (startup|clear) avec asyncRewake : dans un dépôt géré en phase travail sous accord valide, après un /clear — ou à l'ouverture par le lanceur (PLUGIN_FORGE_ATELIER) — il sort en code 2, son texte sur stderr : des faits lus sur le disque (plugin, phase, étape suivante, ligne d'accord et sa date, d'où vient la session, la commande forge.sh takeover et ce qu'elle contrôle), jamais un ordre, jamais au nom de Soon ; silence et sortie 0 hors dépôt géré, hors phase travail, sans accord valide, dans un sous-agent, une session claude -p (CLAUDE_CODE_ENTRYPOINT sdk…) ou du relais (PLUGIN_FORGE_RELAY, que relay pose), à l'ouverture ordinaire, et au-delà de trois réveils pour un même état (compteur sous .git/, hors de l'historique) ; chemin muet sur les seuls builtins de bash ; fail-open : une panne ne sort jamais en code 2
+- fichiers : hooks/scripts/wake.sh, hooks/hooks.json, scripts/lib/relay.sh, tests/hooks/test_wake.sh, tests/hooks/test_resume.sh, tests/integration/test_relay.sh
+- test : tests/hooks/test_wake.sh sur entrées simulées, rouge tant que le script manque : l'exemple à attraper et les exemples à laisser passer du cadrage, chaque cas de silence, le plafond de trois réveils, le texte (faits, pas d'ordre), la médiane du chemin muet sous 10 ms, le câblage asyncRewake dans hooks.json
+- vérification : bash tests/hooks/test_wake.sh && bash tests/hooks/test_resume.sh && bash tests/integration/test_relay.sh && bash tests/run-all.sh && claude plugin validate . --strict
+- commit : feat(hooks): réveil d'une session neuve après /clear ou par le lanceur
+- statut : à faire
+
+### 3. Frontière d'étape sous le lanceur : la session cède la place
+
+- but : sous le lanceur (PLUGIN_FORGE_ATELIER, le dossier d'exécution que le lanceur donne à ses sessions), forge.sh step done note la frontière atteinte par cette session (dépôt, session, étape) et dit de commiter puis de finir le tour ; hooks/scripts/yield.sh, sur Stop, pose alors la marque de relève que le lanceur lit — seulement si la frontière notée est celle de cette session et de ce dépôt, phase travail, accord valide, aucune étape en cours, arbre propre hors docs/memoire/, aucune tâche d'arrière-plan en cours ; il ne bloque jamais l'arrêt, n'écrit rien sans lanceur, et reste muet hors dépôt géré sur les seuls builtins de bash ; sans lanceur, step done garde sa ligne de frontière et ajoute qu'un /clear de Soon reprend seul
+- fichiers : hooks/scripts/yield.sh, hooks/hooks.json, scripts/lib/memory.sh, scripts/lib/handoff.sh, tests/hooks/test_yield.sh, tests/integration/test_handoff.sh
+- test : tests/hooks/test_yield.sh sur entrées simulées, rouge tant que le script manque : marque posée dans l'exemple à attraper ; aucune marque sans lanceur, au milieu d'une étape, avec une tâche d'arrière-plan, pour une autre session, arbre non commité, accord périmé ; sortie 0 partout, jamais de décision de blocage ; médiane du chemin muet sous 10 ms
+- vérification : bash tests/hooks/test_yield.sh && bash tests/integration/test_handoff.sh && bash tests/run-all.sh && claude plugin validate . --strict
+- commit : feat(hooks): à la frontière d'étape la session au repos cède la place, sous le lanceur
+- statut : à faire
+
+### 4. Lanceur atelier
+
+- but : scripts/atelier.sh ouvre claude dans le terminal de Soon et change de session à sa place : il donne à ses sessions un dossier d'exécution (PLUGIN_FORGE_ATELIER), surveille la marque de relève, ferme alors la session (SIGTERM, puis SIGKILL après un délai) et en ouvre une neuve dans le dossier du plugin que la marque nomme, avec les mêmes options sauf reprise d'une ancienne conversation et message de départ ; il retire ANTHROPIC_API_KEY et ANTHROPIC_AUTH_TOKEN de l'environnement des sessions et le dit, refuse de se lancer depuis l'intérieur de Claude (CLAUDECODE), plafonne ses relances par heure, s'arrête quand Soon quitte Claude ou quand la session neuve se ferme aussitôt ; forge.sh atelier-install [<dir>] pose le fichier du poste ${XDG_DATA_HOME:-~/.local/share}/plugin-forge/atelier (copie autonome, marquée de sa version, réécrite quand elle diffère) et, dans un dépôt géré, un ./atelier qui l'appelle, tenu hors de git par .git/info/exclude ; forge.sh inventory dit si le lanceur du poste est absent, à jour ou périmé
+- fichiers : scripts/atelier.sh, scripts/lib/atelier.sh, scripts/lib/inventory.sh, tests/integration/test_atelier.sh, tests/helpers/fake-claude.sh, tests/integration/test_create.sh
+- test : tests/integration/test_atelier.sh avec un faux claude dans le PATH, rouge tant que le lanceur manque : relance à la marque dans le dossier nommé, options rejouées sans reprise ni message, clés d'API retirées, refus sous CLAUDECODE, plafond de relances, arrêt quand claude se ferme sans marque, atelier-install (fichier du poste, ./atelier, exclusion git, réécriture d'une copie périmée), ligne de l'inventaire
+- vérification : bash tests/integration/test_atelier.sh && bash tests/run-all.sh
+- commit : feat: lanceur atelier, une session neuve à chaque frontière d'étape sans /clear
+- statut : à faire
+
+### 5. Modèle et faits de plateforme du changement de session
+
+- but : docs/MODELE.md dit le changement de session : M26 (bascule) nomme la relève d'une session neuve, le réveil et le lanceur de plugin-forge, et garde que rien ne vide le contexte de l'intérieur ni ne lit le transcript ; M25 et M8 disent ce qu'est un hook à réveil sur SessionStart (asyncRewake, code 2 qui réveille et ne bloque rien, fail-open, onFailure sans effet sur un hook d'arrière-plan) ; scripts/facts/facts.json porte les faits relus le 2026-12-09 — asyncRewake et son code 2, le délai qui s'y applique, l'entrée du hook Stop (background_tasks, stop_hook_active), les raisons de SessionEnd, CLAUDECODE, CLAUDE_CODE_SESSION_ID mis à jour par /clear — avec une sonde gratuite quand il y en a une (le validateur accepte asyncRewake), sinon « à vérifier » avec son secours ; check et le contrôle de forme acceptent le hook de réveil
+- fichiers : docs/MODELE.md, scripts/facts/facts.json, scripts/lib/check.sh, tests/components-form.sh, tests/static/test_model.sh, tests/static/test_facts.sh, tests/integration/test_check.sh
+- test : tests/static/test_model.sh et tests/static/test_facts.sh, rouges d'abord : la règle de bascule sans la relève ni ses sources, un fait cité absent de la base ; tests/integration/test_check.sh : un hook de réveil d'essai bien formé ne fait aucun écart, un hook SessionStart qui se dit fail-closed reste un écart
+- vérification : bash tests/static/test_model.sh && bash tests/static/test_facts.sh && bash tests/integration/test_check.sh && bash scripts/forge.sh facts check && bash scripts/forge.sh check . && bash tests/run-all.sh
+- commit : feat(modele): changement de session dans la règle de bascule, faits de plateforme du réveil
+- statut : à faire
+
+### 6. Parcours et skills : /clear reprend seul, le lanceur enchaîne
+
+- but : docs/PARCOURS.md, section 4, dit le changement de session : sans lanceur le travail continue une étape par sous-agent et un /clear de Soon reprend seul ; sous le lanceur une session fait une étape, la commite et finit son tour ; une session réveillée lance forge.sh takeover et suit sa consigne ; après l'accord, forge.sh atelier-install <dir> pose le lanceur, et le bilan donne la ligne d'alias ; les règles clés de new et de change (« One context, one step ») le disent en une phrase ; le pied du point de reprise (hooks/scripts/resume.sh) nomme forge.sh takeover, dans sa borne de 4 000 octets
+- fichiers : docs/PARCOURS.md, skills/new/SKILL.md, skills/change/SKILL.md, hooks/scripts/resume.sh, tests/static/test_parcours.sh, tests/static/test_skills.sh, tests/hooks/test_resume.sh
+- test : tests/static/test_parcours.sh, rouge tant que le parcours et les deux skills ne disent pas la relève, le /clear qui reprend seul et le lanceur ; tests/hooks/test_resume.sh, rouge tant que le point de reprise ne nomme pas forge.sh takeover
+- vérification : bash tests/static/test_parcours.sh && bash tests/static/test_skills.sh && bash tests/hooks/test_resume.sh && bash scripts/forge.sh triggers . && bash scripts/forge.sh cost . && bash tests/run-all.sh
+- commit : feat(skills): changement de session dans le parcours — /clear reprend seul, le lanceur enchaîne
+- statut : à faire
+
+### 7. Essai réel du changement de session
+
+- but : sous le « Oui » plafonné du cadrage : 8 sessions Claude réelles au plus, dans tmux, environnement nettoyé, sur l'abonnement, sans clé API, plugin chargé par --plugin-dir, dans un plugin jetable sous /tmp sans dépôt distant (plan de deux étapes minuscules, accord posé par l'outil d'essai) ; d'abord /clear puis le lanceur avec un modèle léger, ensuite avec le modèle du poste ; le compte rendu docs/essais/releve-<date>.md dit pour chaque session ce qui a été fait et vu (réveil, relève, étape faite et commitée, session suivante), les jetons lus quand ils sont lisibles, et ce qui n'a pas marché ; si la session neuve hésite, le texte du réveil est corrigé — ses tests avec — et l'essai repris dans le plafond ; les faits vus sont datés dans la base, les autres restent « à vérifier »
+- fichiers : docs/essais/, tests/real/trial.sh, hooks/scripts/wake.sh, scripts/lib/takeover.sh, tests/hooks/test_wake.sh, scripts/facts/facts.json
+- test : aucun — essai réel, non rejouable sans session ; preuve : le compte rendu et la trace du plugin jetable (journal, git log) gardée avec lui
+- vérification : bash tests/run-all.sh && bash scripts/forge.sh facts check
+- commit : docs(essais): essai réel du changement de session
+- statut : à faire
+
+### 8. Documentation et vérifications finales
+
+- but : le README dit le changement de session : ce que fait /clear dans un dépôt géré en cours de travail, le lanceur (fichier du poste, ./atelier, la ligne d'alias pour la config NixOS, les options passées à claude), ce qui ne démarre jamais seul, les garde-fous, les limites connues (jugement de la session neuve, comportements vus avec la version relevée, question « dossier de confiance ») et ce que l'essai réel a montré ; le CHANGELOG porte la nouveauté ; conditions de fin vérifiées
+- fichiers : README.md, CHANGELOG.md, tests/integration/test_self.sh
+- test : tests/integration/test_self.sh, rouge tant que le README ne dit pas forge.sh takeover, forge.sh atelier-install, le /clear qui reprend seul et les limites du réveil
+- vérification : bash tests/integration/test_self.sh && bash tests/run-all.sh && claude plugin validate . --strict && bash scripts/forge.sh check . && bash scripts/forge.sh triggers . && bash scripts/forge.sh cost . && bash scripts/forge.sh memory-check .
+- commit : docs: changement de session dans le README et le CHANGELOG
+- statut : à faire
 
 ## Hypothèses et risques
 
-- hypothèse : pas de nouvelle version dans cette PR : la publication de 0.1.1 reste à /plugin-forge:release, sur demande
+- hypothèse : pas de nouvelle version dans cette PR : la publication de 0.2.0 reste à /plugin-forge:release, sur demande ; le CHANGELOG reçoit la nouveauté sous une entrée non publiée si le modèle l'admet, sinon sous l'entrée en cours
+- hypothèse : plugin-forge n'est pas installé sur ce poste (absent de enabledPlugins) : l'essai réel le charge par --plugin-dir ; les hooks n'agiront dans les sessions de Soon qu'une fois le plugin installé
+- risque : la reprise seule dépend du jugement de la session neuve : elle peut demander une confirmation au lieu de reprendre ; repli : elle dit où on en est et un mot de Soon suffit ; l'essai réel le mesure
+- risque : le réveil (asyncRewake, code 2) est documenté ; la fermeture propre de claude sur SIGTERM et CLAUDE_CODE_ENTRYPOINT ne le sont pas : vus par plugin-appforge sur Claude Code 2.1.337 ; si la plateforme change, le lanceur ne relance plus et le repli est /clear
+- risque : l'essai réel ouvre de vraies sessions depuis cette session (tmux) : 8 au plus, dans /tmp, sans dépôt distant ni clé API ; il peut montrer qu'un texte de réveil doit être réécrit
+- hypothèse : étape 1 : PLUGIN_FORGE_ATELIER, que lit forge.sh takeover, est une cinquième variable d'environnement de l'outil ; tests/lib.sh la retire pour toute la suite et tests/static/test_independence.sh la liste et prouve ce retrait — deux fichiers hors de ceux de l'étape, touchés parce que ce contrôle rougissait ; aucune assertion retirée
+- hypothèse : étape 1 : un état de relève = plan, étape, statut — d'où vient la session n'en fait pas partie ; plus d'étape à faire, la relève ne journalise rien, comme handoff, et tient en une ligne « relève — session neuve, … — plan fini … »
 
 ## Gestes sortants
 
-- branche fix/market-install-block poussée sur soonlysoul/plugin-forge
-- pull request fix/market-install-block → main sur soonlysoul/plugin-forge, corps : le plan et le bilan
+- branche feat/releve-session poussée sur soonlysoul/plugin-forge
+- pull request feat/releve-session → main sur soonlysoul/plugin-forge, corps : le plan et le bilan
+- essai réel : 8 sessions Claude au plus sur l'abonnement de Soon, dans tmux, dans un plugin jetable sous /tmp — rien n'en sort
 
 ## Écarts après l'accord
 
-- 2026-12-09 : ligne d'accord inscrite par la commande que Soon a envoyée mot pour mot dans la conversation, le hook d'accord n'étant pas chargé
+- aucun
