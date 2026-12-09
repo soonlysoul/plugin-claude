@@ -133,7 +133,8 @@ foot="When the work on this plugin goes on, it goes on from this point:
 - The disk is the authority, not the memory of an earlier conversation: the state is in $root/docs/memoire/, and \`forge.sh resume $root\` says it again.
 - Nothing recorded is asked again: \`forge.sh cadrage-pending $root\` lists the only questions left.
 - The method is $plugin/docs/PARCOURS.md: read it and go on at the phase named above. The tool is $plugin/scripts/forge.sh; each fact is written as it falls (run, journal, decide, plan-note).
-- One context does one step of the plan: at a step boundary the next step goes to a fresh context — \`forge.sh handoff $root\` says how."
+- One context does one step of the plan: at a step boundary the next step goes to a fresh context — \`forge.sh handoff $root\` says how.
+- A session that a /clear of Soon's or the launcher has just opened, where the autonomous work is under way under a valid approval, takes over with \`forge.sh takeover $root\`, which checks both again and gives the brief of the step."
 # The resume point takes what the frame leaves of the bound: the instructions are never the part cut.
 size room "$head" "$more" "$foot"
 room=$((3990 - room))

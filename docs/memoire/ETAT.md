@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 6. Parcours et skills : /clear reprend seul, le lanceur enchaîne
-- dernière vérification verte : 2026-12-09, étape 5
+- étape suivante : 7. Essai réel du changement de session
+- dernière vérification verte : 2026-12-09, étape 6
 - mis à jour : 2026-12-09
 
 ## Blocages ouverts

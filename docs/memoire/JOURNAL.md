@@ -200,3 +200,16 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 5 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | 5 | lecture de la suite rouge | - | les 4 échecs sont des mesures de latence de tests/hooks/test_yield.sh, 10 à 13 ms pour 10 ms, sous la charge d'une autre suite lancée sur le poste (charge moyenne 15 sur 8 cœurs) ; relancé seul : 4 à 
 2026-12-09 | 5 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 6 donnée à un contexte neuf : Parcours et skills : /clear reprend seul, le lanceur enchaîne
+2026-12-09 | 6 | bash tests/static/test_parcours.sh | 1 | règles du parcours : gestes sous accord valide, un contexte par étape, changement de session : 54 réussis, 40 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/static/test_skills.sh | 1 | skills : 143 réussis, 13 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/hooks/test_resume.sh | 1 | hook de reprise : 148 réussis, 13 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/static/test_parcours.sh | 0 | règles du parcours : gestes sous accord valide, un contexte par étape, changement de session : 94 réussis, 0 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/static/test_skills.sh | 0 | skills : 156 réussis, 0 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/hooks/test_resume.sh | 0 | hook de reprise : 161 réussis, 0 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 6 | claude plugin validate . --strict | 0 | ✔ Validation passed
+2026-12-09 | 6 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-09 | 6 | bash scripts/forge.sh cost . | 0 | coût permanent : 743 tokens (seuil 1000), inchangé — 743 avant l'étape ; à l'appel : new 2200 → 2500, change 2400 → 2700, sous l'alerte de 5000
+2026-12-09 | 6 | lecture de bash scripts/forge.sh triggers . | - | sortie 1 avant comme après l'étape, même texte : les écarts viennent de skills installés sur le poste (~/.claude/plugins/cache) qui citent les mêmes phrases ; sans eux (PLUGIN_FORGE_SKILL_DIRS vide, c
+2026-12-09 | 6 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

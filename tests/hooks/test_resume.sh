@@ -110,6 +110,17 @@ has "consigne : rien de consigné n'est redemandé" "$point" "forge.sh cadrage-p
 has "consigne : le parcours de plugin-forge, à la phase nommée" "$point" "$PLUGIN_ROOT/docs/PARCOURS.md"
 has "consigne : l'outil de plugin-forge" "$point" "$PLUGIN_ROOT/scripts/forge.sh"
 has "consigne : un contexte ne fait qu'une étape" "$point" "forge.sh handoff"
+# The takeover: the last instruction, one line, for the session a /clear or the launcher opened.
+takeover=$(grep -F 'forge.sh takeover' <<<"$point")
+same "consigne : la relève est nommée, sur une seule ligne" "$(grep -cF 'forge.sh takeover' <<<"$point")" "1"
+has "consigne : la relève — la commande et le dossier du plugin" "$takeover" "\`forge.sh takeover $d\`"
+has "consigne : la relève — pour une session qu'un /clear de Soon vient d'ouvrir" "$takeover" "a /clear of Soon's"
+has "consigne : la relève — ou que le lanceur vient d'ouvrir" "$takeover" "or the launcher has just opened"
+has "consigne : la relève — là où le travail autonome est en cours" "$takeover" "where the autonomous work is under way"
+has "consigne : la relève — sous un accord valide" "$takeover" "under a valid approval"
+has "consigne : la relève — la session prend la relève" "$takeover" "takes over with"
+same "consigne : la relève est la dernière ligne du point de reprise" "$(tail -n 1 <<<"$point")" "$takeover"
+same "consigne : une seule phrase" "$(grep -o '[.;:!?] ' <<<"$takeover " | grep -c '[.!?]')" "1"
 for source in resume clear compact fork; do
   run_hook "$HOOK" "$(session "$source" "$d")"
   expect_point "source $source : le même point de reprise, sortie 0"
@@ -223,6 +234,7 @@ has "repli sans l'outil : la phase, lue dans ETAT.md" "$HOOK_STDOUT" "- phase : 
 has "repli sans l'outil : l'étape suivante, lue dans ETAT.md" "$HOOK_STDOUT" "- étape suivante : 2. Skill review"
 has "repli sans l'outil : les blocages, lus dans ETAT.md" "$HOOK_STDOUT" "- gh introuvable : la PR attend"
 has "repli sans l'outil : les consignes restent" "$HOOK_STDOUT" "forge.sh cadrage-pending"
+has "repli sans l'outil : la relève reste nommée" "$HOOK_STDOUT" "\`forge.sh takeover $d\`"
 lacks "repli sans l'outil : aucune ligne à valeur vide" "$HOOK_STDOUT" "mode , phase"
 : >"$RESUME_TEST_LOOKUPS"
 run_hook "$HOOK" "$(compacting auto "$d")" "PATH=$empty"
@@ -298,6 +310,7 @@ for shift in "" x; do
   has "$label : la coupe est dite" "$HOOK_STDOUT" "é…"
   has "$label : les autres lignes restent" "$HOOK_STDOUT" "accord : valide"
   has "$label : les consignes restent" "$HOOK_STDOUT" "forge.sh handoff"
+  has "$label : la relève reste nommée, en dernière ligne" "$(tail -n 1 <<<"$HOOK_STDOUT")" "\`forge.sh takeover $big\`"
 done
 # An ETAT.md far beyond its form, read without the tool: lines and bytes are capped all the same.
 rm -rf "$big"; cp -R "$d" "$big"
@@ -308,6 +321,17 @@ expect_bounded "ETAT.md démesuré, lu sans l'outil : sortie bornée"
 has "ETAT.md démesuré : le début de l'état est là" "$HOOK_STDOUT" "- étape suivante : 2. Skill review"
 has "ETAT.md démesuré : la coupe renvoie au disque" "$HOOK_STDOUT" "docs/memoire/ETAT.md"
 has "ETAT.md démesuré : les consignes restent" "$HOOK_STDOUT" "forge.sh handoff"
+has "ETAT.md démesuré : la relève reste nommée, en dernière ligne" "$(tail -n 1 <<<"$HOOK_STDOUT")" "\`forge.sh takeover $big\`"
+# A plugin in a deep folder, its path over 200 bytes, and an oversized last fact: the instructions
+# name that folder five times and still come whole — the resume point takes what they leave.
+deep=$TMP/$(printf 'dossier-profond-%.0s' {1..12})/plugin-essai
+mkdir -p "$(dirname "$deep")"; cp -R "$d" "$deep"
+printf '2026-12-07 | 2 | bash tests/x.sh | 1 | %s\n' "$(printf 'é%.0s' {1..10000})" >>"$deep/docs/memoire/JOURNAL.md"
+run_hook "$HOOK" "$(session clear "$deep")"
+expect_bounded "dossier profond, dernier fait démesuré : sortie bornée"
+has "dossier profond : le point de reprise est là" "$HOOK_STDOUT" "étape suivante : 2. Skill review"
+has "dossier profond : les consignes restent" "$HOOK_STDOUT" "\`forge.sh handoff $deep\`"
+has "dossier profond : la relève reste nommée, en dernière ligne" "$(tail -n 1 <<<"$HOOK_STDOUT")" "\`forge.sh takeover $deep\`"
 # An oversized next step: the instructions for the summary stay bounded too.
 rm -rf "$big"; cp -R "$d" "$big"
 sed -i "s/^- étape suivante : .*/- étape suivante : 2. $(printf 'é%.0s' {1..9000})/" "$big/docs/memoire/ETAT.md"
