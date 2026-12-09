@@ -236,3 +236,4 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 8 | bash scripts/forge.sh cost . | 0 | reaudit : 100 en permanence, 860 à l'appel
 2026-12-09 | 8 | bash scripts/forge.sh memory-check . | 0 | mémoire en forme
 2026-12-09 | 8 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | livraison | gh pr create --repo soonlysoul/plugin-forge | 0 | PR #7 ouverte : feat/releve-session → main
