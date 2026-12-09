@@ -22,7 +22,7 @@
 - test : tests/hooks/test_wake.sh sur entrées simulées, rouge tant que le script manque : l'exemple à attraper et les exemples à laisser passer du cadrage, chaque cas de silence, le plafond de trois réveils, le texte (faits, pas d'ordre), la médiane du chemin muet sous 10 ms, le câblage asyncRewake dans hooks.json
 - vérification : bash tests/hooks/test_wake.sh && bash tests/hooks/test_resume.sh && bash tests/integration/test_relay.sh && bash tests/run-all.sh && claude plugin validate . --strict
 - commit : feat(hooks): réveil d'une session neuve après /clear ou par le lanceur
-- statut : à faire
+- statut : fait
 
 ### 3. Frontière d'étape sous le lanceur : la session cède la place
 
@@ -87,6 +87,10 @@
 - risque : l'essai réel ouvre de vraies sessions depuis cette session (tmux) : 8 au plus, dans /tmp, sans dépôt distant ni clé API ; il peut montrer qu'un texte de réveil doit être réécrit
 - hypothèse : étape 1 : PLUGIN_FORGE_ATELIER, que lit forge.sh takeover, est une cinquième variable d'environnement de l'outil ; tests/lib.sh la retire pour toute la suite et tests/static/test_independence.sh la liste et prouve ce retrait — deux fichiers hors de ceux de l'étape, touchés parce que ce contrôle rougissait ; aucune assertion retirée
 - hypothèse : étape 1 : un état de relève = plan, étape, statut — d'où vient la session n'en fait pas partie ; plus d'étape à faire, la relève ne journalise rien, comme handoff, et tient en une ligne « relève — session neuve, … — plan fini … »
+- hypothèse : étape 2 : l'état que compte le hook de réveil = l'étape suivante et son statut, sous une même ligne d'accord : un nouvel accord repart de 1 — sans cela un plan laissé à trois réveils rendrait muet le même numéro d'étape du plan suivant ; le compteur tient en trois lignes (état, nombre, ligne d'accord) ; le réveil est compté avant l'attente ; un compteur impossible à écrire, ou illisible pour son état, ne réveille rien
+- hypothèse : étape 2 : le hook se tait quand il ne peut pas dire juste : dossiers trop longs pour que la commande tienne dans les 2 000 octets (plutôt qu'une commande coupée), chemin qui porte un caractère de contrôle, numéro d'étape qui n'en est pas un, ligne d'accord qu'il ne sait pas citer ; une garde (trap EXIT) fait sortir en code 0 un script coupé sur le disque, que bash quitterait en code 2, celui du réveil
+- hypothèse : étape 2 : sous le lanceur le texte dit ce que fait le lanceur en général (il ferme une session à une frontière d'étape et en ouvre une neuve), pas qu'il a fermé la session précédente : le hook ne sait pas s'il y en avait une ; le texte de source clear renvoie au README et à docs/PARCOURS.md pour « le travail continue seul », que les étapes 6 et 8 restent à écrire
+- hypothèse : étape 2 : fichiers hors de la liste de l'étape — README.md, section Sécurité : « Quatre hooks » et un paragraphe sur hooks/scripts/wake.sh, parce que tests/integration/test_self.sh exige que chaque script de hook y soit nommé (l'étape 8 l'étoffe) ; tests/lib.sh et tests/static/test_independence.sh : la suite retire PLUGIN_FORGE_RELAY, PLUGIN_FORGE_WAKE_DELAY et CLAUDE_CODE_ENTRYPOINT, et le prouve ; tests/helpers/fake-claude.sh : le faux claude consigne la marque reçue ; forge.sh relay --dry-run montre PLUGIN_FORGE_RELAY=1 devant la commande
 
 ## Gestes sortants
 

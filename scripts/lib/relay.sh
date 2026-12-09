@@ -11,6 +11,8 @@
 # « -- » — permissions, model, plugin — are Soon's and reach claude as they are: a `claude -p` run
 # starts in Manual mode, where a session writes nothing unless something allows it.
 # No session identifier is read, kept or written: a session of the relay is never continued.
+# Each session carries PLUGIN_FORGE_RELAY=1 in its environment: the wake-up hook
+# (hooks/scripts/wake.sh) stays mute there — a session of the relay already has its brief.
 
 # What an option after « -- » may not undo, as the CLI reference lists the options: the session is
 # a new one, the relay sets its form and its cap, the hooks of the plugin — the guard — stay on.
@@ -142,7 +144,7 @@ cmd_relay() {
     brief=$(handoff_brief "$d" "$n")
     for arg in ${opts[@]+"${opts[@]}"}; do shown+=" $(relay_shown "$arg")"; done
     say "relais : à blanc (--dry-run) — rien n'est lancé, rien n'est écrit ; la première session serait, depuis $d :"
-    say "  claude -p <consigne de l'étape $n : $(cut_bytes "$(plan_title "$f" "$n")" 120) — $(grep -c '' <<<"$brief") lignes> --output-format json --max-budget-usd $budget$shown"
+    say "  PLUGIN_FORGE_RELAY=1 claude -p <consigne de l'étape $n : $(cut_bytes "$(plan_title "$f" "$n")" 120) — $(grep -c '' <<<"$brief") lignes> --output-format json --max-budget-usd $budget$shown"
     return 0
   fi
 
@@ -171,9 +173,10 @@ cmd_relay() {
     rank=$((rank + 1))
     if [[ $status == 'en cours' ]]; then say "relais : session $rank sur $max au plus — étape $n, déjà en cours, reprise : $title"
     else say "relais : session $rank sur $max au plus — étape $n : $title"; fi
-    # One fresh session, from the plugin's folder, nobody at its input. Its output is read here
-    # and kept nowhere: it carries the identifier of the session.
-    (cd "$d" && claude -p "$brief" --output-format json --max-budget-usd "$budget" ${opts[@]+"${opts[@]}"}) >"$out" </dev/null
+    # One fresh session, from the plugin's folder, nobody at its input, marked as a session of the
+    # relay for the hooks. Its output is read here and kept nowhere: it carries the identifier of
+    # the session.
+    (cd "$d" && PLUGIN_FORGE_RELAY=1 claude -p "$brief" --output-format json --max-budget-usd "$budget" ${opts[@]+"${opts[@]}"}) >"$out" </dev/null
     code=$?
     result=$(relay_result "$out")
     cost=$(jq -r '.total_cost_usd | select(type == "number")' <<<"${result:-null}" 2>/dev/null)

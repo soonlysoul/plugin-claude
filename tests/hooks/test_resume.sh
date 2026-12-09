@@ -62,8 +62,13 @@ marker=$TMP/avant; : >"$marker"
 
 echo "-- câblage"
 entry='{type: "command", command: "bash", args: ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/resume.sh"], timeout: 10, onFailure: "continue"}'
+# SessionStart carries a second entry, the wake-up hook (tests/hooks/test_wake.sh): resume.sh keeps
+# its own, the first one, alone in it and wired once, for every source.
 ok "hooks.json : resume.sh sur SessionStart, toutes les sources, forme exec, fail-open" jq -e "
-  .hooks.SessionStart == [{matcher: \"startup|resume|clear|compact|fork\", hooks: [$entry]}]" "$HOOKS_JSON"
+  .hooks.SessionStart[0] == {matcher: \"startup|resume|clear|compact|fork\", hooks: [$entry]}
+  and [.hooks.SessionStart[] | select(any(.hooks[]; .args == $entry.args))] == [.hooks.SessionStart[0]]" "$HOOKS_JSON"
+ok "hooks.json : SessionStart ne porte, après resume.sh, que le hook de réveil" jq -e '
+  [.hooks.SessionStart[].hooks[].args[0]] == ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/resume.sh", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/wake.sh"]' "$HOOKS_JSON"
 ok "hooks.json : resume.sh sur PreCompact, manuel et automatique, forme exec, fail-open" jq -e "
   .hooks.PreCompact == [{matcher: \"manual|auto\", hooks: [$entry]}]" "$HOOKS_JSON"
 ok "hooks.json : la garde et l'accord gardent leur place" jq -e '

@@ -9,6 +9,8 @@
 # - The announcement of the maximum cost before the first session, and --dry-run.
 # - One fresh session per step: the prompt is the brief of forge.sh handoff, the options given
 #   after « -- » arrive as they are, the costs are summed, no session identifier reaches the memory.
+# - Each session carries PLUGIN_FORGE_RELAY=1 in its environment, and the wake-up hook
+#   (hooks/scripts/wake.sh) stays mute there: a session of the relay already has its brief.
 # - Criterion « contexte c »: no next step before the boundary — a session that does not finish
 #   its step is followed by a session for the SAME step, then the step is blocked and the chain
 #   stops; the count is read on the disk, so it holds from one run of the relay to the next.
@@ -243,6 +245,7 @@ has "--dry-run : rien n'est lancé, et c'est dit" "$OUT" "rien n'est lancé"
 has "--dry-run : la ligne de commande de la première session" "$OUT" \
   " --output-format json --max-budget-usd 2 --permission-mode acceptEdits --allowedTools 'Bash(git diff *),Read'"
 has "--dry-run : … qui commence par claude -p et nomme l'étape" "$OUT" "claude -p <consigne de l'étape 1 : Charpente"
+has "--dry-run : … avec la marque que le relais donne à ses sessions" "$OUT" "  PLUGIN_FORGE_RELAY=1 claude -p <consigne de l'étape 1 : Charpente"
 lacks "--dry-run : la consigne est abrégée" "$OUT" "Instructions for the context"
 same "--dry-run : aucun appel" "$(calls)" "0"
 same "--dry-run : rien au journal, pas même la bascule" "$(grep -c '^[0-9]' "$m/JOURNAL.md")" "0"
@@ -269,6 +272,7 @@ expected=$(jq -nc '$ARGS.positional' --args -- -p --output-format json --max-bud
 for k in 1 2 3; do
   same "session $k : lancée depuis le dossier du plugin" "$(call "$k" .cwd)" "$d"
   same "session $k : claude -p, sortie JSON, plafond, puis les options de Soon telles quelles" "$(call "$k" '.args | del(.[1])')" "$expected"
+  same "session $k : marquée session du relais dans son environnement" "$(call "$k" '.env.PLUGIN_FORGE_RELAY')" "1"
   same "session $k : ni --continue ni --resume" "$(call "$k" '[.args[] | select(. == "--continue" or . == "-c" or . == "--resume" or . == "-r")] | length')" "0"
   same "session $k : sa consigne nomme une seule étape, l'étape $k" "$(named_step "$k")" "$k"
   has "session $k : la consigne est celle de l'étape $k" "$(prompt "$k" | head -n 1)" "consigne de l'étape $k "
@@ -476,6 +480,41 @@ same "un résultat en erreur (is_error), puis des sessions qui font leur étape 
 same "… au journal : le code de sortie, le coût lu, l'erreur dite" "$(facts "$f" relais | head -n 1)" \
   "relais | claude -p — session 1, étape 1 | 1 | coût 0.1 \$, erreur dite par la session ; étape 1 : à faire"
 same "… dernière ligne : son coût compte" "$(last "$OUT")" "relais : 4 session(s), coût total 0.7 \$"
+
+echo "-- le hook de réveil se tait dans une session du relais"
+# A session of the relay starts in what the wake-up hook waits for: a managed repository at work,
+# under a valid approval — and under the launcher when Soon runs the relay from one of its
+# sessions. The mark the relay gives its sessions keeps the hook mute: the session has its brief.
+WAKE="$SCRIPTS/wake.sh"
+COUNTER=.git/plugin-forge-reveil
+k=$base/plugin-reveil
+ready "$k" plugin-reveil
+git_init "$k"
+mkdir -p "$base/atelier"
+# woken <source> <cwd> [env assignments...]: the wake-up hook on a SessionStart input, without its wait.
+woken() {
+  local input
+  input=$(jq -nc --arg s "$1" --arg d "$2" '{session_id: "test", cwd: $d, hook_event_name: "SessionStart", source: $s}')
+  shift 2
+  run_hook "$WAKE" "$input" PLUGIN_FORGE_WAKE_DELAY=0 "$@"
+}
+play idle
+PLUGIN_FORGE_ATELIER="$base/atelier" relay "$k" --budget 2 --max 1 -- --permission-mode acceptEdits
+same "une session du relais est partie" "$(calls)" "1"
+mark=$(call 1 '.env.PLUGIN_FORGE_RELAY')
+same "elle porte PLUGIN_FORGE_RELAY=1" "$mark" "1"
+same "elle est partie du dossier du plugin" "$(call 1 .cwd)" "$k"
+# The hook, on the start of that session: its folder, the mark it received, the launcher's folder.
+woken startup "$(call 1 .cwd)" "PLUGIN_FORGE_RELAY=$mark" "PLUGIN_FORGE_ATELIER=$base/atelier"
+expect_silent_allow "au démarrage d'une session du relais, le hook de réveil se tait"
+woken clear "$(call 1 .cwd)" "PLUGIN_FORGE_RELAY=$mark"
+expect_silent_allow "… et après un /clear dans une telle session aussi"
+[[ ! -e $k/$COUNTER ]] && pass "… aucun réveil n'est compté" || fail "… aucun réveil n'est compté" "$(cat "$k/$COUNTER" 2>/dev/null | tr '\n' '|')"
+# The same start without the mark wakes the session up: the mark is what keeps the hook mute.
+woken startup "$(call 1 .cwd)" "PLUGIN_FORGE_ATELIER=$base/atelier"
+if [[ $HOOK_STATUS == 2 && -z $HOOK_STDOUT && $HOOK_STDERR == *"forge.sh takeover $k"* ]]; then pass "le contrôle mord : sans la marque, le même démarrage réveille la session"
+else fail "le contrôle mord : sans la marque, le même démarrage réveille la session" "exit $HOOK_STATUS ; stderr : ${HOOK_STDERR:0:300}"; fi
+rm -f "$k/$COUNTER"
 
 echo "-- aucun identifiant de session dans la mémoire"
 found=$(grep -rlE "$SESSION_MARK|session_id|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" "$base"/plugin-*/docs/memoire 2>/dev/null)

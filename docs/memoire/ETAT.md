@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 2. Hook de réveil après /clear ou par le lanceur
-- dernière vérification verte : 2026-12-09, étape 1
+- étape suivante : 3. Frontière d'étape sous le lanceur : la session cède la place
+- dernière vérification verte : 2026-12-09, étape 2
 - mis à jour : 2026-12-09
 
 ## Blocages ouverts

@@ -20,6 +20,17 @@ same "la suite retire PLUGIN_FORGE_ATELIER, que porte une session du lanceur" \
 defaults=$(grep -ohE '\$\{PLUGIN_FORGE_[A-Z_]+' "$PLUGIN_ROOT"/scripts/lib/*.sh | sort -u | tr -d '${' | tr '\n' ' ')
 same "l'outil ne lit la machine et sa session que par ces cinq variables" "$defaults" \
   "PLUGIN_FORGE_ATELIER PLUGIN_FORGE_HOME PLUGIN_FORGE_INSTALLED PLUGIN_FORGE_MARKETPLACE PLUGIN_FORGE_SKILL_DIRS "
+# The hooks read the session too: the folder of the project, and what the wake-up hook waits for —
+# the launcher's run folder, the mark of the relay, its own wait, the entry point of the session.
+# The suite takes each of them out for every test: run from a session of the launcher, of the
+# relay or of `claude -p`, the tests of the hooks say the same thing.
+session=$(grep -ohE '\$\{?(PLUGIN_FORGE|CLAUDE)_[A-Z_]+' "$PLUGIN_ROOT"/hooks/scripts/*.sh | tr -d '${' | sort -u | tr '\n' ' ')
+same "les hooks ne lisent leur session que par ces cinq variables" "$session" \
+  "CLAUDE_CODE_ENTRYPOINT CLAUDE_PROJECT_DIR PLUGIN_FORGE_ATELIER PLUGIN_FORGE_RELAY PLUGIN_FORGE_WAKE_DELAY "
+for var in $session; do
+  same "la suite retire $var, que les hooks lisent" \
+    "$(env "$var=$TMP/session" bash -c '. "$1/tests/lib.sh"; printf "%s" "${!2-}"' _ "$PLUGIN_ROOT" "$var")" ""
+done
 for file in "$PLUGIN_ROOT"/tests/*/test_*.sh; do
   grep -q 'helpers/forge.sh' "$file" || continue
   grep -qE '^isolate$' "$file" && pass "${file#"$PLUGIN_ROOT"/} s'isole" || fail "${file#"$PLUGIN_ROOT"/} s'isole" "appel « isolate » attendu"

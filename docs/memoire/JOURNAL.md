@@ -150,3 +150,12 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 1 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 181 réussis, 0 échoués, 0 sautés
 2026-12-09 | 1 | bash tests/run-all.sh | 0 | suite verte : 36 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | 1 | bash tests/run-all.sh | 0 | suite verte : 36 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 2 donnée à un contexte neuf : Hook de réveil après /clear ou par le lanceur
+2026-12-09 | 2 | bash tests/hooks/test_wake.sh | 1 | hook de réveil : 65 réussis, 234 échoués, 0 sautés
+2026-12-09 | 2 | bash tests/hooks/test_wake.sh | 1 | hook de réveil : 303 réussis, 1 échoués, 0 sautés
+2026-12-09 | 2 | bash tests/hooks/test_wake.sh | 0 | hook de réveil : 304 réussis, 0 échoués, 0 sautés
+2026-12-09 | 2 | tests/hooks/test_wake.sh, passage à 303 réussis, 1 échoué | - | seul échec : médiane du chemin muet à 11 ms pendant que la suite d'un autre plugin chargeait le poste (charge 13,9) ; rejoué poste calme : 3 ms, 304 réussis
+2026-12-09 | 2 | bash tests/run-all.sh | 0 | suite verte : 37 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 2 | bash tests/hooks/test_wake.sh | 0 | hook de réveil : 307 réussis, 0 échoués, 0 sautés
+2026-12-09 | 2 | bash tests/run-all.sh | 0 | suite verte : 37 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 2 | bash tests/run-all.sh | 0 | suite verte : 37 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

@@ -122,7 +122,7 @@ bash, git, jq et gh, avec les outils qui accompagnent bash (coreutils, sed, awk,
 
 ## Sécurité
 
-Trois hooks, chacun un script bash local, sans réseau, sur quatre événements.
+Quatre hooks, chacun un script bash local, sans réseau, sur quatre événements.
 
 **La garde** (`hooks/scripts/guard.sh`, `PreToolUse`) agit dans un dépôt géré — un dossier qui contient `docs/memoire/` — et dans une copie de la marketplace `soon`. Ailleurs elle reste inerte, en quelques millisecondes. Elle refuse, avec sa raison :
 
@@ -137,6 +137,8 @@ Dans son contexte elle échoue fermée : sans jq ou devant une entrée illisible
 **Le hook d'accord** (`hooks/scripts/accord.sh`, `PostToolUse` sur `AskUserQuestion`) inscrit dans `PLAN.md` le « Oui » de Soon à « Approuver le plan ? », avec sa date et l'empreinte du cadrage : un cadrage qui change ensuite rend l'accord périmé. Il échoue ouvert : sans la ligne, la garde continue de tout refuser.
 
 **Le hook de reprise** (`hooks/scripts/resume.sh`, `SessionStart` et `PreCompact`) lit `docs/memoire/` et imprime un texte borné — 60 lignes et 4 000 octets au plus — que la plateforme ajoute au contexte de la session ou, avant une compaction, aux consignes du résumé. Il n'écrit rien, nulle part. Hors d'un dépôt géré — pour lui, un dossier qui porte `docs/memoire/ETAT.md`, ou l'un de ses sous-dossiers — et une fois le travail terminé, il reste muet, sur les seuls builtins de bash, en moins de 10 ms. Il échoue ouvert : il ne bloque ni une session ni une compaction, et au pire n'imprime rien.
+
+**Le hook de réveil** (`hooks/scripts/wake.sh`, `SessionStart`, sources `startup` et `clear`) tourne en arrière-plan et réveille une session neuve là où le disque dit qu'un travail autonome est en cours : dans un dépôt géré en phase « travail », sous un accord valide, après un `/clear` — à l'ouverture d'une session, seulement si elle porte `PLUGIN_FORGE_ATELIER`, le dossier d'exécution d'un lanceur. Ce qu'il dit à la session tient en faits lus sur le disque — la phase, la ligne d'accord de `PLAN.md`, l'étape suivante, la commande `forge.sh takeover <dossier>`, qui recontrôle elle-même la phase et l'accord — : jamais un ordre, jamais au nom de Soon. Partout ailleurs il se tait : à l'ouverture ordinaire de `claude`, dans une session reprise, après une compaction ou un fork, dans un sous-agent, une session `claude -p` ou une session du relais, hors d'un dépôt géré et hors de la phase « travail » — sur les seuls builtins de bash — ; sans accord valide ; et au-delà de trois réveils pour un même état. Il n'écrit qu'un fichier, le compteur de ses réveils, `.git/plugin-forge-reveil` dans le dépôt géré, hors de l'historique. Il échoue ouvert : une panne ne réveille rien.
 
 **Limites.** La garde arrête un geste tapé par erreur, pas un contournement délibéré : elle ne suit ni un script qui pousse, ni un alias, ni un texte passé à un shell par un heredoc ; elle ne développe pas les variables ; tout dossier qui contient `docs/memoire/` compte comme géré. Les règles de protection de branche de GitHub restent la vraie barrière.
 

@@ -4,7 +4,9 @@
 # any model. It never reaches the real claude: it runs bash, jq, sed, and the forge.sh its prompt
 # names, nothing else.
 # The test drives it through the environment — the tool under test reads none of these:
-#   FAKE_CLAUDE_LOG     the file that receives one JSON record per call: {"cwd": …, "args": […]}
+#   FAKE_CLAUDE_LOG     the file that receives one JSON record per call: {"cwd": …, "args": […],
+#                       "env": {"PLUGIN_FORGE_RELAY": …}} — the mark its caller gave it in its
+#                       environment, null when it gave none
 #   FAKE_CLAUDE_MODE    what each call does: one word per call, the last one repeated
 #                         done    the step its prompt names, with forge.sh: step start, a red run,
 #                                 a green run, step done
@@ -22,7 +24,7 @@ set -u
 [[ -n ${FAKE_CLAUDE_LOG:-} ]] || { echo "fake claude: FAKE_CLAUDE_LOG is not set — a test double, driven by its test" >&2; exit 64; }
 
 # `--` after --args: an argument that starts with a dash is a string of the record, not an option of jq.
-jq -nc --arg cwd "$PWD" '{cwd: $cwd, args: $ARGS.positional}' --args -- "$@" >>"$FAKE_CLAUDE_LOG" || exit 64
+jq -nc --arg cwd "$PWD" '{cwd: $cwd, args: $ARGS.positional, env: {PLUGIN_FORGE_RELAY: $ENV.PLUGIN_FORGE_RELAY}}' --args -- "$@" >>"$FAKE_CLAUDE_LOG" || exit 64
 rank=$(grep -c '' "$FAKE_CLAUDE_LOG")
 
 # pick <list> <default>: the word of the list for this call, the last one when the list is shorter.
