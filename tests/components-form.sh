@@ -50,9 +50,10 @@ gaps_hooks() {
   while IFS=$'\x1f' read -r event matcher type command arg0 on_failure argc timeout; do
     [[ -n $event ]] || continue
     label="$event${matcher:+ [$matcher]}${arg0:+ ${arg0##*/}}"
-    # Nothing blocks a session at its start — exit code 2 and onFailure « block » are without
-    # effect there (fact hook-sessionstart-exit-2-proceeds): whatever its type, a hook on
-    # SessionStart is fail-open, and its entry says so.
+    # Nothing blocks a session at its start — exit code 2 and onFailure « block » block nothing
+    # there (fact hook-sessionstart-exit-2-proceeds), and on a hook that sets asyncRewake exit
+    # code 2 is the wake-up signal, not a block (M25): whatever its type, a hook on SessionStart is
+    # fail-open, and its entry says so — a wake-up hook like any other.
     [[ $event != SessionStart || $on_failure != block ]] \
       || echo "[hooks] $label : un hook SessionStart est fail-open — rien n'y bloque une session : onFailure « continue » attendu"
     # http, mcp_tool, prompt and agent hooks carry no script: the platform checks their form.

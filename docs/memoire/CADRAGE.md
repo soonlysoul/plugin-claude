@@ -13,6 +13,7 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - besoin mémoire à l'usage : quand le besoin d'un plugin l'exige, l'interview propose un état que le plugin tient pour ses utilisateurs ; le modèle dit où il vit, comment il est borné et comment il est testé — [dit] 2026-12-07
 - besoin marketplace : un skill qui gère la marketplace soon dans son ensemble : état du catalogue lu sur GitHub, ajout d'un plugin (même non géré par plugin-forge), mise à jour des entrées et des descriptions, retrait ou renommage d'un plugin, le catalogue lui-même (README, description) — [dit] 2026-12-08
 - correctif market-add : la ligne d'installation d'un plugin ajouté va dans le bloc d'installation du README du catalogue, pas après la dernière ligne « claude plugin install » du fichier (défaut vu au tri du 2026-12-09) ; correction dans une PR sur soonlysoul/plugin-forge — [dit] 2026-12-09
+- besoin changement de session : le changement de session de plugin-appforge, dans plugin-forge, pour repartir d'un contexte neuf : il suffit de taper /clear et le travail continue seul dans la session neuve ; encore mieux, sans avoir à taper /clear — [dit] 2026-12-09
 
 ## Utilisateurs
 
@@ -45,6 +46,11 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - publication de plugin-forge : dans ce plan : version 0.1.0, entrée au catalogue qui remplace plugin-plugin ; le renommage du dépôt plugin-claude en plugin-forge, les fusions et l'étiquette restent à Soon — [proposé] 2026-12-08
 - PR ouvertes du catalogue : #8 (description de plugin-motion) devient sans objet et se ferme ; #9 (plugin-appforge) est gardée, à fusionner par Soon avant la PR du tri — [proposé] 2026-12-08
 - retrait d'un plugin : entrée retirée, son nom renvoyé vers null (ou vers son successeur) dans renames ; le catalogue porte forceRemoveDeletedPlugins : true, les postes désinstallent le plugin retiré ; le bilan donne les commandes de désinstallation en secours — [dit] 2026-12-08
+- réveil : dans un dépôt géré en phase travail sous accord valide, un hook SessionStart à réveil (asyncRewake, code de sortie 2) met la session neuve au travail après un /clear de Soon, ou à l'ouverture par le lanceur ; son texte ne dit que des faits lus sur le disque et ne se fait jamais passer pour Soon ; jamais dans un sous-agent, une session claude -p ou une session du relais ; trois réveils au plus pour un même état ; à l'ouverture ordinaire de claude rien ne démarre seul, le point de reprise suffit — [proposé] 2026-12-09
+- relève : forge.sh takeover <dir>, la commande que lance la session réveillée : elle contrôle elle-même la phase et l'accord, dit où reprendre et donne la consigne de l'étape à une session neuve, qui fait cette étape elle-même, la marque faite et la commite sous l'accord ; hors phase travail ou sans accord valide elle ne lance rien et le dit — [proposé] 2026-12-09
+- changement de session sans lanceur : le travail autonome ne s'arrête jamais pour demander /clear : il continue une étape par sous-agent, comme aujourd'hui ; un /clear tapé par Soon à tout moment reprend seul, étape en cours comprise — [proposé] 2026-12-09
+- changement de session sous le lanceur : une session par étape : à la frontière d'étape, l'étape commitée, la session finit son tour ; un hook Stop pose la marque que le lanceur lit, jamais au milieu d'une étape ni tant qu'une tâche d'arrière-plan tourne ; le lanceur ferme la session (SIGTERM) et en ouvre une neuve dans le dossier du plugin, que le réveil met au travail ; il passe ses options à claude, retire les clés d'API payantes de l'environnement des sessions, s'arrête quand Soon quitte Claude, plafonne ses relances par heure et refuse de se lancer depuis l'intérieur de Claude — [proposé] 2026-12-09
+- seuil du changement de session : la frontière d'étape lue sur le disque, comme la bascule : aucune mesure du remplissage, le transcript n'est pas lu — [proposé] 2026-12-09
 
 ## Hors-périmètre
 
@@ -53,6 +59,8 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - secrets : aucun secret ni identifiant dans la mémoire — [dit] 2026-12-07
 - leçon contre le modèle : proposée au bilan comme évolution de `plugin-claude`, jamais appliquée directement — [dit] 2026-12-07
 - plugin-plugin : lu seulement, jamais modifié ; retiré de la marketplace soon dans ce plan, son nom renvoyé vers plugin-forge par renames ; son dépôt archivé par Soon — [dit] 2026-12-08
+- changement de session des plugins générés : hors de ce plan : le réveil et le lanceur servent les sessions de plugin-forge, donc tout plugin en cours de création ou de modification ; les donner aux plugins générés (sorte resume) serait un autre plan — [proposé] 2026-12-09
+- alias du lanceur : l'alias du lanceur dans la config NixOS reste le geste de Soon ; le bilan donne la ligne ; plugin-forge n'écrit rien dans la config du système — [proposé] 2026-12-09
 
 ## Critères de succès
 
@@ -71,6 +79,10 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - critère contexte d : un plugin d'essai généré reçoit les mêmes mécanismes, passe la validation stricte et sa propre suite — [dit] 2026-12-07
 - critère contexte e : si la mémoire à l'usage est retenue : un plugin d'essai la reçoit, bornée, avec le test de sa forme — [dit] 2026-12-07
 - critère contexte f : bash tests/run-all.sh vert, claude plugin validate . --strict vert, forge.sh check . sans écart, coût sous le budget, latence de la garde inchangée — [dit] 2026-12-07
+- critère relève a : tests/hooks/test_wake.sh : dans un dépôt géré en phase travail sous accord valide, SessionStart de source clear sort en code 2, le texte de réveil sur stderr ; hors dépôt géré, autre phase, accord absent ou périmé, sous-agent, claude -p, ouverture ordinaire : silence, sortie 0, chemin muet sous 10 ms — [proposé] 2026-12-09
+- critère relève b : tests/integration/test_atelier.sh, avec un faux claude : à la marque du hook Stop le lanceur ferme la session et en ouvre une neuve dans le dossier du plugin ; sans marque, quitter Claude arrête le lanceur — [proposé] 2026-12-09
+- critère relève c : essai réel : après /clear, puis sous le lanceur, une session neuve reprend seule l'étape suivante d'un plugin jetable, sans message de Soon ; compte rendu gardé sous docs/essais/ — [proposé] 2026-12-09
+- critère relève d : bash tests/run-all.sh vert, claude plugin validate . --strict vert, forge.sh check . sans écart, coût permanent sous 1 000 tokens, chemin muet de chaque nouveau hook sous 10 ms — [proposé] 2026-12-09
 
 ## Composants
 
@@ -91,6 +103,11 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - sondes de session : trois sortes de sondes de plus dans la base de faits : init-only (claude --init-only, aucune conversation), print-offline (claude -p vers une adresse locale fermée, clé factice, HOME isolé : aucune dépense possible) et help ; un fait sans sonde gratuite entre « à vérifier », avec son secours — [proposé] 2026-12-07
 - question de la mémoire à l'usage : le cadrage d'un plugin neuf porte la ligne « mémoire à l'usage : à demander », valeur recommandée « aucune » ; « relais payant » n'est demandé que si Soon veut la chaîne, et sans cette ligne relay refuse — [proposé] 2026-12-07
 - déclenchement du skill marketplace : sur demande seulement : /plugin-forge:marketplace, disable-model-invocation — [dit] 2026-12-08
+- lanceur : les deux : un fichier du poste, ${XDG_DATA_HOME:-~/.local/share}/plugin-forge/atelier, à qui Soon donne un alias dans sa config NixOS, et un ./atelier dans le dossier de chaque plugin géré, qui l'appelle, tenu hors de git — [dit] 2026-12-09
+- hook wake, à attraper : SessionStart de source clear dans un dépôt géré en phase travail, accord valide, étape 2 à faire : code 2, texte de réveil qui nomme l'étape, l'accord daté et forge.sh takeover — [proposé] 2026-12-09
+- hook wake, à laisser passer : SessionStart de source startup dans le même dépôt, sans lanceur : silence, sortie 0 ; hors dépôt géré : silence, sortie 0, moins de 10 ms — [proposé] 2026-12-09
+- hook yield, à attraper : Stop sous le lanceur, frontière d'étape atteinte par cette session, aucune tâche d'arrière-plan : la marque de relève est posée pour le lanceur, sortie 0, l'arrêt n'est jamais bloqué — [proposé] 2026-12-09
+- hook yield, à laisser passer : Stop sans lanceur, ou au milieu d'une étape, ou une tâche d'arrière-plan en cours : aucune marque, silence, sortie 0 ; hors dépôt géré : moins de 10 ms — [proposé] 2026-12-09
 
 ## Langue
 
@@ -115,3 +132,5 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - livraison du contexte : une PR sur soonlysoul/plugin-claude dont le corps reprend le plan et le bilan ; départ de la branche ccr-1d15b1e4-uabpsb tant que la PR #1 n'est pas fusionnée — [dit] 2026-12-07
 - branche de livraison : travail sur une branche neuve feat/contexte-bascule partie de ccr-1d15b1e4-uabpsb ; PR vers ccr-1d15b1e4-uabpsb tant que la PR #1 n'est pas fusionnée ; si la plateforme refuse une autre branche, repli : push sur ccr-1d15b1e4-uabpsb et section ajoutée au corps de la PR #1 — [proposé] 2026-12-07
 - version : reste 0.1.0, non publiée ; le CHANGELOG est complété sous cette entrée — [proposé] 2026-12-07
+- essai réel du changement de session : « Oui », plafonné : 8 sessions Claude réelles au plus, dans tmux, sur l'abonnement de Soon, sans clé API ni dépense en dollars, dans un plugin jetable sous /tmp sans dépôt distant ; /clear puis lanceur, modèle léger puis modèle du poste ; compte rendu gardé dans le dépôt — [dit] 2026-12-09
+- faits de plateforme du changement de session : relus dans la documentation du 2026-12-09 : asyncRewake et son code 2 qui réveille une session au repos, sources de SessionStart, entrée du hook Stop (background_tasks), CLAUDECODE et CLAUDE_CODE_SESSION_ID ; chacun entre dans scripts/facts/facts.json, avec sa sonde gratuite quand il y en a une, sinon « à vérifier » avec son secours ; l'essai réel dit ce qui a été vu — [proposé] 2026-12-09

@@ -59,6 +59,102 @@ FACTS
 ok "un fait à vérifier que la documentation dit porte son secours" jq -e '
   [.[] | select(.status == "to-verify" and (.source | startswith("https://code.claude.com/docs/en/")))]
   | length >= 10 and all(.[]; .statement | contains("Fallback:"))' "$BASE"
+# The facts of the change of session (M8, M25, M26): the wake-up of a fresh session, the Stop hook
+# that gives way, the launcher. What a free probe proves is verified — the validator knows
+# `asyncRewake`, the platform enforces its timeout and runs it at each SessionStart, a hook process
+# carries CLAUDECODE. What takes a model turn, a /clear, an interactive session or a signal stays
+# to-verify, with its fallback — a probe may still show the part of it that is free. What was only
+# seen is not sourced to the documentation: it says where it was seen — on this machine —, and
+# names no other plugin. A real session dates what it sees; the statuses stay what a free probe allows.
+SWITCH=""
+while read -r id kind status; do
+  SWITCH+="${SWITCH:+ }$id"
+  same "fait du changement de session $id : sonde $kind, $status" \
+    "$(jq -r --arg id "$id" '.[] | select(.id == $id) | "\(.probe.command // "aucune") \(.status)"' "$BASE")" "$kind $status"
+done <<'FACTS'
+hook-async-rewake-field validate-json verified
+hook-async-rewake-timeout print-offline verified
+hook-async-rewake-sessionstart print-offline verified
+hook-env-claudecode init-only verified
+hook-async-rewake-wakes print-offline to-verify
+hook-env-entrypoint print-offline to-verify
+hook-stop-input print-offline to-verify
+hook-sessionend-reasons print-offline to-verify
+hook-wake-text-facts-not-order aucune to-verify
+hook-sessionstart-not-in-subagent aucune to-verify
+context-bash-tool-session-env aucune to-verify
+context-clear-starts-new-session aucune to-verify
+cli-sigterm-ends-session aucune to-verify
+FACTS
+ids=$(jq -Rc 'split(" ")' <<<"$SWITCH")
+ok "chaque fait à vérifier du changement de session porte son secours, documenté ou non" jq -e --argjson ids "$ids" '
+  [.[] | select(.id as $id | $ids | index($id)) | select(.status == "to-verify")]
+  | length == 9 and all(.[]; .statement | contains("Fallback:"))' "$BASE"
+ok "un fait acquis du changement de session a sa source dans la documentation et sa sonde" jq -e --argjson ids "$ids" '
+  [.[] | select(.id as $id | $ids | index($id)) | select(.status == "verified")]
+  | length == 4 and all(.[]; (.source | startswith("https://code.claude.com/docs/en/")) and has("probe"))' "$BASE"
+SEEN="hook-wake-text-facts-not-order hook-sessionstart-not-in-subagent cli-sigterm-ends-session"
+seen=$(jq -Rc 'split(" ")' <<<"$SEEN")
+ok "un fait seulement vu n'a pas la documentation pour source, et dit où il a été vu" jq -e --argjson ids "$seen" '
+  [.[] | select(.id as $id | $ids | index($id))]
+  | length == 3 and all(.[]; (.source | startswith("https://") | not) and (.source | contains("on this machine"))
+      and (.statement | contains("Seen on this machine")))' "$BASE"
+ok "la variable d'entrée, non documentée : sa sonde pour source, la valeur interactive dite vue" jq -e '
+  .[] | select(.id == "hook-env-entrypoint")
+  | (.source | startswith("probe, Claude Code ")) and (.statement | contains("seen on this machine"))' "$BASE"
+same "aucun fait du changement de session ne nomme un autre plugin" \
+  "$(jq -r --argjson ids "$ids" '.[] | select(.id as $id | $ids | index($id)) | select([.statement, .source] | any(test("plugin-(?!sonde|forge)[a-z]"))) | .id' "$BASE")" ""
+# The fallbacks are what the tool does: the takeover, the relay's own mark, the launcher's SIGKILL.
+has_fallback() { # <id> <needle>
+  ok "le secours de $1 : « $2 »" jq -e --arg id "$1" --arg n "$2" '.[] | select(.id == $id) | .statement | split("Fallback:")[1] // "" | contains($n)' "$BASE"
+}
+has_fallback hook-async-rewake-wakes "forge.sh takeover"
+has_fallback hook-wake-text-facts-not-order "resume point"
+has_fallback hook-sessionstart-not-in-subagent "agent_id"
+has_fallback hook-env-entrypoint "PLUGIN_FORGE_RELAY"
+has_fallback hook-stop-input "background_tasks"
+has_fallback hook-sessionend-reasons "nothing is wired on SessionEnd"
+has_fallback context-bash-tool-session-env "lays no mark"
+has_fallback context-clear-starts-new-session "on the disk"
+has_fallback cli-sigterm-ends-session "SIGKILL"
+has "… forge.sh takeover, une commande que l'outil connaît" "$(bash "$FORGE" help 2>&1)" "  takeover "
+ok "… PLUGIN_FORGE_RELAY, que le relais pose sur ses sessions" grep -q 'PLUGIN_FORGE_RELAY=1 claude -p' "$PLUGIN_ROOT/scripts/lib/relay.sh"
+ok "… SIGKILL, que le lanceur envoie après le délai" grep -q 'kill -s KILL' "$PLUGIN_ROOT/scripts/atelier.sh"
+ok "… agent_id, devant lequel le hook à réveil se tait" grep -q '"agent_id"' "$PLUGIN_ROOT/hooks/scripts/wake.sh"
+# The probes say what they prove. The validator: one hook that sets asyncRewake to true passes,
+# one that sets it to a string is reported — the field is read, not skipped as an unknown key.
+ok "la sonde de asyncRewake : un hook SessionStart à true, avec timeout et onFailure, un autre à une chaîne" jq -e '
+  .[] | select(.id == "hook-async-rewake-field") | .probe.files["hooks/hooks.json"] | fromjson | [.hooks.SessionStart[].hooks[]]
+  | any(.[]; .asyncRewake == true and (.timeout | type == "number") and .onFailure == "continue")
+    and any(.[]; .asyncRewake | type == "string")' "$BASE"
+same "… sortie 1, un seul avertissement, sur le second" \
+  "$(jq -r '.[] | select(.id == "hook-async-rewake-field") | "\(.probe.expect.exit) \(.probe.expect.jq | contains("expected boolean") and contains("hooks.SessionStart.1.hooks.0"))"' "$BASE")" "1 true"
+# The timeout: the same script, the same timeout, one hook async and one asyncRewake.
+ok "la sonde du délai : même script, même timeout, un hook async et un hook asyncRewake" jq -e '
+  .[] | select(.id == "hook-async-rewake-timeout") | .probe.files["hooks/hooks.json"] | fromjson | [.hooks.SessionStart[].hooks[]]
+  | length == 2 and (map(.timeout) | unique | length) == 1 and (map(.args[0]) | unique | length) == 1
+    and any(.[]; .async == true and (has("asyncRewake") | not)) and any(.[]; .asyncRewake == true and (has("async") | not))' "$BASE"
+ok "la sonde du réveil : un hook SessionStart asyncRewake qui sort 2, et la session passe à son message" jq -e '
+  .[] | select(.id == "hook-async-rewake-wakes")
+  | (.probe.files["hooks/hooks.json"] | fromjson | any(.hooks.SessionStart[].hooks[]; .asyncRewake == true))
+    and (.probe.expect.jq | contains("exit_code") and contains("UserPromptSubmit"))
+    and (.statement | contains("Documentation only for the wake-up itself"))' "$BASE"
+ok "la sonde de CLAUDECODE lit l'environnement d'un hook" jq -e '
+  .[] | select(.id == "hook-env-claudecode") | (.probe.files | to_entries | any(.value | contains("env.CLAUDECODE")))
+    and (.probe.expect.jq | contains("== \"1\""))' "$BASE"
+ok "la sonde de l'entrée d'une session claude -p attend le préfixe sdk, que les hooks lisent" jq -e '
+  .[] | select(.id == "hook-env-entrypoint") | .probe.expect.jq | contains("startswith(\"sdk\")")' "$BASE"
+for hook in wake yield; do
+  ok "… comme hooks/scripts/$hook.sh" grep -q 'CLAUDE_CODE_ENTRYPOINT:-} [!=]= sdk\*' "$PLUGIN_ROOT/hooks/scripts/$hook.sh"
+done
+ok "la sonde du hook Stop ne prouve que StopFailure, et l'énoncé le dit" jq -e '
+  .[] | select(.id == "hook-stop-input")
+  | (.probe.expect.jq | contains("StopFailure")) and (.statement | contains("Documentation only for the Stop input"))' "$BASE"
+# What the documentation said of onFailure on a background hook is said by the fact that was
+# there, completed — not by a second fact.
+ok "hook-on-failure : sans effet sur un hook d'arrière-plan, async ou asyncRewake" jq -e '
+  .[] | select(.id == "hook-on-failure") | .status == "verified" and (.statement | contains("`async` or `asyncRewake`"))' "$BASE"
+same "… un seul fait le dit" "$(jq '[.[] | select(.statement | test("onFailure.*no effect|no effect.*onFailure"))] | length' "$BASE")" 1
 # The facts of the catalogue soon (M27). What strict validation accepts or refuses in marketplace.json
 # is probed for free; what a machine does when its copy of the marketplace picks up a change takes a
 # real update, so it stays to-verify, and its fallback is the commands forge.sh market-commands prints.

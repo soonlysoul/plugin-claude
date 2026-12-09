@@ -74,10 +74,17 @@ for skill in new change; do
   for ref in "${REFS[@]}"; do has "skill $skill : lit $ref" "$text" "\${CLAUDE_PLUGIN_ROOT}/$ref"; done
   has "skill $skill : la question de l'accord, mot pour mot" "$text" "Approuver le plan ?"
   has "skill $skill : la reprise en fait partie" "$text" "forge.sh resume"
-  # The two cases and the switch are pinned in test_parcours.sh.
+  # The two cases, the switch and the session change are pinned in test_parcours.sh.
   has "skill $skill : sans AskUserQuestion, l'accord sur le disque décide" "$text" "Without \`AskUserQuestion\`"
   has "skill $skill : sans AskUserQuestion ni accord valide, rien n'est commité" "$text" "commit nothing, push nothing"
+  has "skill $skill : la relève d'une session réveillée en fait partie" "$text" "forge.sh takeover <dir>"
+  has "skill $skill : le lanceur se pose avec l'outil" "$text" "forge.sh atelier-install <dir>"
 done
+# new and change say the session change with the same words: the key rule « One context, one
+# step » is one text, whatever its number.
+switch_rule() { awk '/^## / { n++ } n == 1 && /^[0-9]+\. \*\*One context, one step/ { sub(/^[0-9]+\. /, ""); print }' "$PLUGIN_ROOT/skills/$1/SKILL.md" 2>/dev/null; }
+[[ -n $(switch_rule new) ]] && same "skills new et change : la même règle clé « One context, one step »" "$(switch_rule change)" "$(switch_rule new)" \
+  || fail "skills new et change : la même règle clé « One context, one step »" "règle introuvable dans skills/new/SKILL.md"
 
 # The approval, as accord.sh and guard.sh read it.
 if [[ -s $PLUGIN_ROOT/docs/QUESTIONS.md ]]; then
@@ -103,6 +110,9 @@ if [[ -s $PLUGIN_ROOT/docs/PARCOURS.md ]]; then
   has "PARCOURS : le dépôt neuf porte un README seul sur main" "$text" "gh repo create soonlysoul/<nom> --private --add-readme"
   has "PARCOURS : la mise au modèle en commits séparés" "$text" "forge.sh conform <dir> --commit"
   has "PARCOURS : les gestes qui restent à Soon" "$text" "These stay Soon's"
+  has "PARCOURS : la relève d'une session réveillée" "$text" "forge.sh takeover <dir>"
+  has "PARCOURS : le lanceur se pose avec l'outil" "$text" "forge.sh atelier-install <dir>"
+  has "PARCOURS : le /clear de Soon reprend seul" "$text" "the work goes on alone"
 fi
 
 # What each skill must keep after a compaction.
@@ -115,9 +125,15 @@ rule() { # <skill> <label> <needle>, read in the key rules alone
 rule new "le disque fait foi" "ETAT.md"
 rule new "jamais de réponse remplie par Claude" "never fill in the answer"
 rule new "jamais de test contourné" "Never weaken, skip or disable a test"
+rule new "la relève d'une session réveillée" "forge.sh takeover <dir>"
+rule new "sous le lanceur : commiter l'étape, puis finir le tour" "commit the step, then end the turn"
+rule new "jamais d'arrêt pour demander un /clear" "never stop to ask for a \`/clear\`"
 rule change "l'audit d'abord" "AUDIT.md"
 rule change "la mise au modèle en commits séparés et premiers" "chore(modele)"
 rule change "jamais de test contourné" "Never weaken, skip or disable a test"
+rule change "la relève d'une session réveillée" "forge.sh takeover <dir>"
+rule change "sous le lanceur : commiter l'étape, puis finir le tour" "commit the step, then end the turn"
+rule change "jamais d'arrêt pour demander un /clear" "never stop to ask for a \`/clear\`"
 rule check "lecture seule" "Read-only"
 rule release "sur demande explicite" "explicit"
 rule release "étiquette et fusions restent à Soon" "never merge, never tag"

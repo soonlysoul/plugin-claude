@@ -46,6 +46,21 @@
             "onFailure": "continue"
           }
         ]
+      },
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/wake.sh"
+            ],
+            "timeout": 30,
+            "onFailure": "continue",
+            "asyncRewake": true
+          }
+        ]
       }
     ],
     "PreCompact": [
@@ -57,6 +72,21 @@
             "command": "bash",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/resume.sh"
+            ],
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/yield.sh"
             ],
             "timeout": 10,
             "onFailure": "continue"

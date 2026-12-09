@@ -401,7 +401,7 @@ red_then_green() {
     END { exit !green }' "$1/$MEMORY/JOURNAL.md"
 }
 
-# @cmd step <dir> <start|done|block> <n> [raison] — change le statut d'une étape ; « done » exige un test vu rouge puis vert au journal, et annonce la frontière d'étape quand il en reste une à faire (forge.sh handoff)
+# @cmd step <dir> <start|done|block> <n> [raison] — change le statut d'une étape ; « done » exige un test vu rouge puis vert au journal, et annonce la frontière d'étape quand il en reste une à faire (forge.sh handoff) ; sous le lanceur (PLUGIN_FORGE_ATELIER) il y note la frontière que cette session atteint, et dit de commiter puis de finir le tour
 cmd_step() {
   local d action=${2:-} n=${3:-} reason f status line current=0 tmp green=''
   d=$(mem_dir "${1:-}") || exit 2
@@ -428,6 +428,9 @@ cmd_step() {
   say "étape $n : $status — étape suivante : $(state_get "$d" 'étape suivante')"
   # A step that closes is a boundary: the next one belongs to a fresh context. A blocked step
   # announces nothing: whether the next step depends on it is not the tool's to tell.
+  # Under the launcher the boundary this session reaches is noted in its run folder, where the
+  # Stop hook reads it — and a note the plan has left behind is removed (scripts/lib/handoff.sh).
+  frontier_note "$d" "$action"
   [[ $action != done ]] || boundary_line "$d"
 }
 

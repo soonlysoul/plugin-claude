@@ -135,3 +135,104 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 1 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | 1 | market_remove_readme sur le README d'essai à second bloc | - | market-remove retire aussi la ligne du tableau et la ligne d'installation de la section « Depuis … », sans les nommer à relire ; laissé tel quel, aucun test ne prouve un défaut
 2026-12-09 | livraison | gh pr create --repo soonlysoul/plugin-forge | 0 | PR #6 ouverte : fix/market-install-block → main
+2026-12-09 | livraison | gh pr view 6 -R soonlysoul/plugin-forge | 0 | PR #6 fusionnée par Soon — main = 4228b24
+2026-12-09 | plan | forge.sh plan-new | - | nouveau plan en mode modifier ; l'ancien, 1 étape(s), est gardé dans docs/memoire/plans/PLAN-2026-12-09-2.md
+2026-12-09 | audit | forge.sh audit | 0 | origine : Soon ; 0 écart(s) au modèle
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 1 donnée à un contexte neuf : Relève : la commande d'une session neuve
+2026-12-09 | 1 | bash tests/integration/test_takeover.sh | 1 | relève d'une session neuve : 57 réussis, 168 échoués, 0 sautés
+2026-12-09 | 1 | bash tests/integration/test_takeover.sh | 0 | relève d'une session neuve : 225 réussis, 0 échoués, 0 sautés
+2026-12-09 | 1 | bash tests/run-all.sh | 1 | suite rouge : 35 réussies, 1 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 1 | bash tests/integration/test_takeover.sh | 0 | relève d'une session neuve : 225 réussis, 0 échoués, 0 sautés
+2026-12-09 | 1 | bash tests/static/test_independence.sh | 0 | indépendance de la suite : 46 réussis, 0 échoués, 0 sautés
+2026-12-09 | 1 | mutations de takeover.sh et handoff.sh sur une copie (PLUGIN_UNDER_TEST), test_takeover.sh | - | 12 mutations, 11 attrapées d'emblée ; la douzième (titre non coupé au journal) l'est depuis l'assertion ajoutée
+2026-12-09 | 1 | consigne de relève démesurée, dossier de 179 octets | - | 11 497 octets, 40 lignes au pire mesuré ; 11 820 au plus avec un chemin d'outil de 180 octets : sous la borne de 12 000
+2026-12-09 | 1 | bash tests/integration/test_takeover.sh | 0 | relève d'une session neuve : 226 réussis, 0 échoués, 0 sautés
+2026-12-09 | 1 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 181 réussis, 0 échoués, 0 sautés
+2026-12-09 | 1 | bash tests/run-all.sh | 0 | suite verte : 36 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 1 | bash tests/run-all.sh | 0 | suite verte : 36 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 2 donnée à un contexte neuf : Hook de réveil après /clear ou par le lanceur
+2026-12-09 | 2 | bash tests/hooks/test_wake.sh | 1 | hook de réveil : 65 réussis, 234 échoués, 0 sautés
+2026-12-09 | 2 | bash tests/hooks/test_wake.sh | 1 | hook de réveil : 303 réussis, 1 échoués, 0 sautés
+2026-12-09 | 2 | bash tests/hooks/test_wake.sh | 0 | hook de réveil : 304 réussis, 0 échoués, 0 sautés
+2026-12-09 | 2 | tests/hooks/test_wake.sh, passage à 303 réussis, 1 échoué | - | seul échec : médiane du chemin muet à 11 ms pendant que la suite d'un autre plugin chargeait le poste (charge 13,9) ; rejoué poste calme : 3 ms, 304 réussis
+2026-12-09 | 2 | bash tests/run-all.sh | 0 | suite verte : 37 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 2 | bash tests/hooks/test_wake.sh | 0 | hook de réveil : 307 réussis, 0 échoués, 0 sautés
+2026-12-09 | 2 | bash tests/run-all.sh | 0 | suite verte : 37 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 2 | bash tests/run-all.sh | 0 | suite verte : 37 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 3 donnée à un contexte neuf : Frontière d'étape sous le lanceur : la session cède la place
+2026-12-09 | 3 | bash tests/hooks/test_yield.sh | 1 | hook de relève : 50 réussis, 176 échoués, 0 sautés
+2026-12-09 | 3 | bash tests/hooks/test_yield.sh | 0 | hook de relève : 230 réussis, 0 échoués, 0 sautés
+2026-12-09 | 3 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 226 réussis, 0 échoués, 0 sautés
+2026-12-09 | 3 | bash tests/run-all.sh | 0 | suite verte : 38 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 3 | bash tests/hooks/test_yield.sh | 0 | hook de relève : 241 réussis, 0 échoués, 0 sautés
+2026-12-09 | 3 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 226 réussis, 0 échoués, 0 sautés
+2026-12-09 | 3 | bash tests/run-all.sh | 0 | suite verte : 38 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 3 | bash tests/run-all.sh | 0 | suite verte : 38 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 4 donnée à un contexte neuf : Lanceur atelier
+2026-12-09 | 4 | bash tests/integration/test_atelier.sh | 1 | lanceur atelier : 0 réussis, 1 échoués, 0 sautés
+2026-12-09 | 4 | bash tests/integration/test_atelier.sh | 0 | lanceur atelier : 204 réussis, 0 échoués, 0 sautés
+2026-12-09 | 4 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 4 | bash tests/integration/test_atelier.sh | 0 | lanceur atelier : 204 réussis, 0 échoués, 0 sautés
+2026-12-09 | 4 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 4 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 5 donnée à un contexte neuf : Modèle et faits de plateforme du changement de session
+2026-12-09 | 5 | bash tests/static/test_model.sh | 1 | modèle docs/MODELE.md : 163 réussis, 103 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_facts.sh | 1 | base de faits : forme : 101 réussis, 34 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/integration/test_check.sh | 0 | contrôle des écarts au modèle : 129 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_model.sh | 1 | modèle docs/MODELE.md : 249 réussis, 17 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_model.sh | 0 | modèle docs/MODELE.md : 266 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 135 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_model.sh | 0 | modèle docs/MODELE.md : 266 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 135 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/integration/test_check.sh | 0 | contrôle des écarts au modèle : 129 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash scripts/forge.sh facts check | 0 | base de faits bien formée : 140 faits, 91 sondes
+2026-12-09 | 5 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-09 | 5 | bash scripts/forge.sh reaudit | 0 | bilan : 91 sonde(s), 91 ok, 0 écart(s), 60 fait(s) à revérifier — Claude Code 2.1.340
+2026-12-09 | 5 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 5 | sonde d'essai hors base, claude -p hors ligne (Claude Code 2.1.340) | - | vu : un hook SessionStart asyncRewake est attendu avant l'envoi du premier message d'une session claude -p, et sa sortie 2 y est rapportée comme celle de tout hook (hook_non_blocking_error), sans seco
+2026-12-09 | 5 | bash tests/static/test_model.sh | 0 | modèle docs/MODELE.md : 266 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 135 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/integration/test_check.sh | 0 | contrôle des écarts au modèle : 129 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash scripts/forge.sh facts check | 0 | base de faits bien formée : 140 faits, 91 sondes
+2026-12-09 | 5 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-09 | 5 | bash tests/run-all.sh | 1 | suite rouge : 38 réussies, 1 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 5 | bash tests/hooks/test_yield.sh | 0 | hook de relève : 241 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 5 | lecture de la suite rouge | - | les 4 échecs sont des mesures de latence de tests/hooks/test_yield.sh, 10 à 13 ms pour 10 ms, sous la charge d'une autre suite lancée sur le poste (charge moyenne 15 sur 8 cœurs) ; relancé seul : 4 à 
+2026-12-09 | 5 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 6 donnée à un contexte neuf : Parcours et skills : /clear reprend seul, le lanceur enchaîne
+2026-12-09 | 6 | bash tests/static/test_parcours.sh | 1 | règles du parcours : gestes sous accord valide, un contexte par étape, changement de session : 54 réussis, 40 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/static/test_skills.sh | 1 | skills : 143 réussis, 13 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/hooks/test_resume.sh | 1 | hook de reprise : 148 réussis, 13 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/static/test_parcours.sh | 0 | règles du parcours : gestes sous accord valide, un contexte par étape, changement de session : 94 réussis, 0 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/static/test_skills.sh | 0 | skills : 156 réussis, 0 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/hooks/test_resume.sh | 0 | hook de reprise : 161 réussis, 0 échoués, 0 sautés
+2026-12-09 | 6 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 6 | claude plugin validate . --strict | 0 | ✔ Validation passed
+2026-12-09 | 6 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-09 | 6 | bash scripts/forge.sh cost . | 0 | coût permanent : 743 tokens (seuil 1000), inchangé — 743 avant l'étape ; à l'appel : new 2200 → 2500, change 2400 → 2700, sous l'alerte de 5000
+2026-12-09 | 6 | lecture de bash scripts/forge.sh triggers . | - | sortie 1 avant comme après l'étape, même texte : les écarts viennent de skills installés sur le poste (~/.claude/plugins/cache) qui citent les mêmes phrases ; sans eux (PLUGIN_FORGE_SKILL_DIRS vide, c
+2026-12-09 | 6 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 9 | bash tests/integration/test_takeover.sh | 1 | relève d'une session neuve : 296 réussis, 31 échoués, 0 sautés
+2026-12-09 | 9 | bash tests/integration/test_takeover.sh | 0 | relève d'une session neuve : 327 réussis, 0 échoués, 0 sautés
+2026-12-09 | 9 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 226 réussis, 0 échoués, 0 sautés
+2026-12-09 | 9 | bash tests/integration/test_relay.sh | 0 | relais de sessions claude -p : 271 réussis, 0 échoués, 0 sautés
+2026-12-09 | 9 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 9 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 7 donnée à un contexte neuf : Essai réel du changement de session
+2026-12-09 | 7 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 7 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 7 | bash scripts/forge.sh facts check | 0 | base de faits bien formée : 140 faits, 91 sondes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 8 donnée à un contexte neuf : Documentation et vérifications finales
+2026-12-09 | 8 | bash tests/integration/test_self.sh | 1 | plugin-forge suit son propre modèle : 194 réussis, 86 échoués, 0 sautés
+2026-12-09 | 8 | bash tests/integration/test_self.sh | 1 | plugin-forge suit son propre modèle : 195 réussis, 88 échoués, 0 sautés
+2026-12-09 | 8 | bash tests/integration/test_self.sh | 0 | plugin-forge suit son propre modèle : 283 réussis, 0 échoués, 0 sautés
+2026-12-09 | 8 | bash tests/run-all.sh | 1 | suite rouge : 36 réussies, 3 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 8 | uptime, pendant bash tests/run-all.sh | 0 | charge 12,5 sur 8 cœurs : la suite de tests d'un autre dépôt tournait sur le poste, lancée par une autre session — les 9 échecs de la suite sont tous des médianes de latence de hooks (10 à 15 ms mesur
+2026-12-09 | 8 | claude plugin validate . --strict | 0 | ✔ Validation passed
+2026-12-09 | 8 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-09 | 8 | bash scripts/forge.sh triggers . | 1 | ok release : skill manuel, aucune phrase ne le déclenche
+2026-12-09 | 8 | env PLUGIN_FORGE_SKILL_DIRS= bash scripts/forge.sh triggers . | 0 | ok release : skill manuel, aucune phrase ne le déclenche
+2026-12-09 | 8 | bash scripts/forge.sh cost . | 0 | reaudit : 100 en permanence, 860 à l'appel
+2026-12-09 | 8 | bash scripts/forge.sh memory-check . | 0 | mémoire en forme
+2026-12-09 | 8 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
