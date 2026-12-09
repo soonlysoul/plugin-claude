@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 1. Ligne d'installation dans le bloc d'installation
-- dernière vérification verte : 2026-12-08, étape 8
+- étape suivante : bilan — plus d'étape à faire
+- dernière vérification verte : 2026-12-09, étape 1
 - mis à jour : 2026-12-09
 
 ## Blocages ouverts

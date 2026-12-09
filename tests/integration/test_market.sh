@@ -542,6 +542,140 @@ ko "copie refermée : market-add refusé à nouveau" forge market-add "$add_copy
 ko "copie refermée : market-sync refusé à nouveau" forge market-sync "$add_copy"
 ok "la mémoire du catalogue reste en forme" forge memory-check "$home"
 
+echo "-- bloc d'installation du README : un second bloc plus bas"
+# The README's table is its first run of rows « | `<nom>` | », its install block its first run of
+# lines « claude plugin install <nom>@soon --scope user ». Further down, a migration section
+# « Depuis flutter-forge » has a table and a code block of its own, with an install line of
+# plugin-flutter — also in the install block — and of plugin-video — only there.
+blk_origin=$TMP/origin-bloc.git blk_author=$TMP/auteur-bloc blk_copy=$TMP/copie-bloc blk_gh=$TMP/github-bloc
+git init -q --bare -b main "$blk_origin"
+mkdir -p "$blk_author/.claude-plugin"
+git_init "$blk_author"
+jq -n '{name: "soon", description: "Plugins Claude Code de Soon.", owner: {name: "Soon"}, plugins: [
+  {name: "plugin-nixos", source: {source: "github", repo: "soonlysoul/plugin-nixos"}, description: "Gérer NixOS."},
+  {name: "plugin-flutter", source: {source: "github", repo: "soonlysoul/plugin-flutter"}, description: "Applications Flutter."}],
+  renames: {"flutter-forge": "plugin-flutter"}}' >"$blk_author/.claude-plugin/marketplace.json"
+cat >"$blk_author/README.md" <<'README'
+# Marketplace Claude Code `soon`
+
+| Plugin | Rôle | Dépôt |
+| --- | --- | --- |
+| `plugin-nixos` | Gérer NixOS. | [soonlysoul/plugin-nixos](https://github.com/soonlysoul/plugin-nixos) |
+| `plugin-flutter` | Applications Flutter. | [soonlysoul/plugin-flutter](https://github.com/soonlysoul/plugin-flutter) |
+
+## Installer sur un appareil
+
+```bash
+claude plugin marketplace add soonlysoul/claude-plugins
+claude plugin install plugin-nixos@soon --scope user
+claude plugin install plugin-flutter@soon --scope user
+```
+
+## Depuis flutter-forge
+
+flutter-forge s'appelle désormais plugin-flutter ; ses vidéos passent à plugin-video.
+
+| Plugin | Origine |
+| --- | --- |
+| `plugin-flutter` | remplace `flutter-forge` |
+| `plugin-video` | reprend les vidéos de `flutter-forge` |
+
+```bash
+claude plugin uninstall flutter-forge@soon --scope user
+claude plugin install plugin-flutter@soon --scope user
+claude plugin install plugin-video@soon --scope user
+```
+README
+git -C "$blk_author" add -A; git -C "$blk_author" commit -q -m "catalogue"
+git -C "$blk_author" push -q "$blk_origin" main
+git clone -q "$blk_origin" "$blk_copy"
+git -C "$blk_copy" switch -q -c catalogue/bloc
+blk_readme=$blk_copy/README.md
+blk_files() { sha256sum "$blk_copy/.claude-plugin/marketplace.json" "$blk_readme"; }
+# migration <file>: the section « Depuis flutter-forge », to its end.
+migration() { sed -n '/^## Depuis flutter-forge$/,$p' "$1"; }
+# line_after <file> <exact line>: the line that follows the first line equal to the text.
+line_after() { awk -v t="$2" 'found { print; exit } $0 == t { found = 1 }' "$1"; }
+fake_gh "$blk_gh"
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-nixos plugin-nixos 1.0.0 "Gérer NixOS." plugin-nixos--v1.0.0
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-flutter plugin-flutter 0.4.0 "Applications Flutter." plugin-flutter--v0.4.0
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-sql plugin-sql 0.3.0 "Relit les migrations SQL." plugin-sql--v0.3.0
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-video plugin-video 0.1.0 "Vidéos, du storyboard au rendu." plugin-video--v0.1.0
+forge plan-add "$home" "Bloc d'installation" "les lignes d'installation vont au bloc d'installation du README" ".claude-plugin/marketplace.json, README.md" \
+  "forge.sh market-status" "claude plugin validate . --strict" "feat(catalogue): plugin-sql et plugin-video" >/dev/null
+approve
+ok "l'accord du plan de catalogue est valide" forge accord "$home"
+ok "market-open ouvre la copie au second bloc" forge market-open "$blk_copy"
+later=$(migration "$blk_readme")
+# A new plugin: its row goes to the table, its install line to the install block — not after the
+# last such line of the file, which is the migration's.
+ok "market-add écrit plugin-sql" forge market-add "$blk_copy" soonlysoul/plugin-sql
+same "bloc d'installation : la ligne suit la dernière ligne du premier bloc" \
+  "$(line_after "$blk_readme" "claude plugin install plugin-flutter@soon --scope user")" "claude plugin install plugin-sql@soon --scope user"
+same "tableau : la ligne suit la dernière ligne du premier tableau" "$(line_after "$blk_readme" \
+  '| `plugin-flutter` | Applications Flutter. | [soonlysoul/plugin-flutter](https://github.com/soonlysoul/plugin-flutter) |')" \
+  '| `plugin-sql` | Relit les migrations SQL. | [soonlysoul/plugin-sql](https://github.com/soonlysoul/plugin-sql) |'
+same "la section « Depuis flutter-forge » est inchangée" "$(migration "$blk_readme")" "$later"
+same "plugin-sql : une ligne d'installation, une ligne du tableau" "$(grep -c 'plugin-sql' "$blk_readme")" "2"
+has "market-add dit la ligne d'installation ajoutée" "$OUT" "README : ligne d'installation ajoutée"
+lacks "rien hors du bloc : rien à relire" "$OUT" "à relire : README"
+# A description that changed: the row of the table is rewritten, the migration's row of the same
+# name stays.
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-flutter plugin-flutter 0.4.0 "Applications Flutter, du widget au store." plugin-flutter--v0.4.0
+ok "market-add met à jour plugin-flutter" forge market-add "$blk_copy" soonlysoul/plugin-flutter
+has "market-add dit la ligne du tableau mise à jour" "$OUT" "README : ligne du tableau mise à jour"
+has "tableau : la ligne de plugin-flutter suit son plugin.json" "$(cat "$blk_readme")" \
+  '| `plugin-flutter` | Applications Flutter, du widget au store. | [soonlysoul/plugin-flutter](https://github.com/soonlysoul/plugin-flutter) |'
+same "la section « Depuis flutter-forge » est toujours inchangée" "$(migration "$blk_readme")" "$later"
+# A plugin whose row and install line exist only in the migration: both go to the table and to the
+# install block, and the lines further down are named to be read again, never deleted.
+ok "market-add écrit plugin-video" forge market-add "$blk_copy" soonlysoul/plugin-video
+video=$OUT
+same "bloc d'installation : plugin-video ajouté à la fin du premier bloc" \
+  "$(line_after "$blk_readme" "claude plugin install plugin-sql@soon --scope user")" "claude plugin install plugin-video@soon --scope user"
+same "tableau : plugin-video ajouté à la fin du premier tableau" "$(line_after "$blk_readme" \
+  '| `plugin-sql` | Relit les migrations SQL. | [soonlysoul/plugin-sql](https://github.com/soonlysoul/plugin-sql) |')" \
+  '| `plugin-video` | Vidéos, du storyboard au rendu. | [soonlysoul/plugin-video](https://github.com/soonlysoul/plugin-video) |'
+has "market-add dit la ligne d'installation ajoutée malgré celle de la migration" "$video" "README : ligne d'installation ajoutée"
+has "market-add dit la ligne ajoutée au tableau malgré celle de la migration" "$video" "README : ligne ajoutée au tableau"
+n=$(grep -nxF 'claude plugin install plugin-video@soon --scope user' "$blk_readme" | tail -n 1 | cut -d: -f1)
+has "la ligne d'installation hors du bloc est à relire, avec sa ligne" "$video" "à relire : README ligne $n : claude plugin install plugin-video@soon --scope user"
+n=$(grep -nF '| `plugin-video` | reprend' "$blk_readme" | cut -d: -f1)
+has "la ligne du tableau hors du tableau est à relire, avec sa ligne" "$video" "à relire : README ligne $n : | \`plugin-video\` | reprend les vidéos de \`flutter-forge\` |"
+same "deux lignes à relire, pas plus" "$(grep -c '^à relire : ' <<<"$video")" "2"
+same "la migration garde sa ligne : rien n'est effacé" "$(migration "$blk_readme")" "$later"
+state=$(blk_files)
+ok "market-add plugin-video deux fois : sans erreur" forge market-add "$blk_copy" soonlysoul/plugin-video
+has "market-add plugin-video deux fois : déjà à jour" "$OUT" "déjà à jour"
+same "market-add plugin-video deux fois : rien ne change" "$(blk_files)" "$state"
+if command -v claude >/dev/null 2>&1; then ok "le catalogue au second bloc reste valide" claude plugin validate "$blk_copy" --strict
+else skip "validation du catalogue au second bloc" "claude introuvable"; fi
+ok "market-close referme la copie au second bloc" forge market-close "$blk_copy"
+# market-status on an origin/main that lists plugin-video while its row and install line are only in
+# the migration: two gaps, each with its line.
+jq '.plugins += [{name: "plugin-video", source: {source: "github", repo: "soonlysoul/plugin-video"}, description: "Vidéos, du storyboard au rendu."}]' \
+  "$blk_author/.claude-plugin/marketplace.json" >"$blk_author/mj.tmp" && mv "$blk_author/mj.tmp" "$blk_author/.claude-plugin/marketplace.json"
+git -C "$blk_author" commit -q -am "plugin-video"
+git -C "$blk_author" push -q "$blk_origin" main
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-flutter plugin-flutter 0.4.0 "Applications Flutter." plugin-flutter--v0.4.0
+jq -n '[("claude-plugins", "plugin-nixos", "plugin-flutter", "plugin-video") | {name: .}]' >"$blk_gh/repos.json"
+echo '[]' >"$blk_gh/pr-open.json"; echo '[]' >"$blk_gh/pr-merged.json"
+blk_status=$TMP/copie-bloc-etat
+git clone -q "$blk_origin" "$blk_status"
+OUT=$(forge market-status "$blk_status" 2>&1); rc=$?
+same "ligne hors du bloc sur origin/main : sortie 1" "$rc" "1"
+n=$(git -C "$blk_status" show origin/main:README.md | grep -nxF 'claude plugin install plugin-video@soon --scope user' | cut -d: -f1)
+has "ligne d'installation hors du bloc : un écart, avec sa ligne" "$OUT" \
+  "ÉCART : README — plugin-video : ligne d'installation hors du bloc d'installation (ligne $n)"
+n=$(git -C "$blk_status" show origin/main:README.md | grep -nF '| `plugin-video` | ' | cut -d: -f1)
+has "ligne du tableau hors du tableau : un écart, avec sa ligne" "$OUT" \
+  "ÉCART : README — plugin-video : ligne du tableau hors du tableau des plugins (ligne $n)"
+lacks "hors du bloc n'est pas absente" "$OUT" "ligne d'installation « claude plugin install plugin-video@soon --scope user » absente"
+lacks "la ligne de la migration ne se compare pas au tableau" "$OUT" "plugin-video : description du tableau"
+lacks "plugin-flutter, dans le bloc et dans la migration : aucun écart" "$(grep '^ÉCART' <<<"$OUT")" "plugin-flutter"
+same "deux écarts, pas plus" "$(grep -c '^ÉCART : ' <<<"$OUT")" "2"
+same "market-status n'écrit rien sur GitHub" "$(grep -c '^ÉCRITURE' "$blk_gh/calls.log")" "0"
+
 echo "-- retrait d'un plugin : le contrôle des chaînes de renames"
 # market_renames_errors, called on its own: each key of renames whose chain does not resolve the
 # way claude plugin validate follows it — through the keys of renames, to null or to an entry.

@@ -13,7 +13,7 @@
 - test : tests/integration/test_market.sh sur un README qui porte un second bloc plus bas (migration « Depuis … » avec une ligne d'installation) : market-add doit écrire dans le premier bloc, et market-status signaler une ligne qui n'est que dans le second ; rouge aujourd'hui
 - vérification : bash tests/integration/test_market.sh && bash tests/integration/test_release.sh && bash tests/run-all.sh
 - commit : fix(market): ligne d'installation écrite et cherchée dans le bloc d'installation du README
-- statut : à faire
+- statut : fait
 
 ## Hypothèses et risques
 
