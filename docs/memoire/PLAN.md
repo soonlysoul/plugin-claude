@@ -13,7 +13,7 @@
 - test : tests/integration/test_takeover.sh, rouge tant que la commande manque : refus hors phase travail et sans accord valide, consigne à la frontière, reprise d'une étape en cours, plan fini, une seule ligne de journal par état, rôle dit sous le lanceur (PLUGIN_FORGE_ATELIER) et sans lui, borne tenue
 - vérification : bash tests/integration/test_takeover.sh && bash tests/integration/test_handoff.sh && bash tests/run-all.sh
 - commit : feat: relève d'une session neuve, sa consigne lue sur le disque (takeover)
-- statut : en cours
+- statut : fait
 
 ### 2. Hook de réveil après /clear ou par le lanceur
 
@@ -96,4 +96,4 @@
 
 ## Écarts après l'accord
 
-- aucun
+- 2026-12-09 : ligne d'accord pas encore inscrite quand l'étape 1 a fini (hook d'accord non chargé, « Oui » de Soon donné dans la session) : rien n'est commité ; l'état de chaque étape est gardé (git write-tree) pour un commit par étape dès que Soon aura inscrit la ligne

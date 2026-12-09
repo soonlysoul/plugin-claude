@@ -12,8 +12,14 @@ isolate
 for var in PLUGIN_FORGE_HOME PLUGIN_FORGE_MARKETPLACE PLUGIN_FORGE_INSTALLED PLUGIN_FORGE_SKILL_DIRS; do
   [[ ${!var-} == "$TMP"/* ]] && pass "isolate détourne $var" || fail "isolate détourne $var" "valeur : « ${!var-} »"
 done
+# A fifth variable points at nothing of the machine but comes from the session: the run folder a
+# session of the launcher carries, PLUGIN_FORGE_ATELIER, which forge.sh takeover reads. The suite
+# takes it out for every test (tests/lib.sh): run from such a session, it says the same thing.
+same "la suite retire PLUGIN_FORGE_ATELIER, que porte une session du lanceur" \
+  "$(PLUGIN_FORGE_ATELIER="$TMP/atelier" bash -c '. "$1/tests/lib.sh"; printf "%s" "${PLUGIN_FORGE_ATELIER-}"' _ "$PLUGIN_ROOT")" ""
 defaults=$(grep -ohE '\$\{PLUGIN_FORGE_[A-Z_]+' "$PLUGIN_ROOT"/scripts/lib/*.sh | sort -u | tr -d '${' | tr '\n' ' ')
-same "l'outil ne lit la machine que par ces quatre variables" "$defaults" "PLUGIN_FORGE_HOME PLUGIN_FORGE_INSTALLED PLUGIN_FORGE_MARKETPLACE PLUGIN_FORGE_SKILL_DIRS "
+same "l'outil ne lit la machine et sa session que par ces cinq variables" "$defaults" \
+  "PLUGIN_FORGE_ATELIER PLUGIN_FORGE_HOME PLUGIN_FORGE_INSTALLED PLUGIN_FORGE_MARKETPLACE PLUGIN_FORGE_SKILL_DIRS "
 for file in "$PLUGIN_ROOT"/tests/*/test_*.sh; do
   grep -q 'helpers/forge.sh' "$file" || continue
   grep -qE '^isolate$' "$file" && pass "${file#"$PLUGIN_ROOT"/} s'isole" || fail "${file#"$PLUGIN_ROOT"/} s'isole" "appel « isolate » attendu"

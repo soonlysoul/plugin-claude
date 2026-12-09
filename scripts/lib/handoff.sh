@@ -5,6 +5,8 @@
 # session — which receives the brief printed here and the disk, nothing else.
 # The tool cannot tell a subagent from its session: it decides when — the boundary — and gives the
 # brief; « one context, one step » is carried by the brief and the skills, never by a refusal.
+# The same brief serves the fresh session that takes over after a /clear or under the launcher,
+# forge.sh takeover (scripts/lib/takeover.sh): only its first line and its role differ.
 
 # The bound of a brief: 60 lines at most, by construction — every list is capped and every value
 # read from the disk is cut, between two characters. That is 12,000 bytes at most while the paths
@@ -53,6 +55,15 @@ blocked_steps() {
        index($0, "- statut : bloqué — ") == 1 { sub(/^- statut : bloqué — /, ""); printf "%sétape %s : %s", sep, n, $0; sep = " ; " }' "$1"
 }
 
+# plan_ending <dir>: no step is left to do — the line that says so and points to the report: the
+# plan is finished, or the steps left are blocked.
+plan_ending() {
+  local f=$1/$MEMORY/PLAN.md list
+  list=$(blocked_steps "$f")
+  if [[ -z $list ]]; then say "plan fini : $(grep -c '^### ' "$f") étape(s), toutes faites — aucune consigne à donner ; la suite est le bilan ($FORGE_ROOT/docs/PARCOURS.md, section 5)"
+  else say "plus d'étape à faire — bloquée(s) : $(cut_bytes "$list" "$HANDOFF_LINE") — aucune consigne à donner ; la suite est le bilan ($FORGE_ROOT/docs/PARCOURS.md, section 5)"; fi
+}
+
 # handed_off <dir> <n>: the journal already says, since the current plan was opened, that the
 # brief of step n was given: a boundary is journaled once.
 handed_off() {
@@ -68,18 +79,23 @@ handoff_journal() {
     || journal_add "$1" bascule "$3" - "consigne de l'étape $2 donnée à un contexte neuf : $(cut_bytes "$(plan_title "$1/$MEMORY/PLAN.md" "$2")" 120)"
 }
 
-# handoff_brief <dir> <n>: the brief of step n for a fresh context, built from the disk alone: what
-# the plan, the cadrage, the state and the journal say, then the instructions.
+# handoff_brief <dir> <n> [from]: the brief of step n for a fresh context, built from the disk
+# alone: what the plan, the cadrage, the state and the journal say, then the instructions.
 # For a step already in progress — a context opened it and did not close it — the same brief says
 # so: the step is resumed, not started again. forge.sh handoff never gives that one, it refuses in
 # the middle of a step; forge.sh relay does, to the fresh session that follows one that did not
 # finish (scripts/lib/relay.sh).
+# With <from> the brief addresses a fresh session that takes over — forge.sh takeover, which has
+# checked the approval: `launcher` when the launcher opened that session, `clear` otherwise. The
+# first line says so, and the instructions give the role of such a session instead of the one of
+# a subagent; what is read on the disk is the same, and so is the bound.
 handoff_brief() {
-  local d=$1 n=$2 m=$1/$MEMORY f=$1/$MEMORY/PLAN.md state accord keys list total decisions key resumed=0
+  local d=$1 n=$2 from=${3:-} m=$1/$MEMORY f=$1/$MEMORY/PLAN.md state accord keys list total decisions key resumed=0 already=''
   state=$(state_text "$d")
   accord=$(accord_status "$d")
-  [[ $(plan_field "$f" "$n" statut) != 'en cours' ]] || resumed=1
-  if ((resumed)); then say "reprise — consigne de l'étape $n, déjà en cours, pour un contexte neuf, lue sur le disque par forge.sh relay"
+  [[ $(plan_field "$f" "$n" statut) != 'en cours' ]] || { resumed=1; already=', déjà en cours,'; }
+  if [[ -n $from ]]; then say "relève — consigne de l'étape $n$already pour une session neuve, $(takeover_origin "$from"), lue sur le disque par forge.sh takeover"
+  elif ((resumed)); then say "reprise — consigne de l'étape $n, déjà en cours, pour un contexte neuf, lue sur le disque par forge.sh relay"
   else say "bascule — consigne de l'étape $n pour un contexte neuf, lue sur le disque par forge.sh handoff"; fi
   say "plugin : $(cut_bytes "$(sed -n '1s/^# État — //p' <<<"$state")" 120) — dossier $d"
   say "mode : $(cut_bytes "$(state_field "$state" mode)" 40) — phase : $(cut_bytes "$(state_field "$state" phase)" 40)"
@@ -105,8 +121,8 @@ handoff_brief() {
     say "dernières hypothèses du plan ($((total < HANDOFF_HYPS ? total : HANDOFF_HYPS)) sur $total) :"
     tail -n "$HANDOFF_HYPS" <<<"$list" | cut_bullets "$HANDOFF_LINE"
   fi
-  # The switches themselves are left out: the brief of a boundary does not change with its own trace.
-  list=$(grep -E '^[0-9]' "$m/JOURNAL.md" 2>/dev/null | awk -F ' [|] ' '$2 != "bascule"')
+  # The switches and the takeovers themselves are left out: a brief does not change with its own trace.
+  list=$(grep -E '^[0-9]' "$m/JOURNAL.md" 2>/dev/null | awk -F ' [|] ' '$2 != "bascule" && $2 != "relève"')
   total=$(grep -c . <<<"$list")
   if ((total == 0)); then say "faits du journal : aucun"
   else
@@ -117,6 +133,7 @@ handoff_brief() {
   say "le reste est sur le disque, sous $m/ : JOURNAL.md, DECISIONS.md (${decisions:-0} décision(s)), PLAN.md, CADRAGE.md"
   say ""
   say "Instructions for the context that receives this brief:"
+  [[ -z $from ]] || say "- First, a word to Soon, in French, two lines at most: where the work stands and what starts. No confirmation is asked: the approval is on the disk, and \`forge.sh takeover\` has just checked it."
   say "- This context is fresh: it knows this brief and the disk, and the disk is the authority. \`forge.sh\` stands for \`bash $FORGE_ROOT/scripts/forge.sh\`; \`forge.sh resume $d\` says the state again."
   say "- Nothing recorded is asked again: \`forge.sh cadrage-pending $d\` lists the only questions left. A context that cannot ask takes the recommended value as a hypothesis and notes it with \`forge.sh plan-note\`."
   say "- Read $FORGE_ROOT/docs/PARCOURS.md, section 4, then the files the step names."
@@ -129,6 +146,12 @@ handoff_brief() {
   fi
   say "- Do the work. Never weaken a test to get green; each fact is written as it falls (forge.sh run, journal, decide, plan-note)."
   say "- Green: the same run passes, then the whole suite — \`forge.sh run $d $n -- bash tests/run-all.sh\` — and the step's verification."
+  if [[ -n $from ]]; then
+    say "- This session is fresh: it does this one step itself, marks it done — \`forge.sh step $d done $n\` — and commits with the step's message, under the valid approval."
+    if [[ $from == launcher ]]; then say "- Then it ends its turn, right after the commit: the launcher closes this session and opens a fresh one for the next step."
+    else say "- Then it is the main session again: each following step goes to a fresh subagent, one at a time, on the brief of \`forge.sh handoff $d\`."; fi
+    return 0
+  fi
   say "- A subagent commits nothing and reports: the main session reads its work again, runs the suite, marks the step done and commits."
   if [[ $accord == valide ]]; then
     say "- A fresh session, under the valid approval, marks the step done — \`forge.sh step $d done $n\` — and commits with the step's message."
@@ -140,7 +163,7 @@ handoff_brief() {
 
 # @cmd handoff <dir> — la bascule vers un contexte neuf, décidée sur le disque à la frontière d'étape : refusée tant qu'une étape est en cours ; sinon la consigne bornée de la prochaine étape à faire, journalisée une fois sous « bascule » ; plan fini, renvoie au bilan
 cmd_handoff() {
-  local d f file n list
+  local d f file n
   d=$(mem_dir "${1:-}") || exit 2
   [[ $# == 1 ]] || die "usage : handoff <dir>"
   need git
@@ -153,9 +176,7 @@ cmd_handoff() {
   [[ -z $n ]] || die "étape $n en cours — la bascule se fait à la frontière d'étape ; un contexte neuf qui arrive ici reprend l'étape (forge.sh resume $d)"
   n=$(plan_first "$f" 'à faire')
   if [[ -z $n ]]; then
-    list=$(blocked_steps "$f")
-    if [[ -z $list ]]; then say "plan fini : $(grep -c '^### ' "$f") étape(s), toutes faites — aucune consigne à donner ; la suite est le bilan ($FORGE_ROOT/docs/PARCOURS.md, section 5)"
-    else say "plus d'étape à faire — bloquée(s) : $(cut_bytes "$list" "$HANDOFF_LINE") — aucune consigne à donner ; la suite est le bilan ($FORGE_ROOT/docs/PARCOURS.md, section 5)"; fi
+    plan_ending "$d"
     return 0
   fi
   handoff_brief "$d" "$n"

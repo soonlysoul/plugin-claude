@@ -2,7 +2,7 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 1. Relève : la commande d'une session neuve
+- étape suivante : 2. Hook de réveil après /clear ou par le lanceur
 - dernière vérification verte : 2026-12-09, étape 1
 - mis à jour : 2026-12-09
 

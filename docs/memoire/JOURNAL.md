@@ -149,3 +149,4 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 1 | bash tests/integration/test_takeover.sh | 0 | relève d'une session neuve : 226 réussis, 0 échoués, 0 sautés
 2026-12-09 | 1 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 181 réussis, 0 échoués, 0 sautés
 2026-12-09 | 1 | bash tests/run-all.sh | 0 | suite verte : 36 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 1 | bash tests/run-all.sh | 0 | suite verte : 36 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

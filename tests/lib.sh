@@ -9,8 +9,9 @@ SCRIPTS="$PLUGIN_ROOT/hooks/scripts"
 PASS=0 FAIL=0 SKIP=0
 TMP_DIRS=()
 
-# The suite must not depend on the session it runs from.
-unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CLAUDE_PLUGIN_DATA
+# The suite must not depend on the session it runs from — a session of the launcher included,
+# which carries the launcher's run folder.
+unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CLAUDE_PLUGIN_DATA PLUGIN_FORGE_ATELIER
 
 pass() { PASS=$((PASS + 1)); printf '  ok     %s\n' "$1"; }
 fail() {
