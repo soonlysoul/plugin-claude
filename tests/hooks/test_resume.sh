@@ -71,10 +71,13 @@ ok "hooks.json : SessionStart ne porte, après resume.sh, que le hook de réveil
   [.hooks.SessionStart[].hooks[].args[0]] == ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/resume.sh", "${CLAUDE_PLUGIN_ROOT}/hooks/scripts/wake.sh"]' "$HOOKS_JSON"
 ok "hooks.json : resume.sh sur PreCompact, manuel et automatique, forme exec, fail-open" jq -e "
   .hooks.PreCompact == [{matcher: \"manual|auto\", hooks: [$entry]}]" "$HOOKS_JSON"
+# A fifth event, Stop, carries one hook: the one that gives way under the launcher
+# (tests/hooks/test_yield.sh). resume.sh is not wired there.
 ok "hooks.json : la garde et l'accord gardent leur place" jq -e '
-  (.hooks | keys) == ["PostToolUse", "PreCompact", "PreToolUse", "SessionStart"]
+  (.hooks | keys) == ["PostToolUse", "PreCompact", "PreToolUse", "SessionStart", "Stop"]
   and .hooks.PreToolUse[0].hooks[0].args == ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard.sh"]
-  and .hooks.PostToolUse[0].hooks[0].args == ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/accord.sh"]' "$HOOKS_JSON"
+  and .hooks.PostToolUse[0].hooks[0].args == ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/accord.sh"]
+  and [.hooks.Stop[].hooks[].args[0]] == ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/yield.sh"]' "$HOOKS_JSON"
 same "resume.sh : shebang portable" "$(head -n 1 "$HOOK" 2>/dev/null)" '#!/usr/bin/env bash'
 ok "resume.sh : déclaré fail-open" grep -q '^# Fail-open' "$HOOK"
 ok "resume.sh : bash -n" bash -n "$HOOK"

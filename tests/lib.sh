@@ -11,9 +11,11 @@ TMP_DIRS=()
 
 # The suite must not depend on the session it runs from — a session of the launcher included,
 # which carries the launcher's run folder, a session of the relay, which carries its mark, and a
-# `claude -p` session, whose entry point the wake-up hook reads.
+# `claude -p` session, whose entry point the wake-up hook reads. Nor on which session it is: the
+# platform names it for the commands a session runs, and the tool notes that name at a step
+# boundary under the launcher.
 unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CLAUDE_PLUGIN_DATA PLUGIN_FORGE_ATELIER
-unset PLUGIN_FORGE_RELAY PLUGIN_FORGE_WAKE_DELAY CLAUDE_CODE_ENTRYPOINT
+unset PLUGIN_FORGE_RELAY PLUGIN_FORGE_WAKE_DELAY CLAUDE_CODE_ENTRYPOINT CLAUDE_CODE_SESSION_ID
 
 pass() { PASS=$((PASS + 1)); printf '  ok     %s\n' "$1"; }
 fail() {

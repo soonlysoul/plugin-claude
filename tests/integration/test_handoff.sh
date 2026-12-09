@@ -7,6 +7,10 @@
 # processes that share nothing but the disk and the text of the brief: no question is asked
 # again, no fact is lost, and the second one carries the next step to its end with nothing but
 # what the brief names.
+# Under the launcher — which gives its sessions its run folder in PLUGIN_FORGE_ATELIER — the
+# boundary a session reaches is noted there by `step done`, in the file `frontiere`, and the line
+# says to commit and to end the turn; without the launcher nothing is noted, and the line adds
+# that a /clear of Soon's is enough. `resume` says the same and never notes anything.
 # Everything is built under a temporary directory: no real plugin is read.
 . "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 . "$PLUGIN_ROOT/tests/helpers/forge.sh"
@@ -222,6 +226,137 @@ expect_brief "nouveau plan : la consigne de sa première étape" 1 "Correctif"
 has "nouveau plan : son accord est en attente" "$OUT" "accord : en attente"
 same "nouveau plan : sa bascule est journalisée, celle de l'ancien ne compte pas" "$(switches "$c" 1)" "2"
 ok "mémoire en forme en fin de parcours" forge memory-check "$c"
+
+echo "-- step done à la frontière : sans lanceur, puis sous le lanceur"
+# The launcher gives its sessions its run folder — an existing directory — in
+# PLUGIN_FORGE_ATELIER; the platform names the session in CLAUDE_CODE_SESSION_ID.
+atelier=$base/atelier
+session=11111111-aaaa-4bbb-8ccc-000000000001 fresh=22222222-aaaa-4bbb-8ccc-000000000002
+# The plugin every case starts from: approved, at work, step 1 in progress, its test seen red then green.
+t=$base/plugin-lanceur
+mkdir -p "$t"
+managed "$t" plugin-lanceur
+approve "$t"
+forge state "$t" phase=travail >/dev/null
+forge step "$t" start 1 >/dev/null
+red "$t" 1
+green "$t" 1
+# at <name>: x, a copy of that plugin, and an empty run folder.
+at() {
+  x=$base/$1
+  rm -rf "$x" "$atelier"
+  cp -R "$t" "$x"
+  mkdir -p "$atelier"
+}
+# under <arguments of the tool...>: the tool, run by that session of the launcher.
+under() { PLUGIN_FORGE_ATELIER="$atelier" CLAUDE_CODE_SESSION_ID="$session" bash "$FORGE" "$@"; }
+# noted: the note of the run folder, each line break shown as « | »; nothing when there is none.
+noted() { [[ ! -f $atelier/frontiere ]] || tr '\n' '|' <"$atelier/frontiere"; }
+# paths <dir>: every path under it: what a new file would add.
+paths() { (cd "$1" && find . | sort); }
+plain() { printf "frontière d'étape : l'étape %s revient à un contexte neuf — forge.sh handoff %s" "$1" "$2"; }
+alone=" ; après un /clear de Soon, à tout moment, le travail continue seul : une session neuve prend la relève (forge.sh takeover)"
+yielding() { printf "frontière d'étape : sous le lanceur, commiter l'étape, puis finir le tour — le lanceur ferme cette session et en ouvre une neuve, qui prend l'étape %s (forge.sh takeover %s)" "$1" "$2"; }
+
+# Without the launcher: the line of before, and what a /clear does; nothing is written anywhere new.
+at plugin-sans-lanceur
+before=$(paths "$base")
+OUT=$(CLAUDE_CODE_SESSION_ID="$session" bash "$FORGE" step "$x" done 1 2>&1)
+same "sans lanceur : step done garde sa ligne" "$(sed -n 1p <<<"$OUT")" "étape 1 : fait — étape suivante : 2. Skill review"
+same "sans lanceur : la ligne de frontière, mot pour mot" "$(sed -n 2p <<<"$OUT")" "$(plain 2 "$x")$alone"
+same "sans lanceur : une seule ligne de plus" "$(lines "$OUT")" "2"
+same "sans lanceur : rien n'est noté, aucun fichier n'apparaît nulle part" "$(paths "$base")" "$before"
+same "sans lanceur : resume dit la même ligne" "$(forge resume "$x" | sed -n 3p)" "$(plain 2 "$x")$alone"
+# A variable that names no existing directory is not the launcher.
+for folder in "" "$base/atelier-disparu" "$x/tests/etape-1.sh"; do
+  at plugin-faux-lanceur
+  before=$(paths "$base")
+  OUT=$(PLUGIN_FORGE_ATELIER="$folder" CLAUDE_CODE_SESSION_ID="$session" bash "$FORGE" step "$x" done 1 2>&1)
+  same "PLUGIN_FORGE_ATELIER=« ${folder#"$base"/} », pas un dossier : la ligne sans lanceur" "$(sed -n 2p <<<"$OUT")" "$(plain 2 "$x")$alone"
+  same "… et rien n'est noté ni créé" "$(paths "$base")" "$before"
+done
+# Without a valid approval nothing is committed and nothing goes on alone: the line of before, as it was.
+at plugin-sans-lanceur-ni-accord
+sed -i 's/^- accord : .*$/- en attente/' "$x/docs/memoire/PLAN.md"
+ko "l'accord est en attente" forge accord "$x"
+OUT=$(forge step "$x" done 1 2>&1)
+same "sans lanceur ni accord : la ligne de frontière d'avant, telle quelle" "$(sed -n 2p <<<"$OUT")" "$(plain 2 "$x")"
+
+# Under the launcher: the boundary this session reached is noted, and the line says what to do.
+at plugin-sous-lanceur
+OUT=$(under step "$x" done 1 2>&1)
+same "sous le lanceur : step done garde sa ligne" "$(sed -n 1p <<<"$OUT")" "étape 1 : fait — étape suivante : 2. Skill review"
+same "sous le lanceur : la ligne de frontière, mot pour mot" "$(sed -n 2p <<<"$OUT")" "$(yielding 2 "$x")"
+same "sous le lanceur : une seule ligne de plus" "$(lines "$OUT")" "2"
+same "sous le lanceur : la note — le dossier du plugin, la session, l'étape suivante" "$(noted)" "$x|$session|2|"
+same "… en trois lignes" "$(grep -c '' "$atelier/frontiere")" "3"
+same "… seule dans le dossier du lanceur : aucun fichier temporaire n'y reste" "$(ls -A "$atelier")" "frontiere"
+lacks "rien de la note ne va dans la mémoire du plugin" "$(cat "$x"/docs/memoire/*.md)" "$session"
+ok "la mémoire reste en forme" forge memory-check "$x"
+# resume shares the line: for the session of the note the same words, for any other the line
+# without the launcher — and it never writes the note.
+kept=$(cksum <"$atelier/frontiere")
+: >"$base/apres-la-note"
+same "resume, par la session de la note : la même ligne" "$(under resume "$x" | sed -n 3p)" "$(yielding 2 "$x")"
+same "resume --read-only, par la session de la note : la même ligne" "$(under resume "$x" --read-only | sed -n 3p)" "$(yielding 2 "$x")"
+same "resume, par une autre session du lanceur : la ligne sans lanceur" \
+  "$(PLUGIN_FORGE_ATELIER="$atelier" CLAUDE_CODE_SESSION_ID="$fresh" bash "$FORGE" resume "$x" | sed -n 3p)" "$(plain 2 "$x")$alone"
+same "resume, sous le lanceur sans identifiant de session : la ligne sans lanceur" \
+  "$(PLUGIN_FORGE_ATELIER="$atelier" bash "$FORGE" resume "$x" | sed -n 3p)" "$(plain 2 "$x")$alone"
+same "resume ne touche pas à la note" "$(cksum <"$atelier/frontiere") $(find "$atelier" -newer "$base/apres-la-note")" "$kept "
+rm "$atelier/frontiere"
+same "resume, à une frontière sous le lanceur, sans note : la ligne sans lanceur" "$(under resume "$x" | sed -n 3p)" "$(plain 2 "$x")$alone"
+same "… et resume ne note rien : seul step done dit que cette session a atteint la frontière" "$(ls -A "$atelier")" ""
+# The next steps under the launcher: a step that starts leaves no note, a blocked one notes
+# nothing, the next boundary replaces the note, the last step leaves none.
+OUT=$(under step "$x" done 1 2>&1)
+same "step done relancé à la même frontière : la même note" "$(noted)" "$x|$session|2|"
+OUT=$(under step "$x" start 2 2>&1)
+same "step start garde sa ligne" "$OUT" "étape 2 : en cours — étape suivante : 2. Skill review"
+same "step start retire la note : la session n'est plus à une frontière" "$(ls -A "$atelier")" ""
+red "$x" 2
+green "$x" 2
+OUT=$(PLUGIN_FORGE_ATELIER="$atelier" CLAUDE_CODE_SESSION_ID="$fresh" bash "$FORGE" step "$x" done 2 2>&1)
+same "la frontière suivante, par une autre session : sa ligne" "$(sed -n 2p <<<"$OUT")" "$(yielding 3 "$x")"
+same "… et sa note" "$(noted)" "$x|$fresh|3|"
+same "resume, par la session d'avant : la note n'est plus la sienne" "$(under resume "$x" | sed -n 3p)" "$(plain 3 "$x")$alone"
+OUT=$(under step "$x" start 3 2>&1)
+red "$x" 3
+green "$x" 3
+printf '%s\n%s\n%s\n' "$x" "$session" 3 >"$atelier/frontiere"
+OUT=$(under step "$x" done 3 2>&1)
+same "plan fini sous le lanceur : step done ne dit que sa ligne" "$OUT" "étape 3 : fait — étape suivante : bilan — plus d'étape à faire"
+same "plan fini sous le lanceur : aucune note, et celle qui restait est retirée" "$(ls -A "$atelier")" ""
+at plugin-bloque-sous-lanceur
+OUT=$(under step "$x" block 1 "prérequis absent" 2>&1)
+lacks "step block sous le lanceur n'annonce rien" "$OUT" "frontière d'étape"
+same "step block sous le lanceur ne note rien" "$(ls -A "$atelier")" ""
+# Without a session identifier the note carries an empty line: nothing says whose boundary it
+# is, the launcher will not switch, and the line is the one without the launcher.
+at plugin-sans-session
+OUT=$(PLUGIN_FORGE_ATELIER="$atelier" bash "$FORGE" step "$x" done 1 2>&1)
+same "sous le lanceur, sans CLAUDE_CODE_SESSION_ID : une ligne de session vide" "$(noted)" "$x||2|"
+same "… et la ligne sans lanceur" "$(sed -n 2p <<<"$OUT")" "$(plain 2 "$x")$alone"
+# Without a valid approval the boundary is noted all the same — it is a fact, and the Stop hook
+# checks the approval —, and the line stays the one of before: nothing is committed.
+at plugin-sous-lanceur-sans-accord
+sed -i 's/^- accord : .*$/- en attente/' "$x/docs/memoire/PLAN.md"
+OUT=$(under step "$x" done 1 2>&1)
+same "sous le lanceur, sans accord : la frontière est notée" "$(noted)" "$x|$session|2|"
+same "… et la ligne de frontière d'avant, telle quelle" "$(sed -n 2p <<<"$OUT")" "$(plain 2 "$x")"
+# A run folder that cannot be written: the step is closed all the same, and nothing is promised.
+at plugin-lanceur-fige
+chmod 555 "$atelier"
+if (: >"$atelier/essai-d-ecriture") 2>/dev/null; then
+  rm -f "$atelier/essai-d-ecriture"
+  skip "dossier du lanceur impossible à écrire" "ce compte écrit partout, les droits n'y font rien"
+else
+  OUT=$(under step "$x" done 1 2>&1); RC=$?
+  same "dossier du lanceur impossible à écrire : step done clôt l'étape, sortie 0" "$RC | $(sed -n 1p <<<"$OUT")" "0 | étape 1 : fait — étape suivante : 2. Skill review"
+  same "… sans rien promettre : la ligne sans lanceur" "$(sed -n 2p <<<"$OUT")" "$(plain 2 "$x")$alone"
+  same "… en deux lignes, sans un mot d'erreur" "$(lines "$OUT")" "2"
+fi
+chmod 755 "$atelier"
 
 echo "-- sans accord valide : mode hypothèses"
 h=$base/plugin-hypotheses

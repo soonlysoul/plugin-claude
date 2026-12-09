@@ -42,11 +42,77 @@ boundary_step() {
   plan_first "$f" 'à faire'
 }
 
+# Under the launcher one session does one step: at the step boundary, its step committed, the
+# session ends its turn and the launcher replaces it with a fresh one. The launcher gives its
+# sessions its run folder — an existing directory, private to that run — in PLUGIN_FORGE_ATELIER,
+# and reads there a mark that the Stop hook lays (hooks/scripts/yield.sh) when the session that
+# stops is the one that reached the boundary. That is what `forge.sh step <dir> done <n>` notes,
+# in the file `frontiere` of the run folder — three lines: the plugin's folder, the session, the
+# next step. It is the state of a run, not of the plugin: nothing of it goes to docs/memoire/,
+# and without the launcher nothing is written anywhere.
+
+# under_launcher: this command runs in a session of the launcher.
+under_launcher() { [[ -n ${PLUGIN_FORGE_ATELIER:-} && -d $PLUGIN_FORGE_ATELIER ]]; }
+
+# frontier_session: the session this command runs in, as the platform names it for the commands a
+# session runs — CLAUDE_CODE_SESSION_ID, the `session_id` of the hook inputs —; nothing when the
+# platform gives none, or one that would not hold on a line.
+frontier_session() {
+  local id=${CLAUDE_CODE_SESSION_ID:-}
+  [[ $id != *[[:cntrl:]]* ]] || id=""
+  printf '%s' "$id"
+}
+
+# frontier_note <dir> <action>: under the launcher, the note follows the status that just changed.
+# A step that closes on a boundary: the boundary this session reached is noted — the session line
+# empty when the platform names none —, written whole or not at all: a temporary file in the same
+# folder, then a rename. A change that leaves the plan without a boundary — a step that starts,
+# the last step that closes — removes the note of the run: a stale one never triggers a switch.
+# A blocked step notes nothing; where it leaves the plan at another boundary than the one noted,
+# the Stop hook finds the note stale, and removes it.
+frontier_note() {
+  local d=$1 file tmp n
+  under_launcher || return 0
+  file=$PLUGIN_FORGE_ATELIER/frontiere
+  n=$(boundary_step "$d")
+  if [[ $2 != done || -z $n ]]; then
+    [[ -n $n ]] || rm -f "$file" 2>/dev/null
+    return 0
+  fi
+  tmp=$PLUGIN_FORGE_ATELIER/.frontiere.$$
+  if [[ $d != *[[:cntrl:]]* ]] && { printf '%s\n%s\n%s\n' "$d" "$(frontier_session)" "$n" >"$tmp"; } 2>/dev/null \
+    && mv -f "$tmp" "$file" 2>/dev/null; then return 0; fi
+  # A note that cannot be written leaves none behind: an older one would name another boundary.
+  rm -f "$tmp" "$file" 2>/dev/null
+  return 0
+}
+
+# frontier_mine <dir> <n>: the note of this run says that this session reached the boundary
+# before step n of this plugin. Read only: `step done` alone declares it.
+frontier_mine() {
+  local file id dir="" session="" step=""
+  under_launcher || return 1
+  id=$(frontier_session)
+  file=$PLUGIN_FORGE_ATELIER/frontiere
+  [[ -n $id && -f $file ]] || return 1
+  { IFS= read -r dir; IFS= read -r session; IFS= read -r step; } 2>/dev/null <"$file"
+  [[ $dir == "$1" && $session == "$id" && $step == "$2" ]]
+}
+
 # boundary_line <dir>: at a step boundary, the line that sends the next step to a fresh context.
+# Under a valid approval it says how the work goes on without a gesture: for the session whose
+# boundary the launcher's run folder notes — commit, end the turn, the launcher does the rest —,
+# and for any other, that a /clear of Soon's is enough. Without a valid approval nothing is
+# committed and nothing goes on alone: the line says the boundary and the brief, nothing more.
 boundary_line() {
-  local n
+  local n line
   n=$(boundary_step "$1")
-  [[ -z $n ]] || say "frontière d'étape : l'étape $n revient à un contexte neuf — forge.sh handoff $1"
+  [[ -n $n ]] || return 0
+  line="frontière d'étape : l'étape $n revient à un contexte neuf — forge.sh handoff $1"
+  if [[ $(accord_status "$1") != valide ]]; then say "$line"
+  elif frontier_mine "$1" "$n"; then
+    say "frontière d'étape : sous le lanceur, commiter l'étape, puis finir le tour — le lanceur ferme cette session et en ouvre une neuve, qui prend l'étape $n (forge.sh takeover $1)"
+  else say "$line ; après un /clear de Soon, à tout moment, le travail continue seul : une session neuve prend la relève (forge.sh takeover)"; fi
 }
 
 # blocked_steps <plan>: the blocked steps and their reasons, on one line.

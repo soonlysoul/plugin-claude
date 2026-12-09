@@ -159,3 +159,12 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 2 | bash tests/hooks/test_wake.sh | 0 | hook de réveil : 307 réussis, 0 échoués, 0 sautés
 2026-12-09 | 2 | bash tests/run-all.sh | 0 | suite verte : 37 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | 2 | bash tests/run-all.sh | 0 | suite verte : 37 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 3 donnée à un contexte neuf : Frontière d'étape sous le lanceur : la session cède la place
+2026-12-09 | 3 | bash tests/hooks/test_yield.sh | 1 | hook de relève : 50 réussis, 176 échoués, 0 sautés
+2026-12-09 | 3 | bash tests/hooks/test_yield.sh | 0 | hook de relève : 230 réussis, 0 échoués, 0 sautés
+2026-12-09 | 3 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 226 réussis, 0 échoués, 0 sautés
+2026-12-09 | 3 | bash tests/run-all.sh | 0 | suite verte : 38 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 3 | bash tests/hooks/test_yield.sh | 0 | hook de relève : 241 réussis, 0 échoués, 0 sautés
+2026-12-09 | 3 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 226 réussis, 0 échoués, 0 sautés
+2026-12-09 | 3 | bash tests/run-all.sh | 0 | suite verte : 38 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 3 | bash tests/run-all.sh | 0 | suite verte : 38 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

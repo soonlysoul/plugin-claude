@@ -17,11 +17,17 @@ done
 # takes it out for every test (tests/lib.sh): run from such a session, it says the same thing.
 same "la suite retire PLUGIN_FORGE_ATELIER, que porte une session du lanceur" \
   "$(PLUGIN_FORGE_ATELIER="$TMP/atelier" bash -c '. "$1/tests/lib.sh"; printf "%s" "${PLUGIN_FORGE_ATELIER-}"' _ "$PLUGIN_ROOT")" ""
-defaults=$(grep -ohE '\$\{PLUGIN_FORGE_[A-Z_]+' "$PLUGIN_ROOT"/scripts/lib/*.sh | sort -u | tr -d '${' | tr '\n' ' ')
-same "l'outil ne lit la machine et sa session que par ces cinq variables" "$defaults" \
-  "PLUGIN_FORGE_ATELIER PLUGIN_FORGE_HOME PLUGIN_FORGE_INSTALLED PLUGIN_FORGE_MARKETPLACE PLUGIN_FORGE_SKILL_DIRS "
+# A sixth says which session a command runs in, CLAUDE_CODE_SESSION_ID, as the platform names it:
+# under the launcher, forge.sh step notes it with the boundary that session reaches. The suite
+# takes it out as well: run from a session, it notes the names its tests give, never that one.
+same "la suite retire CLAUDE_CODE_SESSION_ID, que porte toute commande d'une session" \
+  "$(CLAUDE_CODE_SESSION_ID=session-d-essai bash -c '. "$1/tests/lib.sh"; printf "%s" "${CLAUDE_CODE_SESSION_ID-}"' _ "$PLUGIN_ROOT")" ""
+defaults=$(grep -ohE '\$\{(PLUGIN_FORGE|CLAUDE_CODE)_[A-Z_]+' "$PLUGIN_ROOT"/scripts/lib/*.sh | sort -u | tr -d '${' | tr '\n' ' ')
+same "l'outil ne lit la machine et sa session que par ces six variables" "$defaults" \
+  "CLAUDE_CODE_SESSION_ID PLUGIN_FORGE_ATELIER PLUGIN_FORGE_HOME PLUGIN_FORGE_INSTALLED PLUGIN_FORGE_MARKETPLACE PLUGIN_FORGE_SKILL_DIRS "
 # The hooks read the session too: the folder of the project, and what the wake-up hook waits for —
-# the launcher's run folder, the mark of the relay, its own wait, the entry point of the session.
+# the launcher's run folder, which the hook that gives way reads as well, the mark of the relay,
+# its own wait, the entry point of the session.
 # The suite takes each of them out for every test: run from a session of the launcher, of the
 # relay or of `claude -p`, the tests of the hooks say the same thing.
 session=$(grep -ohE '\$\{?(PLUGIN_FORGE|CLAUDE)_[A-Z_]+' "$PLUGIN_ROOT"/hooks/scripts/*.sh | tr -d '${' | sort -u | tr '\n' ' ')
