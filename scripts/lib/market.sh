@@ -166,6 +166,28 @@ market_prs_naming() {
   prs_naming "$prs" "$1"
 }
 
+# The README of the catalogue: its table is the first run of consecutive rows « | `<name>` | », its
+# install block the first run of consecutive lines « claude plugin install <name>@soon --scope
+# user ». Such lines further down — a migration « Depuis … » — are neither the table nor the block.
+README_ROW_RE='^[|] `[^`]+` [|] '
+README_INSTALL_RE="^claude plugin install [^ ]+@$MARKET_NAME --scope user\$"
+
+# first_run_lines <file|-> <ERE>: « start end », the numbers of the first and the last line of the
+# first run of consecutive lines that match the ERE; nothing, status 1, when no line matches.
+first_run_lines() {
+  RE=$2 awk '$0 ~ ENVIRON["RE"] { if (!s) s = NR; e = NR; next } s { exit } END { if (!s) exit 1; print s, e }' "$1"
+}
+
+# readme_lines <file|-> <exact|prefix> <text> [in|out <start> <end>]: the numbers of the lines equal
+# to the text, or that start with it — all of them, or only those inside, or outside, start..end.
+readme_lines() {
+  M=$2 T=$3 W=${4:-} S=${5:-0} E=${6:-0} awk '
+    (ENVIRON["M"] == "exact" ? $0 == ENVIRON["T"] : index($0, ENVIRON["T"]) == 1) {
+      inside = NR >= ENVIRON["S"] + 0 && NR <= ENVIRON["E"] + 0
+      if (ENVIRON["W"] == "" || (ENVIRON["W"] == "in") == inside) print NR
+    }' "$1"
+}
+
 # The findings of market-status, one per line, counted: « ok : », « ÉCART : », « non vérifié : »,
 # « à relire : ». MS_GAPS and MS_UNVERIFIED make the exit code.
 MS_GAPS=0 MS_UNVERIFIED=0
@@ -302,20 +324,34 @@ ms_branches() {
   (($(ms_count) > before)) || say "aucune branche fusionnée encore présente"
 }
 
-# ms_readme <marketplace JSON> <README text>: the table and the install lines of the README against
-# marketplace.json; the names renames maps that the README still cites are to be read again.
+# ms_readme <marketplace JSON> <README text>: the table and the install block of the README against
+# marketplace.json — a row or an install line met only outside them is out of place; the names
+# renames maps that the README still cites are to be read again.
 ms_readme() {
-  local mj=$1 readme=$2 name desc row install before x k target n
+  local mj=$1 readme=$2 name desc prefix row install before x k target n run rs=0 re=0 is=0 ie=0
   say "== README face à marketplace.json"
   if [[ -z $readme ]]; then ms_gap "README.md absent de origin/main"; return 0; fi
   before=$(ms_count)
+  if run=$(first_run_lines - "$README_ROW_RE" <<<"$readme"); then read -r rs re <<<"$run"; fi
+  if run=$(first_run_lines - "$README_INSTALL_RE" <<<"$readme"); then read -r is ie <<<"$run"; fi
   while IFS=$'\t' read -r name desc; do
     [[ -n $name ]] || continue
-    row=$(P="| \`$name\` | " awk 'index($0, ENVIRON["P"]) == 1 { print; exit }' <<<"$readme")
-    if [[ -z $row ]]; then ms_gap "README — $name : pas de ligne au tableau"
-    elif [[ $row != "| \`$name\` | ${desc//|/\\|} |"* ]]; then ms_gap "README — $name : description du tableau à aligner sur marketplace.json"; fi
+    prefix="| \`$name\` | "
+    n=$(readme_lines - prefix "$prefix" in "$rs" "$re" <<<"$readme" | head -n 1)
+    if [[ -n $n ]]; then
+      row=$(sed -n "${n}p" <<<"$readme")
+      [[ $row == "$prefix${desc//|/\\|} |"* ]] || ms_gap "README — $name : description du tableau à aligner sur marketplace.json"
+    else
+      n=$(readme_lines - prefix "$prefix" <<<"$readme" | head -n 1)
+      if [[ -n $n ]]; then ms_gap "README — $name : ligne du tableau hors du tableau des plugins (ligne $n)"
+      else ms_gap "README — $name : pas de ligne au tableau"; fi
+    fi
     install="claude plugin install $name@$MARKET_NAME --scope user"
-    grep -qxF -- "$install" <<<"$readme" || ms_gap "README — $name : ligne d'installation « $install » absente"
+    if [[ -z $(readme_lines - exact "$install" in "$is" "$ie" <<<"$readme") ]]; then
+      n=$(readme_lines - exact "$install" <<<"$readme" | head -n 1)
+      if [[ -n $n ]]; then ms_gap "README — $name : ligne d'installation hors du bloc d'installation (ligne $n)"
+      else ms_gap "README — $name : ligne d'installation « $install » absente"; fi
+    fi
   done < <(jq -r '.plugins[]? | [.name // "", .description // ""] | @tsv' <<<"$mj")
   while IFS= read -r x; do
     [[ -n $x ]] && ! jq -e --arg n "$x" '[.plugins[]?.name] | index($n) != null' <<<"$mj" >/dev/null \
@@ -409,32 +445,54 @@ market_entry_json() {
   say "marketplace.json : entrée $2"
 }
 
-# market_entry_readme <copy> <name> <description> <owner/repo>: where the README already has such
-# lines, the row of the table — the « | » of the description escaped — replaced, or added after the
-# last row; the install line added after the last one.
+# market_entry_readme <copy> <name> <description> <owner/repo>: where the README already has a
+# table and an install block (README_ROW_RE, README_INSTALL_RE), the row — the « | » of the
+# description escaped — replaced in the table, or added after its last row; the install line added
+# after the last line of the block. A line of the plugin met only further down does not count: it
+# is named, to be read again, never deleted.
 market_entry_readme() {
-  local readme=$1/README.md name=$2 repo=$4 cell row install n
+  local readme=$1/README.md name=$2 repo=$4 cell prefix row install run s e added_row=false added_install=false
   [[ -f $readme ]] || return 0
   cell=${3//|/\\|}
-  row="| \`$name\` | $cell | [$repo](https://github.com/$repo) |"
-  if ! grep -qxF -- "$row" "$readme"; then
-    if grep -qF -- "| \`$name\` | " "$readme"; then
-      P="| \`$name\` | " R=$row rewrite "$readme" 'index($0, ENVIRON["P"]) == 1 { print ENVIRON["R"]; next } { print }'
-      say "README : ligne du tableau mise à jour"
-    elif grep -qE '^\| `[^`]+` \| ' "$readme"; then
-      n=$(grep -nE '^\| `[^`]+` \| ' "$readme" | tail -n 1 | cut -d: -f1)
-      N=$n R=$row rewrite "$readme" '{ print } NR == ENVIRON["N"] + 0 { print ENVIRON["R"] }'
-      say "README : ligne ajoutée au tableau"
-    else say "README : tableau des plugins introuvable — ligne à ajouter à la main : $row"; fi
-  fi
+  prefix="| \`$name\` | "
+  row="$prefix$cell | [$repo](https://github.com/$repo) |"
+  if run=$(first_run_lines "$readme" "$README_ROW_RE"); then
+    read -r s e <<<"$run"
+    if [[ -z $(readme_lines "$readme" exact "$row" in "$s" "$e") ]]; then
+      if [[ -n $(readme_lines "$readme" prefix "$prefix" in "$s" "$e") ]]; then
+        P=$prefix R=$row S=$s E=$e rewrite "$readme" '
+          NR >= ENVIRON["S"] + 0 && NR <= ENVIRON["E"] + 0 && index($0, ENVIRON["P"]) == 1 { print ENVIRON["R"]; next } { print }'
+        say "README : ligne du tableau mise à jour"
+      else
+        N=$e R=$row rewrite "$readme" '{ print } NR == ENVIRON["N"] + 0 { print ENVIRON["R"] }'
+        say "README : ligne ajoutée au tableau"
+        added_row=true
+      fi
+    fi
+  else say "README : tableau des plugins introuvable — ligne à ajouter à la main : $row"; fi
   install="claude plugin install $name@$MARKET_NAME --scope user"
-  if ! grep -qxF -- "$install" "$readme"; then
-    n=$(grep -nE "^claude plugin install [^ ]+@$MARKET_NAME --scope user\$" "$readme" | tail -n 1 | cut -d: -f1)
-    if [[ -n $n ]]; then
-      N=$n R=$install rewrite "$readme" '{ print } NR == ENVIRON["N"] + 0 { print ENVIRON["R"] }'
+  if run=$(first_run_lines "$readme" "$README_INSTALL_RE"); then
+    read -r s e <<<"$run"
+    if [[ -z $(readme_lines "$readme" exact "$install" in "$s" "$e") ]]; then
+      N=$e R=$install rewrite "$readme" '{ print } NR == ENVIRON["N"] + 0 { print ENVIRON["R"] }'
       say "README : ligne d'installation ajoutée"
-    else say "README : lignes d'installation introuvables — à ajouter à la main : $install"; fi
-  fi
+      added_install=true
+    fi
+  else say "README : lignes d'installation introuvables — à ajouter à la main : $install"; fi
+  # Numbered on the README as written now: both additions shift the lines below them.
+  [[ $added_row != true ]] || readme_strays "$readme" "$README_ROW_RE" prefix "$prefix"
+  [[ $added_install != true ]] || readme_strays "$readme" "$README_INSTALL_RE" exact "$install"
+}
+
+# readme_strays <file> <ERE of the run> <exact|prefix> <text>: « à relire » with its number, for
+# each line like the text outside the first run the ERE makes.
+readme_strays() {
+  local run s e n
+  run=$(first_run_lines "$1" "$2") || return 0
+  read -r s e <<<"$run"
+  for n in $(readme_lines "$1" "$3" "$4" out "$s" "$e"); do
+    say "à relire : README ligne $n : $(sed -n "${n}p" "$1")"
+  done
 }
 
 # market_write_entry <copy> <name> <description> <owner/repo>: the whole entry — marketplace.json,
