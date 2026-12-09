@@ -3,7 +3,9 @@
 # in the facts base, and a fact still to verify is cited as such, with its fallback; it covers
 # every kind of component the validator declares, and the model's own two kinds; its head says
 # what a probe is and what « à vérifier » covers; the rules of the context — where a usage memory
-# lives, what a resume hook holds, the switch — say what the tool does, with its numbers.
+# lives, what a resume hook holds, the switch — say what the tool does, with its numbers; the
+# change of session — what a wake-up hook is, the takeover of a fresh session, the launcher — is
+# said by the rules of the hooks and of the switch, with its tests, its facts and Soon's words.
 . "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 SUITE="modèle docs/MODELE.md"
 FACTS="$PLUGIN_ROOT/scripts/facts/facts.json"
@@ -149,6 +151,103 @@ says 26 "la chaîne de sessions de plugin-forge, sur demande et sous plafond" '`
 says 26 "contrôlée par check dans un plugin généré" '`[reprise]`'
 cites 26 context-fill-no-hook-measure context-fill-exceptions context-transcript-format-internal \
   context-clear-compact-not-scriptable agent-fresh-context agent-shares-session-id
+
+# The change of session (M8, M9, M25, M26). A wake-up hook is a SessionStart hook that sets
+# asyncRewake: its exit code 2 wakes the session up and blocks nothing; it stays fail-open, keeps
+# the form of any hook and is no resume hook. In plugin-forge a fresh session takes over — after a
+# /clear of Soon's, or opened by the launcher —, and the switch keeps what it said: the threshold
+# is the step boundary read on the disk, nothing measures the fill, nothing reads the transcript,
+# nothing inside a session empties its context.
+says 8 "un hook d'arrière-plan garde la forme de tout hook" "hook d'arrière-plan"
+says 8 "… async ou asyncRewake" '`"asyncRewake": true`'
+says 8 "… il déclare timeout et onFailure, bien que onFailure y soit sans effet" "sans effet"
+says 8 "… la plateforme applique le timeout d'un hook à réveil" "lui applique son \`timeout\`"
+says 8 "… son code 2 ne bloque rien : il réveille la session" "il réveille la session"
+says 8 "sur Stop, le code 2 empêche l'arrêt : un hook fail-open n'y sort que par 0" "n'y sort que par 0"
+cites 8 hook-on-failure hook-exit-2-per-event hook-async-rewake-field hook-async-rewake-timeout hook-async-rewake-wakes
+says 9 "un hook d'arrière-plan est muet hors périmètre lui aussi" "hook à réveil"
+cites 9 hook-async-rewake-sessionstart
+says 25 "un hook à réveil n'est pas un hook de reprise" "n'est pas un hook de reprise"
+says 25 "le hook à réveil : sur SessionStart, asyncRewake" '`"asyncRewake": true`'
+says 25 "… il tourne en arrière-plan à chaque événement" "en arrière-plan"
+says 25 "… son code 2 réveille la session, même au repos" "même au repos"
+says 25 "… et ne bloque rien" "ne bloque rien"
+says 25 "… ce qu'il a écrit sur stderr est montré à la session" "stderr"
+says 25 "il reste fail-open : un échec n'y sort jamais 2" "ne sort jamais 2"
+says 25 "… onFailure déclaré, sans effet sur un hook d'arrière-plan" "sans effet sur un hook d'arrière-plan"
+says 25 "… il déclare timeout, que la plateforme lui applique" "que la plateforme lui applique"
+says 25 "son texte : des faits, jamais un ordre" "jamais un ordre"
+says 25 "… jamais au nom de l'utilisateur" "au nom de l'utilisateur"
+says 25 "muet hors périmètre comme tout hook" "(M9)"
+says 25 "la sortie 0 seule est la règle des hooks de reprise" "vaut pour les hooks de reprise"
+says 25 "aucun hook à réveil posé dans un plugin généré : renvoi à la bascule" "(M26)"
+cites 25 hook-on-failure hook-async-rewake-field hook-async-rewake-timeout hook-async-rewake-sessionstart \
+  hook-async-rewake-wakes hook-wake-text-facts-not-order
+says 26 "rien ne lit le transcript" "transcript"
+says 26 "rien ne vide le contexte depuis l'intérieur d'une session" "depuis l'intérieur d'une session"
+says 26 "/clear reste le geste de l'utilisateur" "gestes de l'utilisateur"
+says 26 "ce qui change de session le fait du dehors" "du dehors"
+says 26 "une session neuve prend la relève" "prend aussi la relève"
+says 26 "… après un /clear de Soon" "après un \`/clear\` de Soon"
+says 26 "… ou ouverte par le lanceur" "ouverte par le lanceur"
+says 26 "le hook à réveil de plugin-forge" '`hooks/scripts/wake.sh`'
+says 26 "… là où le disque dit le travail autonome : phase et accord" "sous un accord valide"
+says 26 "… jamais à l'ouverture ordinaire de claude" "ouverture ordinaire"
+says 26 "… ni dans un sous-agent, une session claude -p ou du relais" "session du relais"
+says 26 "… trois réveils au plus pour un même état" "trois fois au plus"
+says 26 "… son texte énonce des faits lus sur le disque" "faits lus sur le disque"
+says 26 "la relève : forge.sh takeover" '`forge.sh takeover`'
+says 26 "… recontrôle la phase et l'accord" "recontrôle la phase et l'accord"
+says 26 "… sans eux, rien ne démarre seul" "rien ne démarre seul"
+says 26 "… sans réveil, un mot de Soon suffit" "un mot de Soon suffit"
+says 26 "le lanceur" '`scripts/atelier.sh`'
+says 26 "… posé sur le poste par atelier-install" '`forge.sh atelier-install`'
+says 26 "… une session fait une étape" "une session fait une étape"
+says 26 "… step done note la frontière" '`forge.sh step … done`'
+says 26 "… le hook Stop pose la marque" '`hooks/scripts/yield.sh`'
+says 26 "… jamais avec une tâche d'arrière-plan en cours" "sans tâche d'arrière-plan"
+says 26 "… le lanceur ferme la session et en ouvre une neuve" "en ouvre une neuve"
+says 26 "le hook Stop ne bloque jamais un arrêt" "ne bloque jamais un arrêt"
+says 26 "… et ne dit rien à la session" "n'imprime rien"
+says 26 "rien n'est câblé sur SessionEnd" '`SessionEnd`'
+ok "… comme hooks/hooks.json de plugin-forge" jq -e '.hooks | has("SessionEnd") | not' "$PLUGIN_ROOT/hooks/hooks.json"
+says 26 "le réveil et le lanceur sont ceux de plugin-forge, non d'un plugin généré" "sont ceux de plugin-forge"
+# What the rule names exists: the hooks, the launcher, the commands, and the tests of its check.
+for file in hooks/scripts/wake.sh hooks/scripts/yield.sh scripts/atelier.sh; do
+  ok "M26 nomme $file, qui existe" test -f "$PLUGIN_ROOT/$file"
+done
+commands=$(bash "$PLUGIN_ROOT/scripts/forge.sh" help 2>/dev/null)
+for name in takeover atelier-install handoff relay; do has "M26 nomme forge.sh $name, que l'outil connaît" "$commands" "  $name "; done
+ok "… le hook à réveil est câblé sur SessionStart avec asyncRewake" jq -e '
+  any(.hooks.SessionStart[].hooks[]; .asyncRewake == true and (.args[0] | endswith("/hooks/scripts/wake.sh"))
+    and (.timeout | type == "number") and .onFailure == "continue")' "$PLUGIN_ROOT/hooks/hooks.json"
+ok "… le hook de la marque est câblé sur Stop" jq -e '
+  any(.hooks.Stop[].hooks[]; .args[0] | endswith("/hooks/scripts/yield.sh"))' "$PLUGIN_ROOT/hooks/hooks.json"
+check=$(rule 26 | grep '^- Contrôle : ')
+for file in tests/integration/test_handoff.sh tests/integration/test_relay.sh tests/hooks/test_wake.sh tests/hooks/test_yield.sh \
+  tests/integration/test_takeover.sh tests/integration/test_atelier.sh; do
+  has "M26, contrôle : $file" "$check" "\`$file\`"
+  ok "… un test qui existe" test -f "$PLUGIN_ROOT/$file"
+done
+source=$(rule 26 | grep '^- Source : ')
+for words in "besoin changement de session" "lanceur"; do
+  has "M26, source : les mots de Soon — « $words »" "$source" "« $words »"
+  ok "… une ligne que Soon a dite, au cadrage" grep -qE "^- $words : .* — \\[dit\\] [0-9-]+\$" "$PLUGIN_ROOT/docs/memoire/CADRAGE.md"
+done
+cites 26 hook-env-session-id hook-env-claudecode hook-exit-2-per-event hook-async-rewake-wakes context-clear-starts-new-session \
+  hook-wake-text-facts-not-order hook-sessionstart-not-in-subagent hook-stop-input hook-sessionend-reasons \
+  context-bash-tool-session-env hook-env-entrypoint cli-sigterm-ends-session
+# Every fact of the change of session is cited by a rule, on a source line: none sits in the
+# base unused. The base says the status of each, and the source line follows it (model_errors).
+sources=$(grep '^- Source : ' "$MODEL")
+for id in hook-async-rewake-field hook-async-rewake-timeout hook-async-rewake-sessionstart hook-async-rewake-wakes \
+  hook-wake-text-facts-not-order hook-sessionstart-not-in-subagent hook-env-claudecode hook-env-entrypoint hook-stop-input \
+  hook-sessionend-reasons context-bash-tool-session-env context-clear-starts-new-session cli-sigterm-ends-session; do
+  has "le fait $id du changement de session est cité par une règle" "$sources" "\`$id\`"
+  ok "… et la base le porte" jq -e --arg id "$id" 'any(.[]; .id == $id)' "$FACTS"
+done
+# The model names no other plugin where a sighting is attributed: « vu sur ce poste ».
+has "M26 dit d'où vient ce qui a été vu, sans nommer un autre plugin" "$source" "vu sur ce poste"
 # The catalogue soon (M23, M27): it changes only in a publication or a catalogue work, each opened by
 # its command after Soon's approval; the rule of the catalogue says where the work happens, where its
 # memory lives, the form of an entry, how a plugin leaves the catalogue, and what stays Soon's. What
@@ -206,6 +305,9 @@ mutate "hook de reprise sans raison" "M25 sans raison" '/^### M25\./,/^### M26\.
 mutate "bascule sans contrôle" "M26 sans contrôle" '/^### M26\./,${/^- Contrôle : /d}'
 mutate "catalogue sans raison" "M27 sans raison" '/^### M27\./,${/^- Raison : /d}'
 mutate "fait cité absent de la base" "fait cité absent" 's/`hook-exec-form`/`hook-forme-inventee`/'
+mutate "fait du réveil cité, absent de la base" "fait cité absent de la base : hook-async-rewake-invente" 's/`hook-async-rewake-field`/`hook-async-rewake-invente`/'
+mutate "fait du réveil à vérifier, cité comme acquis" "« hook-async-rewake-wakes » cité comme acquis" 's/`hook-async-rewake-timeout` ; `hook-async-rewake-wakes` \(à vérifier[^)]*\)/`hook-async-rewake-timeout`, `hook-async-rewake-wakes`/'
+mutate "fait du lanceur à vérifier, cité sans son secours" "« cli-sigterm-ends-session » à vérifier, cité sans son secours" '/`cli-sigterm-ends-session`/s/ — secours : [^)]*\)/)/g'
 mutate "fait à vérifier cité comme acquis" "reste à vérifier" 's/ \(à vérifier[^)]*\)//'
 mutate "fait à vérifier cité sans son secours" "cité sans son secours" 's/ — secours : [^)]*\)/)/'
 mutate "fait acquis rangé parmi les faits à vérifier" "« cli-plugin-tag » acquis, cité comme à vérifier" 's/`cli-plugin-tag` ; /`cli-plugin-tag`, /'

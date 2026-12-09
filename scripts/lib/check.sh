@@ -208,7 +208,9 @@ gaps_usage() {
 
 # M25 resume hook: the state it gives back exists and is read where its script writes it; the
 # hook is wired on SessionStart for every source, once per state, and never exits otherwise than 0.
-# That a hook on SessionStart is fail-open and tested is said by [hooks] and [harnais].
+# That a hook on SessionStart is fail-open and tested is said by [hooks] and [harnais]. A wake-up
+# hook — asyncRewake on SessionStart — carries no resume marker: it is held to [hooks] and
+# [harnais] alone, and its exit code 2, the wake-up signal, is not a resume hook's exit.
 # M26 switch: the rule stands in the key rules of the skill the hook names — it names the command
 # of the state and the hook.
 gaps_resume() {

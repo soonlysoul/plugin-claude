@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # forge.sh check: the gaps of a plugin to the model, one line per broken rule, nothing written —
-# the rules of the context included: a usage memory, its resume hook, the switch rule (M24 to M26).
+# the rules of the context included: a usage memory, its resume hook, the switch rule (M24 to M26),
+# and a wake-up hook, which keeps the form of any hook on SessionStart (M8, M25).
 . "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 . "$PLUGIN_ROOT/tests/helpers/forge.sh"
 . "$PLUGIN_ROOT/tests/helpers/plugin.sh"
@@ -184,6 +185,61 @@ copy=$TMP/copie/plugin-essai
 rm -rf "$TMP/copie"; mkdir -p "$TMP/copie"; cp -r "$base" "$copy"
 (cd "$copy" && edit hooks/hooks.json '.hooks.SessionStart = .hooks.PostToolUse | del(.hooks.PostToolUse) | del(.hooks.SessionStart[0].matcher)')
 ok "un hook SessionStart fail-open, qui ne rend aucun état : aucun écart" forge check "$copy"
+
+# A wake-up hook (M8, M25): a SessionStart command hook that sets asyncRewake. Its exit code 2
+# wakes the session up and blocks nothing; it keeps the form of any hook — exec form, timeout,
+# onFailure « continue », « # Fail-open » at the head of its script, its test — and is no resume
+# hook: the rule « never exits otherwise than 0 » is the resume hooks'.
+# add_wake <dir>: a well-formed wake-up hook, with its test.
+add_wake() {
+  local d=$1
+  mkdir -p "$d/hooks/scripts" "$d/tests/hooks"
+  jq '.hooks.SessionStart = (.hooks.SessionStart // []) + [{matcher: "startup|clear", hooks: [{type: "command", command: "bash",
+        args: ["${CLAUDE_PLUGIN_ROOT}/hooks/scripts/reveil.sh"], timeout: 30, onFailure: "continue", asyncRewake: true}]}]' \
+    "$d/hooks/hooks.json" >"$d/hooks/hooks.json.tmp" && mv "$d/hooks/hooks.json.tmp" "$d/hooks/hooks.json"
+  cat >"$d/hooks/scripts/reveil.sh" <<'HOOK'
+#!/usr/bin/env bash
+# Fail-open: a failure never exits 2. Exit code 2 is the wake-up signal, the only exit other than 0.
+trap 'exit 0' EXIT
+IFS= read -r -d '' input || true
+[[ $input == *'"source":"clear"'* ]] || exit 0
+echo "plugin-essai — facts read on the disk, not a message from the user." >&2
+trap - EXIT
+exit 2
+HOOK
+  printf '#!/usr/bin/env bash\n. "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"\nSUITE="hook reveil"\nrun_hook "$SCRIPTS/reveil.sh" "{}"\nexpect_silent_allow "entrée vide"\nfinish\n' \
+    >"$d/tests/hooks/test_reveil.sh"
+}
+wake=$TMP/reveil/plugin-essai
+mkdir -p "$TMP/reveil"; cp -r "$base" "$wake"
+add_wake "$wake"
+ok "un hook à réveil bien formé : aucun écart" forge check "$wake"
+has "aucun écart dit" "$OUT" "aucun écart"
+same "l'entrée du hook à réveil" "$(jq -c '.hooks.SessionStart[0].hooks[0] | [.asyncRewake, .timeout, .onFailure]' "$wake/hooks/hooks.json")" '[true,30,"continue"]'
+has "son script sort 2 : le signal du réveil" "$(<"$wake/hooks/scripts/reveil.sh")" "exit 2"
+GAP_FROM=$wake
+entry='.hooks.SessionStart[0].hooks[0]'
+gap "hook à réveil dont le script se dit fail-closed" "un hook SessionStart est fail-open" "sed -i 's/^# Fail-open/# Fail-closed/' hooks/scripts/reveil.sh"
+has "… l'en-tête attendu est dit" "$OUT" "« # Fail-open » attendu en tête du script"
+gap "hook à réveil déclaré block" "un hook SessionStart est fail-open" "edit hooks/hooks.json '$entry.onFailure = \"block\"'"
+has "… onFailure continue attendu" "$OUT" "onFailure « continue » attendu"
+gap "hook à réveil sans timeout" "[hooks] SessionStart [startup|clear] reveil.sh : timeout non déclaré" "edit hooks/hooks.json 'del($entry.timeout)'"
+gap "hook à réveil sans onFailure" "[hooks] SessionStart [startup|clear] reveil.sh : onFailure non déclaré" "edit hooks/hooks.json 'del($entry.onFailure)'"
+gap "hook à réveil en forme shell" "[hooks] SessionStart [startup|clear] : forme exec attendue" \
+  "edit hooks/hooks.json '$entry |= (del(.args) | .command = \"bash \${CLAUDE_PLUGIN_ROOT}/hooks/scripts/reveil.sh\")'"
+gap "hook à réveil sans en-tête fail-open" "le script ne dit pas « # Fail-closed » ou « # Fail-open » en tête" "sed -i '2d' hooks/scripts/reveil.sh"
+gap "hook à réveil sans son test" "[harnais] hooks/scripts/reveil.sh sans son test sur entrées simulées, tests/hooks/test_reveil.sh" "rm tests/hooks/test_reveil.sh"
+gap "hook à réveil dont le script manque" "[hooks] SessionStart [startup|clear] reveil.sh : script absent" "rm hooks/scripts/reveil.sh"
+# Beside a resume hook: the wake-up hook exits 2 without a gap, and the resume hook's rule stays its own.
+both=$TMP/reveil-reprise/plugin-essai
+mkdir -p "$TMP/reveil-reprise"; cp -r "$ctx" "$both"
+add_wake "$both"
+ok "un hook à réveil à côté d'un hook de reprise : aucun écart" forge check "$both"
+GAP_FROM=$both
+gap "… un hook de reprise qui sort autrement que par 0 reste un écart" "[reprise] hooks/scripts/reprise.sh : une sortie autre que 0" \
+  "sed -i 's/^\\[\\[ \$event == SessionStart \\]\\] || exit 0/[[ \$event == SessionStart ]] || exit 2/' hooks/scripts/reprise.sh"
+lacks "… et le hook à réveil n'en est pas un" "$OUT" "reveil.sh"
+GAP_FROM=$base
 
 # An adopted third-party plugin keeps its licence and its attribution.
 adopted=$TMP/adopte/plugin-essai

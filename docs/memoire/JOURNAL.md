@@ -175,3 +175,28 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 4 | bash tests/integration/test_atelier.sh | 0 | lanceur atelier : 204 réussis, 0 échoués, 0 sautés
 2026-12-09 | 4 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | 4 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 5 donnée à un contexte neuf : Modèle et faits de plateforme du changement de session
+2026-12-09 | 5 | bash tests/static/test_model.sh | 1 | modèle docs/MODELE.md : 163 réussis, 103 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_facts.sh | 1 | base de faits : forme : 101 réussis, 34 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/integration/test_check.sh | 0 | contrôle des écarts au modèle : 129 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_model.sh | 1 | modèle docs/MODELE.md : 249 réussis, 17 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_model.sh | 0 | modèle docs/MODELE.md : 266 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 135 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_model.sh | 0 | modèle docs/MODELE.md : 266 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 135 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/integration/test_check.sh | 0 | contrôle des écarts au modèle : 129 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash scripts/forge.sh facts check | 0 | base de faits bien formée : 140 faits, 91 sondes
+2026-12-09 | 5 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-09 | 5 | bash scripts/forge.sh reaudit | 0 | bilan : 91 sonde(s), 91 ok, 0 écart(s), 60 fait(s) à revérifier — Claude Code 2.1.340
+2026-12-09 | 5 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 5 | sonde d'essai hors base, claude -p hors ligne (Claude Code 2.1.340) | - | vu : un hook SessionStart asyncRewake est attendu avant l'envoi du premier message d'une session claude -p, et sa sortie 2 y est rapportée comme celle de tout hook (hook_non_blocking_error), sans seco
+2026-12-09 | 5 | bash tests/static/test_model.sh | 0 | modèle docs/MODELE.md : 266 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 135 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/integration/test_check.sh | 0 | contrôle des écarts au modèle : 129 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash scripts/forge.sh facts check | 0 | base de faits bien formée : 140 faits, 91 sondes
+2026-12-09 | 5 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-09 | 5 | bash tests/run-all.sh | 1 | suite rouge : 38 réussies, 1 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 5 | bash tests/hooks/test_yield.sh | 0 | hook de relève : 241 réussis, 0 échoués, 0 sautés
+2026-12-09 | 5 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 5 | lecture de la suite rouge | - | les 4 échecs sont des mesures de latence de tests/hooks/test_yield.sh, 10 à 13 ms pour 10 ms, sous la charge d'une autre suite lancée sur le poste (charge moyenne 15 sur 8 cœurs) ; relancé seul : 4 à 
+2026-12-09 | 5 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

@@ -872,9 +872,9 @@
   },
   {
     "id": "hook-on-failure",
-    "statement": "`onFailure` is \"continue\" or \"block\" (Claude Code 2.1.295 or later). With \"block\", a hook that cannot start, exits with a code other than 0 or 2, times out or prints invalid output does what exit code 2 does on that event; the field has no effect on Stop, SubagentStop, TaskCompleted and TeammateIdle hooks, nor on background hooks.",
-    "claude_version": "2.1.337",
-    "date": "2026-12-07",
+    "statement": "`onFailure` is \"continue\" or \"block\" (Claude Code 2.1.295 or later). With \"block\", a hook that cannot start, exits with a code other than 0 or 2, times out or prints invalid output does what exit code 2 does on that event; the field has no effect on Stop, SubagentStop, TaskCompleted and TeammateIdle hooks, nor on background command hooks, those that set `async` or `asyncRewake`.",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
     "source": "https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails",
     "status": "verified",
     "probe": {
@@ -1213,6 +1213,109 @@
       "expect": {
         "exit": 0,
         "jq": ".runs[0].dump.SessionStart | (.dir | type == \"string\" and startswith(\"/\")) and .dir == .input.cwd"
+      }
+    }
+  },
+  {
+    "id": "hook-async-rewake-field",
+    "statement": "`asyncRewake` is a boolean field of a command hook: the strict validator accepts a plugin SessionStart hook that sets it to true beside `timeout` and `onFailure`, and reports a value that is not a boolean — \"expected boolean\" —, an entry it says is ignored at run time.",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
+    "source": "https://code.claude.com/docs/en/hooks#command-hook-fields",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"matcher\":\"startup|clear\",\"hooks\":[{\"type\":\"command\",\"command\":\"true\",\"timeout\":30,\"onFailure\":\"continue\",\"asyncRewake\":true}]},{\"matcher\":\"resume\",\"hooks\":[{\"type\":\"command\",\"command\":\"true\",\"asyncRewake\":\"oui\"}]}]}}"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "jq": ".manifest.errors == [] and .manifest.warnings == [] and ([.contents[] | select(.type == \"hooks\") | .warnings[].message] | length == 1 and (.[0] | startswith(\"hooks.SessionStart.1.hooks.0\") and contains(\"asyncRewake: Invalid input: expected boolean\"))) and [.provides.hooks[] | \"\\(.event) \\(.matcher)\"] == [\"SessionStart startup|clear\"]"
+      }
+    }
+  },
+  {
+    "id": "hook-async-rewake-timeout",
+    "statement": "Claude Code does not enforce `timeout` on a hook that sets `async` and still enforces it on a hook that sets `asyncRewake`: in a `claude -p` session, of two SessionStart hooks that run the same script past a `timeout` of one second, the `async` one runs to its end and the `asyncRewake` one is cut.",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
+    "source": "https://code.claude.com/docs/en/hooks#configure-an-async-hook",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/late.sh\",\"rewake\"],\"timeout\":1,\"asyncRewake\":true},{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/late.sh\",\"async\"],\"timeout\":1,\"async\":true}]}],\"UserPromptSubmit\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/hold.sh\",\"UserPromptSubmit\"]}]}]}}",
+        "hooks/scripts/late.sh": "#!/usr/bin/env bash\n# Probe hook: says it started, runs past its timeout of one second, then says it is still there.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] || exit 0\ncat >\"$FORGE_PROBE_DUMP/$1-started.json\"\nsleep 2\necho true >\"$FORGE_PROBE_DUMP/$1-late.json\"\nexit 0",
+        "hooks/scripts/hold.sh": "#!/usr/bin/env bash\n# Probe hook: holds the session open while the two background hooks run.\ncat >/dev/null\nsleep 4\nexit 0"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": ".runs[0].dump | has(\"rewake-started\") and has(\"async-started\") and .[\"async-late\"] == true and (has(\"rewake-late\") | not)"
+      }
+    }
+  },
+  {
+    "id": "hook-async-rewake-sessionstart",
+    "statement": "A SessionStart command hook that sets `asyncRewake` runs every time the event fires — at startup, on resume and on fork — and reads the same JSON input as a synchronous hook.",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
+    "source": "https://code.claude.com/docs/en/hooks#limitations ; https://code.claude.com/docs/en/hooks#how-async-hooks-execute",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"rewake\"],\"timeout\":10,\"asyncRewake\":true},{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"sync\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin as <name>.json in the dump directory of the re-audit.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && cat >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde",
+          "--session-id",
+          "11111111-1111-4111-8111-111111111111"
+        ],
+        [
+          "sonde",
+          "--continue"
+        ],
+        [
+          "sonde",
+          "--resume",
+          "11111111-1111-4111-8111-111111111111",
+          "--fork-session"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": "[.runs[].dump] | map(.rewake.source) == [\"startup\", \"resume\", \"fork\"] and all(.[]; .rewake == .sync)"
+      }
+    }
+  },
+  {
+    "id": "hook-env-claudecode",
+    "statement": "A hook command process receives CLAUDECODE=1 in its environment: the mark of a subprocess that Claude Code spawned.",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
+    "source": "https://code.claude.com/docs/en/env-vars#variables",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"SessionStart\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin and the mark its environment carries.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && jq -c '{input: ., claudecode: env.CLAUDECODE}' >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "init-only",
+      "expect": {
+        "exit": 0,
+        "jq": ".runs[0].dump.SessionStart | .input.hook_event_name == \"SessionStart\" and .claudecode == \"1\""
       }
     }
   },
@@ -2026,8 +2129,8 @@
   {
     "id": "hook-sessionstart-clear-compact",
     "statement": "SessionStart also fires with source \"clear\" after /clear and \"compact\" after an auto or manual compaction, where its output is added to the compacted context. Documentation only: no free probe runs /clear or a compaction. Fallback: a SessionStart hook treats every source the same way.",
-    "claude_version": "2.1.337",
-    "date": "2026-12-07",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
     "source": "https://code.claude.com/docs/en/hooks#sessionstart ; https://code.claude.com/docs/en/context-window#what-survives-compaction",
     "status": "to-verify"
   },
@@ -2074,8 +2177,8 @@
   {
     "id": "context-clear-compact-not-scriptable",
     "statement": "Built-in commands such as /compact are not available through the Skill tool, and the hooks reference lists no output that starts a /clear or a compaction: neither Claude, a hook nor a skill can empty or compact the context. Documentation only: it needs a model response. Fallback: a fresh context is a subagent per step, or a new session started by the user or by a relay.",
-    "claude_version": "2.1.337",
-    "date": "2026-12-07",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
     "source": "https://code.claude.com/docs/en/skills#restrict-claude’s-skill-access",
     "status": "to-verify"
   },
@@ -2117,6 +2220,150 @@
     "claude_version": "2.1.339",
     "date": "2026-12-08",
     "source": "https://code.claude.com/docs/en/skills#available-string-substitutions",
+    "status": "to-verify"
+  },
+  {
+    "id": "hook-async-rewake-wakes",
+    "statement": "A command hook that sets `asyncRewake` runs in the background and wakes Claude when it exits with code 2, even when the session is idle; its stderr, or its stdout if stderr is empty, is shown to Claude as a system reminder. Documentation only for the wake-up itself: it is a model turn, which no free probe gives — the probe shows that this exit code 2 blocks nothing: on SessionStart, a `claude -p` session proceeds to its prompt. Seen on this machine by another plugin of the same author, with Claude Code 2.1.337 (2026-12-06): such a hook put a fresh session to work at startup and after /clear. Fallback: a session that is not woken up stays idle with its resume point, and a word from its user is enough — `forge.sh takeover` says where to go on.",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
+    "source": "https://code.claude.com/docs/en/hooks#command-hook-fields ; https://code.claude.com/docs/en/hooks#limitations",
+    "status": "to-verify",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/wake.sh\",\"SessionStart\"],\"timeout\":10,\"asyncRewake\":true}]}],\"UserPromptSubmit\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"UserPromptSubmit\"]}]}]}}",
+        "hooks/scripts/wake.sh": "#!/usr/bin/env bash\n# Probe hook: a wake-up hook — its text on stderr, exit code 2.\necho \"SONDE-REVEIL\" >&2\nexit 2",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin as <name>.json in the dump directory of the re-audit.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && cat >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde",
+          "--output-format",
+          "stream-json",
+          "--verbose"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": ".runs[0] | [.json[] | select(.type == \"system\" and .subtype == \"hook_response\" and .hook_event == \"SessionStart\") | .exit_code] == [2] and .dump.UserPromptSubmit.prompt == \"sonde\" and ([.json[] | select(.type == \"result\")] | length) == 1"
+      }
+    }
+  },
+  {
+    "id": "hook-env-entrypoint",
+    "statement": "The hook processes of a `claude -p` session receive CLAUDE_CODE_ENTRYPOINT with a value that starts with `sdk` — `sdk-cli` —, where those of an interactive session received `cli`. The variable is not documented: the probe shows the value of a `claude -p` session; the interactive one was seen on this machine by another plugin of the same author, with Claude Code 2.1.337 (2026-12-06), and no free probe opens an interactive session. Fallback: without it a hook cannot tell a `claude -p` session from another, and the relay marks its own sessions with PLUGIN_FORGE_RELAY.",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
+    "source": "probe, Claude Code 2.1.340 — not stated by the documentation of 2026-12-09",
+    "status": "to-verify",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionStart\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"SessionStart\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin and the entry point its environment names.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && jq -c '{input: ., entrypoint: env.CLAUDE_CODE_ENTRYPOINT}' >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": ".runs[0].dump.SessionStart | .input.hook_event_name == \"SessionStart\" and (.entrypoint | type == \"string\" and startswith(\"sdk\"))"
+      }
+    }
+  },
+  {
+    "id": "hook-stop-input",
+    "statement": "A Stop hook runs when the main agent has finished responding — not after a user interrupt, and an API error fires StopFailure instead. Its input carries `stop_hook_active`, `last_assistant_message`, `background_tasks` and `session_crons`: one entry per in-flight task or scheduled wake-up, both lists empty when nothing runs, which tells a session that is done from one that is paused, waiting for background work to wake it up. Documentation only for the Stop input: a Stop needs a model response — the probe shows only that a turn ended by an API error fires StopFailure and no Stop hook. Fallback: without `background_tasks` in a Stop input nothing says that a task runs — the launcher is its user's choice, and a /clear remains.",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
+    "source": "https://code.claude.com/docs/en/hooks#stop ; https://code.claude.com/docs/en/hooks#stop-input",
+    "status": "to-verify",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"Stop\"]}]}],\"StopFailure\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"StopFailure\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin as <name>.json in the dump directory of the re-audit.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && cat >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": ".runs[0].dump | (has(\"Stop\") | not) and (.StopFailure | .hook_event_name == \"StopFailure\" and (.last_assistant_message | type == \"string\"))"
+      }
+    }
+  },
+  {
+    "id": "hook-sessionend-reasons",
+    "statement": "SessionEnd fires when a session ends, with `reason` in its input: \"clear\" after /clear, \"resume\" after an interactive /resume, \"logout\", \"prompt_input_exit\" when the user exits at the prompt, else \"other\". Its hooks cannot block the end and get 1.5 seconds by default, a budget that the `timeout` of a plugin's hook does not raise. Documentation only for an interactive session: no free probe runs /clear or an interactive exit — the probe shows the reason \"other\" at the end of a `claude -p` run. Fallback: nothing is wired on SessionEnd — the state is written at each step, before any end.",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
+    "source": "https://code.claude.com/docs/en/hooks#sessionend",
+    "status": "to-verify",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"version\":\"0.1.0\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        "hooks/hooks.json": "{\"hooks\":{\"SessionEnd\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"bash\",\"args\":[\"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/dump.sh\",\"SessionEnd\"]}]}]}}",
+        "hooks/scripts/dump.sh": "#!/usr/bin/env bash\n# Probe hook: keeps the JSON it reads on stdin as <name>.json in the dump directory of the re-audit.\n[[ -d ${FORGE_PROBE_DUMP:-} ]] && cat >\"$FORGE_PROBE_DUMP/$1.json\"\nexit 0"
+      },
+      "command": "print-offline",
+      "runs": [
+        [
+          "sonde"
+        ]
+      ],
+      "expect": {
+        "exit": 1,
+        "jq": ".runs[0].dump.SessionEnd | .hook_event_name == \"SessionEnd\" and .reason == \"other\""
+      }
+    }
+  },
+  {
+    "id": "hook-wake-text-facts-not-order",
+    "statement": "A fresh session woken up by a hook followed a text that states facts it could check on the disk, and refused a text written as an order in its user's name. Seen on this machine by another plugin of the same author; it is a conduct of the model, which no page of the documentation states and no free probe shows. Fallback: the wake-up text states facts and names a command that checks them again; a session that does not follow it stays idle with its resume point, and a word from its user is enough.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-06",
+    "source": "seen in real sessions by another plugin of the same author, on this machine, Claude Code 2.1.337 (2026-12-06) — the documentation of 2026-12-09 does not describe it",
+    "status": "to-verify"
+  },
+  {
+    "id": "hook-sessionstart-not-in-subagent",
+    "statement": "SessionStart did not fire for a subagent: its hooks ran when the session started, not when the session spawned a subagent, whose own event is SubagentStart. Seen on this machine by another plugin of the same author; the documentation says when SessionStart runs — a session that starts or resumes — and does not say it of a subagent in so many words. Fallback: a wake-up hook stays silent when its input carries `agent_id`, the field of a hook that fires inside a subagent.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-06",
+    "source": "seen in real sessions by another plugin of the same author, on this machine, Claude Code 2.1.337 (2026-12-06) — the documentation of 2026-12-09 does not describe it",
+    "status": "to-verify"
+  },
+  {
+    "id": "context-bash-tool-session-env",
+    "statement": "A Bash tool subprocess receives CLAUDECODE=1 and CLAUDE_CODE_SESSION_ID, the current session ID, which matches the `session_id` of the hook JSON input. Documentation only: a Bash tool call needs a model response. Fallback: a step boundary noted without the session that reached it, or with another one, lays no mark — the session stays open with its resume point, and a /clear remains; the launcher's refusal to start from inside Claude is a guard against a mistake, and nothing relies on it.",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
+    "source": "https://code.claude.com/docs/en/env-vars#variables",
+    "status": "to-verify"
+  },
+  {
+    "id": "context-clear-starts-new-session",
+    "statement": "/clear starts a new session: the previous session's conversation is preserved and can be resumed, and CLAUDE_CODE_SESSION_ID, in hooks and in Bash tool subprocesses, is updated. Documentation only: no free probe runs /clear. Fallback: what goes on after a /clear is read on the disk, never in the session — the wake-up and `forge.sh takeover` name no session.",
+    "claude_version": "2.1.340",
+    "date": "2026-12-09",
+    "source": "https://code.claude.com/docs/en/interactive-mode#command-history ; https://code.claude.com/docs/en/env-vars#variables",
+    "status": "to-verify"
+  },
+  {
+    "id": "cli-sigterm-ends-session",
+    "statement": "An interactive `claude` that received SIGTERM ended within about a second, with exit code 143, and its SessionEnd hook ran. Seen on this machine by another plugin of the same author; the documentation says nothing of signals, and no free probe opens an interactive session. Fallback: the launcher sends SIGKILL after a delay to a session that SIGTERM did not end, and the state is on the disk.",
+    "claude_version": "2.1.337",
+    "date": "2026-12-06",
+    "source": "seen in real sessions by another plugin of the same author, on this machine, Claude Code 2.1.337 (2026-12-06) — the documentation of 2026-12-09 does not describe it",
     "status": "to-verify"
   }
 ]
