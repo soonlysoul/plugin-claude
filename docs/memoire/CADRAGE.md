@@ -5,12 +5,13 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 ## Besoin
 
 - besoin : un plugin Claude Code qui crée de nouveaux plugins Claude Code et modifie des plugins existants, du cadrage à la pull request — [dit] 2026-12-07
-- succession : succède à `plugin-plugin` dans la marketplace `soon` ; le remplacement dans la marketplace reste une décision de Soon, prise à la publication — [dit] 2026-12-07
+- succession : succède à plugin-plugin dans la marketplace soon ; remplacement décidé par Soon le 2026-12-08, fait dans ce plan — [dit] 2026-12-08
 - méthode : inventaire sans question, interview, cadrage, plan, un seul accord, puis travail autonome jusqu'à la PR, puis bilan — [dit] 2026-12-07
 - mémoire : en fichiers Markdown, bornée et compactée, sous `docs/memoire/` de chaque plugin, plus des leçons transverses `LECONS.md` — [dit] 2026-12-07
 - besoin contexte : plugin-forge surveille le remplissage de la session et décide quand il faut un contexte neuf, pour lui-même et pour les plugins qu'il crée — [dit] 2026-12-07
 - besoin bascule : un travail long passe seul à un contexte neuf, sans rien perdre et sans rien redemander ; la reprise manuelle (ouvrir une session, relancer le skill) ne suffit plus — [dit] 2026-12-07
 - besoin mémoire à l'usage : quand le besoin d'un plugin l'exige, l'interview propose un état que le plugin tient pour ses utilisateurs ; le modèle dit où il vit, comment il est borné et comment il est testé — [dit] 2026-12-07
+- besoin marketplace : un skill qui gère la marketplace soon dans son ensemble : état du catalogue lu sur GitHub, ajout d'un plugin (même non géré par plugin-forge), mise à jour des entrées et des descriptions, retrait ou renommage d'un plugin, le catalogue lui-même (README, description) — [dit] 2026-12-08
 
 ## Utilisateurs
 
@@ -37,14 +38,20 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - gestes sans AskUserQuestion sous accord valide : commit, push de branche et PR : un accord valide sur le disque autorise les gestes que le plan liste, quelle que soit la session ; les skills prennent la règle de la garde ; sans accord valide, mode hypothèses inchangé ; les gestes interdits restent refusés — [proposé] 2026-12-07
 - mémoire à l'usage d'un plugin généré : dans le périmètre ; la portée se choisit à l'interview du plugin : par utilisateur sous ${XDG_DATA_HOME:-~/.local/share}/<plugin>/, ou par projet sous .claude/<plugin>/ du projet ; le modèle fixe la forme, la borne et le test — [proposé] 2026-12-07
 - mécanismes de contexte dans un plugin généré : sur choix à l'interview : proposés quand le besoin montre un travail long ou un état à tenir ; forge.sh add pose alors la mémoire à l'usage, le hook SessionStart qui la réinjecte, la règle de bascule du skill et leurs tests ; un plugin à geste unique n'en porte aucun — [proposé] 2026-12-07
+- mode marketplace : sur demande explicite, skill /plugin-forge:marketplace ; même discipline que publier : plan, un seul accord, branche et pull request dans une copie de soonlysoul/claude-plugins ; jamais de fusion, d'étiquette ni de push sur main ; le bilan donne les commandes à Soon — [dit] 2026-12-08
+- tri du catalogue : garder plugin-forge, plugin-nixos et plugin-appforge ; retirer plugin-plugin (son nom renvoie vers plugin-forge), plugin-orchestrator, plugin-flutter et plugin-motion ; plugin-mobile n'entre pas au catalogue — [dit] 2026-12-08
+- dépôts retirés : archivés sur GitHub (gh repo archive), par Soon lui-même ; le bilan donne les commandes — [dit] 2026-12-08
+- publication de plugin-forge : dans ce plan : version 0.1.0, entrée au catalogue qui remplace plugin-plugin ; le renommage du dépôt plugin-claude en plugin-forge, les fusions et l'étiquette restent à Soon — [proposé] 2026-12-08
+- PR ouvertes du catalogue : #8 (description de plugin-motion) devient sans objet et se ferme ; #9 (plugin-appforge) est gardée, à fusionner par Soon avant la PR du tri — [proposé] 2026-12-08
+- retrait d'un plugin : entrée retirée, son nom renvoyé vers null (ou vers son successeur) dans renames ; le catalogue porte forceRemoveDeletedPlugins : true, les postes désinstallent le plugin retiré ; le bilan donne les commandes de désinstallation en secours — [dit] 2026-12-08
 
 ## Hors-périmètre
 
-- gestes interdits : fusionner, pousser sur `main`, pousser en force, réécrire un historique publié, poser une étiquette ou créer une release, supprimer un dépôt, modifier la marketplace `soon` hors du mode publier — [dit] 2026-12-07
+- gestes interdits : fusionner, pousser sur main, pousser en force, réécrire un historique publié, poser une étiquette ou créer une release, supprimer un dépôt, modifier la marketplace soon hors du mode publier et du mode marketplace — [dit] 2026-12-08
 - installation : aucune dépendance installée par le plugin ; toute dépendance hors bash, git, jq et gh est signalée — [dit] 2026-12-07
 - secrets : aucun secret ni identifiant dans la mémoire — [dit] 2026-12-07
 - leçon contre le modèle : proposée au bilan comme évolution de `plugin-claude`, jamais appliquée directement — [dit] 2026-12-07
-- plugin-plugin : lu seulement, jamais modifié ; son retrait de la marketplace n'est pas fait ici — [dit] 2026-12-07
+- plugin-plugin : lu seulement, jamais modifié ; retiré de la marketplace soon dans ce plan, son nom renvoyé vers plugin-forge par renames ; son dépôt archivé par Soon — [dit] 2026-12-08
 
 ## Critères de succès
 
@@ -82,6 +89,7 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - composants de contexte d'un plugin généré : deux sortes de forge.sh add : usage-memory (l'état du plugin pour ses utilisateurs, portée utilisateur ou projet, borné, avec le test de sa forme) et resume (hook SessionStart qui réinjecte cet état, son test, la règle de bascule du skill) — [proposé] 2026-12-07
 - sondes de session : trois sortes de sondes de plus dans la base de faits : init-only (claude --init-only, aucune conversation), print-offline (claude -p vers une adresse locale fermée, clé factice, HOME isolé : aucune dépense possible) et help ; un fait sans sonde gratuite entre « à vérifier », avec son secours — [proposé] 2026-12-07
 - question de la mémoire à l'usage : le cadrage d'un plugin neuf porte la ligne « mémoire à l'usage : à demander », valeur recommandée « aucune » ; « relais payant » n'est demandé que si Soon veut la chaîne, et sans cette ligne relay refuse — [proposé] 2026-12-07
+- déclenchement du skill marketplace : sur demande seulement : /plugin-forge:marketplace, disable-model-invocation — [dit] 2026-12-08
 
 ## Langue
 

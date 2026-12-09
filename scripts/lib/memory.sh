@@ -5,7 +5,7 @@
 # shellcheck source=/dev/null
 . "$FORGE_ROOT/tests/memory-form.sh"
 
-MODES='créer|modifier|publier|réauditer'
+MODES=$MF_MODES
 PHASES='inventaire|interview|plan|accord|travail|bilan|terminé'
 
 # mem_dir <dir>: the absolute plugin directory, whose memory must exist.
@@ -158,7 +158,7 @@ plan_template() {
 EOF
 }
 
-# @cmd memory-init <dir> <créer|modifier> <nom> — pose docs/memoire/ : ETAT, CADRAGE, PLAN, DECISIONS, JOURNAL
+# @cmd memory-init <dir> <créer|modifier|catalogue> <nom> — pose docs/memoire/ : ETAT, CADRAGE, PLAN, DECISIONS, JOURNAL
 cmd_memory_init() {
   local d mode=${2:-} name=${3:-} m
   [[ $mode =~ ^($MODES)$ ]] || die "mode « $mode » inconnu — ${MODES//|/, }"

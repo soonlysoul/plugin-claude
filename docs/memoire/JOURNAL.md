@@ -227,3 +227,73 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-08 | 10 | forge.sh lessons add (11 fois) | 0 | leçons ajoutées : 4 faits de plateforme, 6 pièges, 1 préférence — LECONS.md vit hors du dépôt, le corps de la PR les reprend
 2026-12-08 | 10 | gh api repos/soonlysoul/plugin-claude/pulls -X POST | 0 | PR #2 ouverte : feat/contexte-bascule → ccr-1d15b1e4-uabpsb
 2026-12-08 | fusion | gh api -X PUT repos/soonlysoul/plugin-claude/pulls/{2,1}/merge -f merge_method=merge | 0 | PR #2 puis PR #1 fusionnées sur le « Oui » de Soon — main = 9f16d42, même arbre que 9cefb08
+2026-12-08 | plan | forge.sh plan-new | - | nouveau plan en mode modifier ; l'ancien, 10 étape(s), est gardé dans docs/memoire/plans/PLAN-2026-12-08.md
+2026-12-08 | audit | forge.sh audit | 0 | origine : Soon ; 0 écart(s) au modèle
+2026-12-08 | 0 | bash tests/run-all.sh | 1 | suite rouge : 32 réussies, 2 échouées — test_release.sh, ordre de sort sous fr_FR.UTF-8 (état de départ, avant tout changement)
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 1 donnée à un contexte neuf : Suite indépendante de la langue du poste
+2026-12-08 | 1 | bash tests/integration/test_release.sh | 1 | préparer une publication : 81 réussis, 1 échoués, 0 sautés
+2026-12-08 | 1 | bash tests/integration/test_release.sh | 0 | préparer une publication : 82 réussis, 0 échoués, 0 sautés
+2026-12-08 | 1 | bash tests/run-all.sh | 0 | suite verte : 34 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 2 donnée à un contexte neuf : Mémoire et ouverture d'un travail sur le catalogue
+2026-12-08 | 2 | bash tests/integration/test_market.sh | 1 | travail sur le catalogue : 32 réussis, 42 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 74 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 375 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/integration/test_release.sh | 0 | préparer une publication : 82 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 2 | bash tests/integration/test_market.sh | 1 | travail sur le catalogue : 78 réussis, 10 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 88 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 375 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/integration/test_release.sh | 0 | préparer une publication : 82 réussis, 0 échoués, 0 sautés
+2026-12-08 | 2 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 3 donnée à un contexte neuf : État du catalogue, en lecture seule
+2026-12-08 | 3 | bash tests/integration/test_market.sh | 1 | travail sur le catalogue : 117 réussis, 31 échoués, 0 sautés
+2026-12-08 | 3 | PLUGIN_UNDER_TEST=<copie au release.sh d'avant l'étape> bash tests/integration/test_release.sh | 1 | préparer une publication : 86 réussis, 7 échoués, 0 sautés — les 7 assertions des PR du catalogue, rouges avant release-check
+2026-12-08 | 3 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 148 réussis, 0 échoués, 0 sautés
+2026-12-08 | 3 | bash tests/integration/test_release.sh | 0 | préparer une publication : 93 réussis, 0 échoués, 0 sautés
+2026-12-08 | 3 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 3 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 148 réussis, 0 échoués, 0 sautés
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 4 donnée à un contexte neuf : Ajouter un plugin et aligner les descriptions
+2026-12-08 | 4 | bash tests/integration/test_market.sh | 1 | travail sur le catalogue : 185 réussis, 53 échoués, 0 sautés
+2026-12-08 | 4 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 238 réussis, 0 échoués, 0 sautés
+2026-12-08 | 4 | bash tests/integration/test_release.sh | 0 | préparer une publication : 93 réussis, 0 échoués, 0 sautés
+2026-12-08 | 4 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 4 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 238 réussis, 0 échoués, 0 sautés
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 5 donnée à un contexte neuf : Retirer ou renommer un plugin, et les commandes de Soon
+2026-12-08 | 5 | bash tests/integration/test_market.sh | 1 | travail sur le catalogue : 299 réussis, 67 échoués, 0 sautés
+2026-12-08 | 5 | bash tests/integration/test_market.sh | 0 | travail sur le catalogue : 372 réussis, 0 échoués, 0 sautés
+2026-12-08 | 5 | bash tests/integration/test_release.sh | 0 | préparer une publication : 93 réussis, 0 échoués, 0 sautés
+2026-12-08 | 5 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 5 | claude plugin validate --strict (sonde, 2.1.339) | 0 | forceRemoveDeletedPlugins: true accepté, une chaîne de caractères refusée (expected boolean) ; renames suivi par ses clés avant plugins : cycle, cible absente et valeur non chaîne refusés (chain does 
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 6 donnée à un contexte neuf : Skill marketplace
+2026-12-08 | 6 | bash tests/static/test_skills.sh | 1 | skills : 112 réussis, 1 échoués, 0 sautés
+2026-12-08 | 6 | bash tests/hooks/test_guard.sh | 1 | garde des gestes interdits : 376 réussis, 1 échoués, 0 sautés
+2026-12-08 | 6 | bash tests/static/test_skills.sh | 0 | skills : 142 réussis, 0 échoués, 0 sautés
+2026-12-08 | 6 | bash tests/hooks/test_guard.sh | 0 | garde des gestes interdits : 377 réussis, 0 échoués, 0 sautés
+2026-12-08 | 6 | bash scripts/forge.sh cost . | 0 | reaudit : 100 en permanence, 870 à l'appel
+2026-12-08 | 6 | claude plugin validate . --strict | 0 | ✔ Validation passed
+2026-12-08 | 6 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 6 | bash tests/static/test_skills.sh | 0 | skills : 142 réussis, 0 échoués, 0 sautés
+2026-12-08 | 6 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 6 | bash scripts/forge.sh cost . | 0 | reaudit : 100 en permanence, 870 à l'appel
+2026-12-08 | 6 | claude plugin validate . --strict | 0 | ✔ Validation passed
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 7 donnée à un contexte neuf : Modèle, faits et documentation
+2026-12-08 | 7 | bash tests/static/test_model.sh | 1 | modèle docs/MODELE.md : 109 réussis, 28 échoués, 0 sautés
+2026-12-08 | 7 | bash tests/static/test_facts.sh | 1 | base de faits : forme : 82 réussis, 11 échoués, 0 sautés
+2026-12-08 | 7 | bash scripts/forge.sh reaudit | 0 | bilan : 83 sonde(s), 83 ok, 0 écart(s), 51 fait(s) à revérifier — Claude Code 2.1.339
+2026-12-08 | 7 | bash tests/static/test_model.sh | 0 | modèle docs/MODELE.md : 137 réussis, 0 échoués, 0 sautés
+2026-12-08 | 7 | bash tests/static/test_facts.sh | 0 | base de faits : forme : 93 réussis, 0 échoués, 0 sautés
+2026-12-08 | 7 | bash scripts/forge.sh facts check | 0 | base de faits bien formée : 127 faits, 83 sondes
+2026-12-08 | 7 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 7 | claude plugin validate . --strict | 0 | ✔ Validation passed
+2026-12-08 | 7 | bash scripts/forge.sh cost . | 0 | reaudit : 100 en permanence, 870 à l'appel
+2026-12-08 | bascule | forge.sh handoff | - | consigne de l'étape 8 donnée à un contexte neuf : Préparer plugin-forge 0.1.0
+2026-12-08 | 8 | bash tests/integration/test_self.sh | 1 | plugin-forge suit son propre modèle : 166 réussis, 2 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_components.sh | 0 | forme des composants : 1 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash /home/soon/Documents/plugins/plugin-forge/scripts/forge.sh release-check /home/soon/Documents/plugins/plugin-forge | 1 | pas prêt : la suite du plugin n'est pas verte (bash tests/run-all.sh)
+2026-12-08 | publication | forge.sh release-prepare | 0 | entrée 0.1.0 du CHANGELOG datée
+2026-12-08 | 8 | bash tests/integration/test_self.sh | 0 | plugin-forge suit son propre modèle : 168 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | bash tests/static/test_components.sh | 0 | forme des composants : 1 réussis, 0 échoués, 0 sautés
+2026-12-08 | 8 | claude plugin validate /home/soon/Documents/plugins/plugin-forge --strict | 0 | ✔ Validation passed
+2026-12-08 | 8 | bash tests/run-all.sh | 0 | suite verte : 35 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-08 | 8 | bash /home/soon/Documents/plugins/plugin-forge/scripts/forge.sh release-check /home/soon/Documents/plugins/plugin-forge | 1 | pas prêt : arbre de travail non propre : 5 fichier(s) à commiter ou à écarter
+2026-12-08 | livraison | gh pr create --repo soonlysoul/plugin-claude | 0 | PR #4 ouverte : feat/marketplace → main

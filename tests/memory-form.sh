@@ -4,6 +4,9 @@
 # memory_form_errors <plugin dir>: one line per error, nothing when the memory is well-formed.
 
 MF_DATE='[0-9]{4}-[0-9]{2}-[0-9]{2}'
+# The modes of a memory: a plugin is created, modified, published or re-audited; the catalogue
+# soon, which is no plugin, keeps a memory of its own in mode catalogue.
+MF_MODES='créer|modifier|publier|réauditer|catalogue'
 # Credentials written in clear: a private key, GitHub, Anthropic, OpenAI, AWS and Slack tokens.
 MF_SECRETS='-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,}|sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}'
 MF_EMAIL='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+'
@@ -54,7 +57,7 @@ _mf_etat() {
   _mf_title "$f" État
   n=$(wc -l <"$f")
   ((n <= 40)) || echo "ETAT.md : $n lignes, 40 au plus"
-  _mf_key "$f" mode 'créer|modifier|publier|réauditer'
+  _mf_key "$f" mode "$MF_MODES"
   _mf_key "$f" phase 'inventaire|interview|plan|accord|travail|bilan|terminé'
   _mf_key "$f" 'étape suivante' '.+'
   _mf_key "$f" 'dernière vérification verte' '.+'

@@ -65,3 +65,27 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : un nouveau changement demande un nouvel accord ; sans remise à zéro, « step done 1 » passerait sur les preuves de l'ancienne étape 1
 - tranché par : Claude, dans le cadre du plan approuvé
 - révisable : oui
+
+## 2026-12-08 — Où vit la mémoire d'un travail sur le catalogue soon ?
+
+- choix : ${XDG_DATA_HOME:-~/.local/share}/plugin-forge/marketplace/docs/memoire/, en mode « catalogue » ; le plan et le bilan partent aussi dans le corps de la PR du catalogue
+- alternatives écartées : docs/memoire/ versionné dans soonlysoul/claude-plugins ; sous .git/ de la copie du catalogue
+- raison : le catalogue public reste sans fichier de travail, comme son README le promet ; une seule place sur le poste, comme LECONS.md ; une copie supprimée n'emporte pas la mémoire
+- tranché par : Claude
+- révisable : oui
+
+## 2026-12-08 — Le tri du catalogue se fait-il sous l'accord de ce plan ?
+
+- choix : non : ce plan livre le skill et prépare plugin-forge 0.1.0 ; le tri est le premier travail du skill marketplace, avec son propre plan et son propre accord
+- alternatives écartées : tout faire sous un seul accord, catalogue compris
+- raison : le catalogue ne s'ouvre que sous l'accord d'un plan de catalogue (forge.sh market-open) ; c'est aussi la preuve réelle du skill
+- tranché par : Claude
+- révisable : oui
+
+## 2026-12-08 — Que faire du test de test_release.sh rouge sur ce poste ?
+
+- choix : le corriger dans sa propre étape : trier en LC_ALL=C
+- alternatives écartées : affaiblir ou retirer l'assertion
+- raison : l'ordre de sort dépend de la langue du poste (fr_FR place CHANGELOG.md avant .claude-plugin/) ; le code est juste, le test ne l'est pas
+- tranché par : Claude
+- révisable : oui

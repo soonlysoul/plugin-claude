@@ -59,6 +59,37 @@ FACTS
 ok "un fait à vérifier que la documentation dit porte son secours" jq -e '
   [.[] | select(.status == "to-verify" and (.source | startswith("https://code.claude.com/docs/en/")))]
   | length >= 10 and all(.[]; .statement | contains("Fallback:"))' "$BASE"
+# The facts of the catalogue soon (M27). What strict validation accepts or refuses in marketplace.json
+# is probed for free; what a machine does when its copy of the marketplace picks up a change takes a
+# real update, so it stays to-verify, and its fallback is the commands forge.sh market-commands prints.
+while read -r id kind status; do
+  same "fait du catalogue $id : sonde $kind, $status" \
+    "$(jq -r --arg id "$id" '.[] | select(.id == $id) | "\(.probe.command // "aucune") \(.status)"' "$BASE")" "$kind $status"
+done <<'FACTS'
+marketplace-github-source validate verified
+marketplace-version-in-plugin-json validate verified
+marketplace-renames validate verified
+marketplace-renames-chain-keys-first validate verified
+marketplace-renames-entry-mapped-null validate verified
+marketplace-force-remove-deleted validate-json verified
+marketplace-force-remove-boolean validate verified
+marketplace-force-remove-effect aucune to-verify
+marketplace-renames-effect aucune to-verify
+FACTS
+same "la sonde de forceRemoveDeletedPlugins : sortie 0, sans erreur ni avertissement" \
+  "$(jq -r '.[] | select(.id == "marketplace-force-remove-deleted") | "\(.probe.expect.exit) \(.probe.expect.jq)"' "$BASE")" \
+  "0 .success == true and (.manifest.errors | length) == 0 and (.manifest.warnings | length) == 0"
+ok "… sur un marketplace.json qui le pose à true" jq -e '.[] | select(.id == "marketplace-force-remove-deleted")
+  | .probe.files[".claude-plugin/marketplace.json"] | fromjson | .forceRemoveDeletedPlugins == true' "$BASE"
+same "la sonde de la chaîne de renames attend le cycle à travers une entrée" \
+  "$(jq -r '.[] | select(.id == "marketplace-renames-chain-keys-first") | "\(.probe.expect.exit) \(.probe.expect.match)"' "$BASE")" \
+  "1 chain does not resolve \\(cycle\\)"
+ok "… et cette entrée est aussi une clé de renames" jq -e '.[] | select(.id == "marketplace-renames-chain-keys-first")
+  | .probe.files[".claude-plugin/marketplace.json"] | fromjson | [.plugins[].name] as $n | any(.renames | keys[]; . as $k | $n | index($k))' "$BASE"
+ok "l'effet sur les postes a pour secours forge.sh market-commands" jq -e '
+  [.[] | select(.id == "marketplace-force-remove-effect" or .id == "marketplace-renames-effect")]
+  | length == 2 and all(.[]; .statement | contains("Fallback:") and contains("forge.sh market-commands"))' "$BASE"
+has "… une commande que l'outil connaît" "$(bash "$FORGE" help 2>&1)" "  market-commands "
 OUT=$(bash "$FORGE" facts show cli-print-continue-fork 2>&1)
 has "facts show dit les lancements d'une sonde print-offline" "$OUT" "claude -p"
 has "facts show dit le filtre lu sur le rapport" "$OUT" "filtre jq"

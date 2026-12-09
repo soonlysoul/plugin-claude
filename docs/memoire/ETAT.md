@@ -1,9 +1,9 @@
 # État — plugin-forge
 
 - mode : modifier
-- phase : terminé
-- étape suivante : aucune
-- dernière vérification verte : 2026-12-08, étape 10
+- phase : bilan
+- étape suivante : bilan
+- dernière vérification verte : 2026-12-08, étape 8
 - mis à jour : 2026-12-08
 
 ## Blocages ouverts
