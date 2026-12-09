@@ -213,3 +213,9 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 6 | bash scripts/forge.sh cost . | 0 | coût permanent : 743 tokens (seuil 1000), inchangé — 743 avant l'étape ; à l'appel : new 2200 → 2500, change 2400 → 2700, sous l'alerte de 5000
 2026-12-09 | 6 | lecture de bash scripts/forge.sh triggers . | - | sortie 1 avant comme après l'étape, même texte : les écarts viennent de skills installés sur le poste (~/.claude/plugins/cache) qui citent les mêmes phrases ; sans eux (PLUGIN_FORGE_SKILL_DIRS vide, c
 2026-12-09 | 6 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 9 | bash tests/integration/test_takeover.sh | 1 | relève d'une session neuve : 296 réussis, 31 échoués, 0 sautés
+2026-12-09 | 9 | bash tests/integration/test_takeover.sh | 0 | relève d'une session neuve : 327 réussis, 0 échoués, 0 sautés
+2026-12-09 | 9 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 226 réussis, 0 échoués, 0 sautés
+2026-12-09 | 9 | bash tests/integration/test_relay.sh | 0 | relais de sessions claude -p : 271 réussis, 0 échoués, 0 sautés
+2026-12-09 | 9 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 9 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

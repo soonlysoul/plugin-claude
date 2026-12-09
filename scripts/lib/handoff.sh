@@ -42,6 +42,14 @@ boundary_step() {
   plan_first "$f" 'à faire'
 }
 
+# step_left <dir> <n>: a step other than step n is left to do — closing step n reaches a step
+# boundary. A blocked step and a done one do not count: no context takes them next.
+step_left() {
+  N=$2 awk 'index($0, "### ") == 1 { n = $2; sub(/\.$/, "", n) }
+    $0 == "- statut : à faire" && n != ENVIRON["N"] { left = 1; exit }
+    END { exit !left }' "$1/$MEMORY/PLAN.md"
+}
+
 # Under the launcher one session does one step: at the step boundary, its step committed, the
 # session ends its turn and the launcher replaces it with a fresh one. The launcher gives its
 # sessions its run folder — an existing directory, private to that run — in PLUGIN_FORGE_ATELIER,
@@ -155,6 +163,11 @@ handoff_journal() {
 # checked the approval: `launcher` when the launcher opened that session, `clear` otherwise. The
 # first line says so, and the instructions give the role of such a session instead of the one of
 # a subagent; what is read on the disk is the same, and so is the bound.
+# What such a session does after its commit is read on the plan. Another step left to do: closing
+# this one reaches a boundary — under the launcher `step done` notes it and the Stop hook lays the
+# mark, so the session ends its turn; without the launcher the following steps go to subagents.
+# None left: nothing is noted and no mark is laid, so a session that ended its turn there would
+# sit idle before the report — the brief tells it to go on by itself, launcher or not.
 handoff_brief() {
   local d=$1 n=$2 from=${3:-} m=$1/$MEMORY f=$1/$MEMORY/PLAN.md state accord keys list total decisions key resumed=0 already=''
   state=$(state_text "$d")
@@ -214,7 +227,8 @@ handoff_brief() {
   say "- Green: the same run passes, then the whole suite — \`forge.sh run $d $n -- bash tests/run-all.sh\` — and the step's verification."
   if [[ -n $from ]]; then
     say "- This session is fresh: it does this one step itself, marks it done — \`forge.sh step $d done $n\` — and commits with the step's message, under the valid approval."
-    if [[ $from == launcher ]]; then say "- Then it ends its turn, right after the commit: the launcher closes this session and opens a fresh one for the next step."
+    if ! step_left "$d" "$n"; then say "- Then it goes on by itself: this step is the last one left to do. After the commit come the end conditions, the delivery and the report — $FORGE_ROOT/docs/PARCOURS.md, sections 4 and 5 — and it does not end its turn before them: no step is left to hand over, to the launcher or to a subagent."
+    elif [[ $from == launcher ]]; then say "- Then it ends its turn, right after the commit: the launcher closes this session and opens a fresh one for the next step."
     else say "- Then it is the main session again: each following step goes to a fresh subagent, one at a time, on the brief of \`forge.sh handoff $d\`."; fi
     return 0
   fi

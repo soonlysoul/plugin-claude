@@ -9,6 +9,8 @@
 # context is fresh: that session does the step itself, marks it done and commits it. Then, under
 # the launcher, it ends its turn — the launcher opens a fresh session for the next step; without
 # the launcher it is the main session again, and each following step goes to a fresh subagent.
+# That is while another step is left to do: after the last one no boundary follows, and the brief
+# tells the session, launcher or not, to go on by itself — end conditions, delivery, report.
 # The trace is one journal line per state — a step and its status — under « relève »: run again
 # in the same state, the command prints the same brief and writes nothing more.
 

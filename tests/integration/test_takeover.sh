@@ -8,6 +8,9 @@
 # - The brief addresses a session that does the step itself, marks it done and commits it; what
 #   comes next depends on where the session comes from: under the launcher (PLUGIN_FORGE_ATELIER)
 #   it ends its turn, without it the following steps go to subagents.
+# - That holds while another step is left to do. When the step taken is the last one left, no
+#   boundary follows it: the brief says, with the launcher and without it alike, that the session
+#   goes on by itself — the end conditions, the delivery, the report — and does not end its turn.
 # - One journal line per state, under « relève »: run again in the same state, the command says
 #   the same thing and writes nothing more. The brief is bounded like the one of forge.sh handoff.
 # Everything is built under a temporary directory: no real plugin is read.
@@ -73,6 +76,29 @@ first() { head -n 1 <<<"$1"; }
 last() { tail -n 1 <<<"$1"; }
 # instructions <text>: of a brief, the instructions, without their heading.
 instructions() { sed '1,/^Instructions for /d' <<<"$1"; }
+# The last instruction of a brief follows what the plan leaves once the step taken is done.
+# handed_on <call> <dir>: another step is left to do, a boundary follows — the line of a session
+# the launcher opened, which ends its turn, or the one of a session after a /clear, which gives
+# the following steps to subagents. Both word for word: they are older than the line below.
+handed_on() {
+  if [[ $1 == launched ]]; then printf '%s' "- Then it ends its turn, right after the commit: the launcher closes this session and opens a fresh one for the next step."
+  else printf '%s' "- Then it is the main session again: each following step goes to a fresh subagent, one at a time, on the brief of \`forge.sh handoff $2\`."; fi
+}
+# goes_on: no other step is left to do, no boundary follows — one line, the same with the launcher
+# and without it: the session goes on by itself to the report.
+goes_on="- Then it goes on by itself: this step is the last one left to do. After the commit come the end conditions, the delivery and the report — $root/docs/PARCOURS.md, sections 4 and 5 — and it does not end its turn before them: no step is left to hand over, to the launcher or to a subagent."
+# expect_handed_on <label> <call> <dir>: the brief in OUT ends on the line of a boundary.
+expect_handed_on() {
+  same "$1 : une autre étape reste à faire, la dernière ligne est celle d'une frontière" "$(last "$OUT")" "$(handed_on "$2" "$3")"
+  lacks "$1 : … la consigne ne dit pas que la session poursuit elle-même" "$OUT" "goes on by itself"
+}
+# expect_goes_on <label>: the brief in OUT ends on the line of the last step left to do, and says
+# nowhere to end the turn after the commit, nor to hand a following step over.
+expect_goes_on() {
+  same "$1 : aucune autre étape à faire, la session poursuit elle-même jusqu'au bilan" "$(last "$OUT")" "$goes_on"
+  lacks "$1 : … la consigne ne dit pas de finir le tour après le commit" "$OUT" "ends its turn, right after the commit"
+  lacks "$1 : … ni de confier une étape suivante à un sous-agent" "$OUT" "each following step goes to a fresh subagent"
+}
 # expect_brief <label> <n> <title>: exit 0 and the takeover brief of that step.
 expect_brief() {
   if [[ $RC == 0 && $OUT == "relève — consigne de l'étape $2"*$'\n'"étape $2 : $3"$'\n'"- but : "* ]]; then pass "$1"
@@ -306,6 +332,10 @@ takeover "$c"
 expect_brief "une étape bloquée est sautée : la consigne de l'étape 3" 3 "Hook garde-sql"
 has "la consigne dit le blocage" "$OUT" "blocages : étape 2 : gh introuvable"
 lacks "la consigne ne donne pas l'étape bloquée" "$OUT" "étape 2 : Skill review"
+# A blocked step is not a step left to do: step 3 is the last one, no boundary follows it.
+expect_goes_on "une étape faite, une bloquée, l'étape 3 à faire, sans lanceur"
+launched "$c"
+expect_goes_on "une étape faite, une bloquée, l'étape 3 à faire, sous le lanceur"
 forge step "$c" start 3 >/dev/null
 red "$c" 3
 green "$c" 3
@@ -330,6 +360,7 @@ takeover "$c"
 same "étape bloquée reprise : la consigne de reprise de l'étape 2" "$(first "$OUT")" \
   "relève — consigne de l'étape 2, déjà en cours, pour une session neuve, après /clear ou une reprise, lue sur le disque par forge.sh takeover"
 same "étape bloquée reprise : son état est journalisé" "$(traces "$c" "étape 2 en cours, reprise par une session neuve")" "1"
+expect_goes_on "étape bloquée reprise, les deux autres faites, sans lanceur"
 red "$c" 2
 green "$c" 2
 forge step "$c" done 2 >/dev/null
@@ -354,6 +385,7 @@ refused "nouveau plan, pas encore approuvé" "$c" "accord en attente"
 approve "$c"
 takeover "$c"
 expect_brief "nouveau plan approuvé : la consigne de sa première étape" 1 "Correctif"
+expect_goes_on "nouveau plan d'une seule étape, sans lanceur"
 same "nouveau plan : sa relève est journalisée, celle de l'ancien ne compte pas" "$(traces "$c" "étape 1 à faire, prise par une session neuve")" "2"
 takeover "$c"
 same "nouveau plan, relancée : rien de plus au journal" "$(traces "$c" "étape 1 à faire, prise par une session neuve")" "2"
@@ -376,6 +408,101 @@ same "sous le lanceur, étape en cours : le journal dit la reprise" \
   "$(traces "$l" "étape 1 en cours, reprise par une session neuve, ouverte par le lanceur : Charpente")" "1"
 [[ ! -e $base/atelier ]] && pass "la relève n'écrit rien dans le dossier du lanceur" || fail "la relève n'écrit rien dans le dossier du lanceur"
 
+echo "-- dernière étape à faire : la session poursuit jusqu'au bilan"
+# Once the last step left to do is done no boundary follows: forge.sh step done notes nothing for
+# the launcher, and the Stop hook lays no mark. A session told to end its turn there would sit
+# idle before the end conditions, the delivery and the report: its brief tells it to go on.
+d=$base/plugin-fin
+ready "$d" plugin-fin
+# Steps 1 and 2 leave a step to do after them: to do or in progress, the line of a boundary.
+for n in 1 2; do
+  for status in "à faire" "en cours"; do
+    [[ $status == "à faire" ]] || forge step "$d" start "$n" >/dev/null
+    for call in takeover launched; do
+      "$call" "$d"
+      expect_handed_on "étape $n $status sur trois, ${WHERE[$call]}" "$call" "$d"
+    done
+  done
+  red "$d" "$n"
+  green "$d" "$n"
+  forge step "$d" done "$n" >/dev/null
+done
+same "deux étapes prises puis reprises : quatre lignes « relève », une par état" "$(traces "$d")" "4"
+# Step 3 is the last one left to do.
+takeover "$d"
+expect_brief "dernière étape à faire : la consigne de l'étape 3" 3 "Hook garde-sql"
+expect_bounded "dernière étape à faire : consigne bornée"
+expect_goes_on "dernière étape à faire, sans lanceur"
+final=$OUT
+ending=$(last "$final")
+has "dernière étape à faire : la ligne dit que cette étape est la dernière à faire" "$ending" "this step is the last one left to do"
+has "dernière étape à faire : … que la session poursuit elle-même" "$ending" "- Then it goes on by itself"
+has "dernière étape à faire : … renvoie aux conditions de fin, à la livraison et au bilan" "$ending" "the end conditions, the delivery and the report"
+has "dernière étape à faire : … au parcours de plugin-forge, sections 4 et 5" "$ending" "$root/docs/PARCOURS.md, sections 4 and 5"
+has "dernière étape à faire : … et dit de ne pas finir le tour avant" "$ending" "it does not end its turn before them"
+role=$(instructions "$final")
+has "dernière étape à faire : la session fait l'étape elle-même, la marque faite et la commite" "$role" \
+  "- This session is fresh: it does this one step itself, marks it done — \`forge.sh step $d done 3\` — and commits with the step's message, under the valid approval"
+has "dernière étape à faire : d'abord un mot à Soon" "$(first "$role")" "- First, a word to Soon, in French, two lines at most"
+same "dernière étape à faire : dix lignes d'instructions, comme toute consigne" "$(lines "$role")" "10"
+lacks "dernière étape à faire : rien sur forge.sh handoff, aucune étape à confier" "$final" "forge.sh handoff"
+same "dernière étape à faire : sa relève est journalisée, comme celle de toute étape" \
+  "$(traces "$d" "étape 3 à faire, prise par une session neuve, après /clear ou une reprise : Hook garde-sql")" "1"
+launched "$d"
+expect_brief "dernière étape à faire, sous le lanceur : la consigne de l'étape 3" 3 "Hook garde-sql"
+expect_bounded "dernière étape à faire, sous le lanceur : consigne bornée"
+expect_goes_on "dernière étape à faire, sous le lanceur"
+same "dernière étape à faire, sous le lanceur : seule la première ligne change" "$(sed 1d <<<"$OUT")" "$(sed 1d <<<"$final")"
+same "dernière étape à faire, sous le lanceur : même état, rien de plus au journal" "$(traces "$d")" "5"
+# Run again in the same state: the same brief, nothing more on the disk.
+written=$(snapshot "$d")
+takeover "$d"
+same "dernière étape à faire, relancée : la même consigne, exactement" "$OUT" "$final"
+same "… sans rien journaliser de plus" "$(traces "$d")" "5"
+same "… sans rien écrire du tout" "$(snapshot "$d")" "$written"
+# forge.sh handoff gives that step to a subagent, which stops after it: its brief does not change.
+handed=$(forge handoff "$d" 2>&1)
+same "forge.sh handoff, à la dernière étape : sa dernière ligne reste celle d'un sous-agent" "$(last "$handed")" \
+  "- This context does this one step, then stops: the next step belongs to another fresh context — \`forge.sh handoff $d\`."
+lacks "forge.sh handoff, à la dernière étape : pas la ligne de la relève" "$handed" "goes on by itself"
+takeover "$d"
+same "la consigne de la dernière étape ne change pas avec la trace d'une bascule" "$OUT" "$final"
+# The last step, in progress: it is resumed, and the session still goes on by itself after it.
+forge step "$d" start 3 >/dev/null
+for call in takeover launched; do
+  "$call" "$d"
+  has "dernière étape en cours, ${WHERE[$call]} : la consigne est une reprise" "$(first "$OUT")" "relève — consigne de l'étape 3, déjà en cours, pour une session neuve"
+  has "dernière étape en cours, ${WHERE[$call]} : elle est reprise, pas rouverte" "$OUT" "- The step is already under way"
+  expect_bounded "dernière étape en cours, ${WHERE[$call]} : consigne bornée"
+  expect_goes_on "dernière étape en cours, ${WHERE[$call]}"
+done
+same "dernière étape en cours : son état est journalisé une fois" \
+  "$(traces "$d" "étape 3 en cours, reprise par une session neuve, après /clear ou une reprise : Hook garde-sql")" "1"
+same "dernière étape : six lignes « relève », une par état" "$(traces "$d")" "6"
+ok "dernière étape : mémoire en forme" forge memory-check "$d"
+# A step taken out of order: what counts is a step left to do, before it or after it — a blocked
+# one is not left to do, nothing takes it next.
+o=$base/plugin-ordre
+ready "$o" plugin-ordre
+forge step "$o" start 3 >/dev/null
+for call in takeover launched; do
+  "$call" "$o"
+  expect_brief "étape 3 en cours avant les deux autres, ${WHERE[$call]} : la consigne de l'étape 3" 3 "Hook garde-sql"
+  expect_handed_on "étape 3 en cours, étapes 1 et 2 à faire, ${WHERE[$call]}" "$call" "$o"
+done
+forge step "$o" block 1 "gh introuvable" >/dev/null
+for call in takeover launched; do
+  "$call" "$o"
+  expect_handed_on "étape 3 en cours, étape 1 bloquée, étape 2 à faire, ${WHERE[$call]}" "$call" "$o"
+done
+forge step "$o" block 2 "dépend de l'étape 1" >/dev/null
+for call in takeover launched; do
+  "$call" "$o"
+  expect_brief "étape 3 en cours, les deux autres bloquées, ${WHERE[$call]} : la consigne de l'étape 3" 3 "Hook garde-sql"
+  expect_goes_on "étape 3 en cours, étapes 1 et 2 bloquées, ${WHERE[$call]}"
+done
+same "étape prise hors de l'ordre : un seul état, une seule ligne « relève »" "$(traces "$o")" "1"
+
 echo "-- relève bornée"
 # Oversized fields, hypotheses, blockers, lines to ask and journal facts: two-byte characters,
 # after labels of even and odd lengths, so that a cut counted in bytes would fall inside one.
@@ -395,6 +522,15 @@ for n in {1..8}; do
   printf '2026-12-07 | 1 | commande %d | 1 | %s%s\n' "$n" "$shift" "$long$long"
 done >>"$g/docs/memoire/JOURNAL.md"
 approve "$g"
+# Step 1 is the last one left to do — steps 2 to 4 are blocked: the brief ends on its longest
+# last line, which names the folder of plugin-forge, and keeps the bound.
+for call in takeover launched; do
+  "$call" "$g"
+  expect_bounded "champs démesurés, dernière étape à faire, ${WHERE[$call]} : consigne bornée"
+  same "champs démesurés, dernière étape à faire, ${WHERE[$call]} : la dernière instruction reste entière" "$(last "$OUT")" "$goes_on"
+done
+# Another step is left to do after it: the brief of a boundary.
+forge plan-add "$g" "Étape 5" but fichiers tests/x.sh "bash tests/run-all.sh" "feat: étape 5" >/dev/null
 for call in takeover launched; do
   "$call" "$g"
   same "champs démesurés, ${WHERE[$call]} : la consigne est donnée, sortie 0" "$RC" "0"
@@ -426,6 +562,14 @@ for call in takeover launched; do
   "$call" "$g"
   has "champs démesurés, étape en cours, ${WHERE[$call]} : la consigne est une reprise" "$(first "$OUT")" "relève — consigne de l'étape 1, déjà en cours, pour une session neuve"
   expect_bounded "champs démesurés, étape en cours, ${WHERE[$call]} : consigne bornée"
+done
+# The step resumed is the last one left to do: the longest brief of all keeps the bound.
+forge step "$g" block 5 "blocage 5 $long" >/dev/null
+for call in takeover launched; do
+  "$call" "$g"
+  has "champs démesurés, dernière étape en cours, ${WHERE[$call]} : la consigne est une reprise" "$(first "$OUT")" "relève — consigne de l'étape 1, déjà en cours, pour une session neuve"
+  expect_bounded "champs démesurés, dernière étape en cours, ${WHERE[$call]} : consigne bornée"
+  same "champs démesurés, dernière étape en cours, ${WHERE[$call]} : la dernière instruction reste entière" "$(last "$OUT")" "$goes_on"
 done
 # No step left, oversized blockers: the one line is cut too.
 forge step "$g" block 1 "blocage 1 $long" >/dev/null

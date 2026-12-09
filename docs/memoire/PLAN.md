@@ -78,6 +78,15 @@
 - commit : docs: changement de session dans le README et le CHANGELOG
 - statut : à faire
 
+### 9. Relève à la dernière étape du plan
+
+- but : la consigne de forge.sh takeover ne dit de finir le tour après le commit (sous le lanceur) ou de confier les étapes suivantes à des sous-agents (sans lanceur) que s'il reste une autre étape à faire ; quand l'étape prise est la dernière, elle dit que la session poursuit elle-même : conditions de fin, livraison et bilan — sans quoi, sous le lanceur, la session finirait son tour sans qu'aucune marque soit posée et resterait au repos avant le bilan
+- fichiers : scripts/lib/handoff.sh, scripts/lib/takeover.sh, tests/integration/test_takeover.sh
+- test : tests/integration/test_takeover.sh, rouge d'abord : à la dernière étape à faire, sous le lanceur comme sans lui, la consigne ne dit ni de finir le tour ni de confier une étape suivante, et renvoie aux conditions de fin, à la livraison et au bilan ; avec une étape encore à faire après elle, les deux lignes actuelles restent
+- vérification : bash tests/integration/test_takeover.sh && bash tests/integration/test_handoff.sh && bash tests/integration/test_relay.sh && bash tests/run-all.sh
+- commit : fix(takeover): à la dernière étape la session poursuit jusqu'au bilan au lieu de finir son tour
+- statut : fait
+
 ## Hypothèses et risques
 
 - hypothèse : pas de nouvelle version dans cette PR : la publication de 0.2.0 reste à /plugin-forge:release, sur demande ; le CHANGELOG reçoit la nouveauté sous une entrée non publiée si le modèle l'admet, sinon sous l'entrée en cours
@@ -111,6 +120,8 @@
 - hypothèse : étape 6 : pose du lanceur — forge.sh atelier-install <dir> vient à la fin des gestes d'avant la première étape, sous accord valide seulement, une fois <dir> dépôt git sur sa branche (sans .git l'exclusion n'est pas écrite et check voit un fichier hors modèle) ; au bilan, quand l'inventaire dit « lanceur : à jour » ou « périmé », la session relance la commande sous accord valide pour redonner la ligne d'ouverture et la ligne d'alias, qui ne sont pas journalisées
 - hypothèse : étape 6 : tests — tests/static/test_parcours.sh gagne la règle C (phrases clés dans le parcours et les deux skills, copies faussées), un contrôle « contre le modèle » par proposition (un verbe de demande lié à /clear, un verbe de lancement lié à /clear ou /compact, sans négation), les options de takeover et d'atelier-install, et les lignes de l'outil que le parcours cite lues dans scripts/lib/handoff.sh et scripts/lib/atelier.sh ; le pied du point de reprise gagne une phrase, sa dernière ligne, la même pour toute source (263 octets de plus sur ce dépôt, 1 706 octets et 15 lignes en tout)
 - hypothèse : étape 6 : rectificatif de la note précédente — la phrase ajoutée au pied du point de reprise pèse 268 octets sur ce dépôt, saut de ligne compris (non 263) ; le point de reprise y fait 1 869 octets et 15 lignes au dernier relevé, sa taille suivant le dernier fait du journal, pour une borne de 4 000 octets et 60 lignes
+- hypothèse : étape 9 : « il reste une étape » se lit sur le plan — une autre étape au statut « à faire » que celle prise, avant ou après elle ; bloquées et faites ne comptent pas, ni une seconde étape « en cours » en même temps que celle prise (état que le parcours ne produit pas) ; la ligne de la dernière étape est la même sous le lanceur et sans lui, et dit « no step is left to hand over, to the launcher or to a subagent » plutôt que de nommer le lanceur seul ; l'état journalisé de la relève ne change pas (plan, étape, statut)
+- hypothèse : étape 9 : tests — dans tests/integration/test_takeover.sh le plugin aux champs démesurés gagne une étape 5 à faire, puis bloquée, pour que ses assertions d'avant gardent leur état (une autre étape à faire) : aucune assertion retirée ni changée, 144 lignes ajoutées ; la borne reste tenue avec la ligne nouvelle, la plus longue : 11 925 octets et 40 lignes mesurés au pire, dossiers du plugin et de plugin-forge de 179 octets chacun, étape en cours (11 773 avant)
 
 ## Gestes sortants
 
@@ -121,3 +132,4 @@
 ## Écarts après l'accord
 
 - 2026-12-09 : ligne d'accord pas encore inscrite quand l'étape 1 a fini (hook d'accord non chargé, « Oui » de Soon donné dans la session) : rien n'est commité ; l'état de chaque étape est gardé (git write-tree) pour un commit par étape dès que Soon aura inscrit la ligne
+- 2026-12-09 : étape 9 ajoutée après l'accord, faite avant l'essai réel (étape 7) : défaut relevé à l'étape 6 — la consigne de takeover dit toujours de finir le tour sous le lanceur, même à la dernière étape, où aucune marque n'est posée ; le cadrage ne change pas
