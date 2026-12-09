@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 4. Lanceur atelier
-- dernière vérification verte : 2026-12-09, étape 3
+- étape suivante : 5. Modèle et faits de plateforme du changement de session
+- dernière vérification verte : 2026-12-09, étape 4
 - mis à jour : 2026-12-09
 
 ## Blocages ouverts

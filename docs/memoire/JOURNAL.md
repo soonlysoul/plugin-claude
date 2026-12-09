@@ -168,3 +168,10 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 3 | bash tests/integration/test_handoff.sh | 0 | bascule à la frontière d'étape : 226 réussis, 0 échoués, 0 sautés
 2026-12-09 | 3 | bash tests/run-all.sh | 0 | suite verte : 38 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | 3 | bash tests/run-all.sh | 0 | suite verte : 38 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 4 donnée à un contexte neuf : Lanceur atelier
+2026-12-09 | 4 | bash tests/integration/test_atelier.sh | 1 | lanceur atelier : 0 réussis, 1 échoués, 0 sautés
+2026-12-09 | 4 | bash tests/integration/test_atelier.sh | 0 | lanceur atelier : 204 réussis, 0 échoués, 0 sautés
+2026-12-09 | 4 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 4 | bash tests/integration/test_atelier.sh | 0 | lanceur atelier : 204 réussis, 0 échoués, 0 sautés
+2026-12-09 | 4 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 4 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes

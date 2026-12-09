@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # The inventory: everything that can be read before the first question — the target folder, its
-# memory, the lessons, the tools on the machine, the names already taken. It reads, never writes,
-# and asks nothing: what it finds is not asked again.
+# memory, the lessons, the launcher of the machine, the tools on the machine, the names already
+# taken. It reads, never writes, and asks nothing: what it finds is not asked again.
 
 # market_dir: the local copy of the marketplace soon that Claude Code keeps.
 market_dir() { printf '%s' "${PLUGIN_FORGE_MARKETPLACE:-$HOME/.claude/plugins/marketplaces/$MARKET_NAME}"; }
@@ -26,7 +26,7 @@ installed_ids() {
 # joined: stdin lines on one line, « a, b, c ».
 joined() { tr '\n' ',' | sed 's/,$//; s/,/, /g'; }
 
-# @cmd inventory <dir> — avant toute question : le dossier visé, sa mémoire (reprise), la mémoire d'un autre format, les leçons, les outils, les noms pris dans la marketplace soon, les plugins installés ; lecture seule
+# @cmd inventory <dir> — avant toute question : le dossier visé, sa mémoire (reprise), la mémoire d'un autre format, les leçons, le lanceur du poste (absent, à jour ou périmé), les outils, les noms pris dans la marketplace soon, les plugins installés ; lecture seule
 cmd_inventory() {
   local target=${1:-} d name n tool present='' missing='' names ids
   [[ -n $target ]] || die "usage : inventory <dir>"
@@ -58,6 +58,8 @@ cmd_inventory() {
     fi
   fi
   say "leçons — $(lessons_count) — dans $(lessons_file) : forge.sh lessons show, à relire avant de proposer"
+  # The machine's launcher (scripts/lib/atelier.sh): absent, up to date, or left by another version.
+  atelier_line
   for tool in bash git jq gh claude; do
     if command -v "$tool" >/dev/null 2>&1; then present+="${present:+, }$tool"; else missing+="${missing:+, }$tool"; fi
   done

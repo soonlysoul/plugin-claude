@@ -22,6 +22,8 @@ has "aucune mémoire : rien à reprendre" "$inventory" "mémoire : aucune"
 has "leçons comptées, par sorte" "$inventory" "pièges : 1"
 has "noms pris dans la marketplace soon" "$inventory" "plugin-pris"
 has "plugins installés" "$inventory" "plugin-autre@soon"
+has "lanceur du poste : absent, et la commande qui le pose" "$inventory" "lanceur : absent — forge.sh atelier-install le pose"
+[[ ! -e $PLUGIN_FORGE_HOME/atelier ]] && pass "inventory ne pose pas le lanceur" || fail "inventory ne pose pas le lanceur"
 [[ ! -e $d ]] && pass "inventory n'écrit rien" || fail "inventory n'écrit rien"
 ok "name-check : nom libre et en forme" forge name-check plugin-essai
 ko "name-check : nom pris dans la marketplace" forge name-check plugin-pris

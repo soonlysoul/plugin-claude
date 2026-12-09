@@ -16,6 +16,10 @@ TMP_DIRS=()
 # boundary under the launcher.
 unset CLAUDE_PROJECT_DIR CLAUDE_PLUGIN_ROOT CLAUDE_PLUGIN_DATA PLUGIN_FORGE_ATELIER
 unset PLUGIN_FORGE_RELAY PLUGIN_FORGE_WAKE_DELAY CLAUDE_CODE_ENTRYPOINT CLAUDE_CODE_SESSION_ID
+# Nor on what the launcher reads when it is started (scripts/atelier.sh): whether that is from
+# inside Claude, its own settings, the paid keys it takes out of the environment of its sessions.
+unset CLAUDECODE PLUGIN_FORGE_ATELIER_MAX PLUGIN_FORGE_ATELIER_POLL PLUGIN_FORGE_ATELIER_GRACE
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
 
 pass() { PASS=$((PASS + 1)); printf '  ok     %s\n' "$1"; }
 fail() {
