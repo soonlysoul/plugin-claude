@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 7. Essai réel du changement de session
-- dernière vérification verte : 2026-12-09, étape 9
+- étape suivante : 8. Documentation et vérifications finales
+- dernière vérification verte : 2026-12-09, étape 7
 - mis à jour : 2026-12-09
 
 ## Blocages ouverts

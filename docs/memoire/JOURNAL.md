@@ -220,3 +220,6 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 9 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | 9 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 7 donnée à un contexte neuf : Essai réel du changement de session
+2026-12-09 | 7 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 7 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 7 | bash scripts/forge.sh facts check | 0 | base de faits bien formée : 140 faits, 91 sondes

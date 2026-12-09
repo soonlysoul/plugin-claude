@@ -67,7 +67,7 @@
 - test : aucun — essai réel, non rejouable sans session ; preuve : le compte rendu et la trace du plugin jetable (journal, git log) gardée avec lui
 - vérification : bash tests/run-all.sh && bash scripts/forge.sh facts check
 - commit : docs(essais): essai réel du changement de session
-- statut : en cours
+- statut : fait
 
 ### 8. Documentation et vérifications finales
 
@@ -135,3 +135,4 @@
 - 2026-12-09 : ligne d'accord pas encore inscrite quand l'étape 1 a fini (hook d'accord non chargé, « Oui » de Soon donné dans la session) : rien n'est commité ; l'état de chaque étape est gardé (git write-tree) pour un commit par étape dès que Soon aura inscrit la ligne
 - 2026-12-09 : étape 9 ajoutée après l'accord, faite avant l'essai réel (étape 7) : défaut relevé à l'étape 6 — la consigne de takeover dit toujours de finir le tour sous le lanceur, même à la dernière étape, où aucune marque n'est posée ; le cadrage ne change pas
 - 2026-12-09 : ligne d'accord inscrite par Soon le 2026-12-09T20:08:58Z, après les étapes 1 à 6 et 9 : leurs commits ont été faits ensuite, un par étape, à partir des arbres gardés par git write-tree, chacun dans l'état relu à la fin de son étape ; le premier commit de mémoire porte donc encore « en attente », et la ligne arrive avec le commit de mémoire qui suit
+- 2026-12-09 : étape 7 : l'outil d'essai (tests/real/trial.sh) a été écrit et essayé à blanc par un sous-agent, que la limite d'usage a coupé avant son rapport ; la session principale a relu l'outil, relancé la suite, conduit l'essai réel (8 sessions sur 8) et ajouté à l'outil la touche « down », que la question « dossier de confiance » demande

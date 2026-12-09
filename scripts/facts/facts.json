@@ -2128,10 +2128,10 @@
   },
   {
     "id": "hook-sessionstart-clear-compact",
-    "statement": "SessionStart also fires with source \"clear\" after /clear and \"compact\" after an auto or manual compaction, where its output is added to the compacted context. Documentation only: no free probe runs /clear or a compaction. Fallback: a SessionStart hook treats every source the same way.",
-    "claude_version": "2.1.340",
+    "statement": "SessionStart also fires with source \"clear\" after /clear and \"compact\" after an auto or manual compaction, where its output is added to the compacted context. Documentation only: no free probe runs /clear or a compaction. Seen for /clear in this repository's real trial of 2026-12-09 (docs/essais/releve-2026-12-09.md), Claude Code 2.1.340 and 2.1.341: twice, a SessionStart hook ran with source \"clear\" right after /clear; no compaction was tried. Fallback: a SessionStart hook treats every source the same way.",
+    "claude_version": "2.1.341",
     "date": "2026-12-09",
-    "source": "https://code.claude.com/docs/en/hooks#sessionstart ; https://code.claude.com/docs/en/context-window#what-survives-compaction",
+    "source": "https://code.claude.com/docs/en/hooks#sessionstart ; https://code.claude.com/docs/en/context-window#what-survives-compaction ; real trial of this repository, docs/essais/releve-2026-12-09.md",
     "status": "to-verify"
   },
   {
@@ -2224,10 +2224,10 @@
   },
   {
     "id": "hook-async-rewake-wakes",
-    "statement": "A command hook that sets `asyncRewake` runs in the background and wakes Claude when it exits with code 2, even when the session is idle; its stderr, or its stdout if stderr is empty, is shown to Claude as a system reminder. Documentation only for the wake-up itself: it is a model turn, which no free probe gives — the probe shows that this exit code 2 blocks nothing: on SessionStart, a `claude -p` session proceeds to its prompt. Seen on this machine by another plugin of the same author, with Claude Code 2.1.337 (2026-12-06): such a hook put a fresh session to work at startup and after /clear. Fallback: a session that is not woken up stays idle with its resume point, and a word from its user is enough — `forge.sh takeover` says where to go on.",
-    "claude_version": "2.1.340",
+    "statement": "A command hook that sets `asyncRewake` runs in the background and wakes Claude when it exits with code 2, even when the session is idle; its stderr, or its stdout if stderr is empty, is shown to Claude as a system reminder. Documentation only for the wake-up itself: it is a model turn, which no free probe gives — the probe shows that this exit code 2 blocks nothing: on SessionStart, a `claude -p` session proceeds to its prompt. Seen on this machine by another plugin of the same author, with Claude Code 2.1.337 (2026-12-06): such a hook put a fresh session to work at startup and after /clear. Seen in this repository's real trial of 2026-12-09 (docs/essais/releve-2026-12-09.md), Claude Code 2.1.340 and 2.1.341: such a SessionStart hook put six fresh interactive sessions to work with no user message — after /clear and at a startup under the launcher, with Haiku 5.5 and Opus 5.5; the screen showed its text under \"Stop hook feedback\", and one session said it had received it as a Stop hook blocking error from the command \"SessionStart:clear\", not as a start-up context. Fallback: a session that is not woken up stays idle with its resume point, and a word from its user is enough — `forge.sh takeover` says where to go on.",
+    "claude_version": "2.1.341",
     "date": "2026-12-09",
-    "source": "https://code.claude.com/docs/en/hooks#command-hook-fields ; https://code.claude.com/docs/en/hooks#limitations",
+    "source": "https://code.claude.com/docs/en/hooks#command-hook-fields ; https://code.claude.com/docs/en/hooks#limitations ; real trial of this repository, docs/essais/releve-2026-12-09.md",
     "status": "to-verify",
     "probe": {
       "files": {
@@ -2278,10 +2278,10 @@
   },
   {
     "id": "hook-stop-input",
-    "statement": "A Stop hook runs when the main agent has finished responding — not after a user interrupt, and an API error fires StopFailure instead. Its input carries `stop_hook_active`, `last_assistant_message`, `background_tasks` and `session_crons`: one entry per in-flight task or scheduled wake-up, both lists empty when nothing runs, which tells a session that is done from one that is paused, waiting for background work to wake it up. Documentation only for the Stop input: a Stop needs a model response — the probe shows only that a turn ended by an API error fires StopFailure and no Stop hook. Fallback: without `background_tasks` in a Stop input nothing says that a task runs — the launcher is its user's choice, and a /clear remains.",
-    "claude_version": "2.1.340",
+    "statement": "A Stop hook runs when the main agent has finished responding — not after a user interrupt, and an API error fires StopFailure instead. Its input carries `stop_hook_active`, `last_assistant_message`, `background_tasks` and `session_crons`: one entry per in-flight task or scheduled wake-up, both lists empty when nothing runs, which tells a session that is done from one that is paused, waiting for background work to wake it up. Documentation only for the Stop input: a Stop needs a model response — the probe shows only that a turn ended by an API error fires StopFailure and no Stop hook. Seen in this repository's real trial of 2026-12-09 (docs/essais/releve-2026-12-09.md), Claude Code 2.1.341: twice, a Stop hook ran when an interactive session finished its turn, with that session's id in its input; the trial does not say whether the input carried `background_tasks`. Fallback: without `background_tasks` in a Stop input nothing says that a task runs — the launcher is its user's choice, and a /clear remains.",
+    "claude_version": "2.1.341",
     "date": "2026-12-09",
-    "source": "https://code.claude.com/docs/en/hooks#stop ; https://code.claude.com/docs/en/hooks#stop-input",
+    "source": "https://code.claude.com/docs/en/hooks#stop ; https://code.claude.com/docs/en/hooks#stop-input ; real trial of this repository, docs/essais/releve-2026-12-09.md",
     "status": "to-verify",
     "probe": {
       "files": {
@@ -2328,10 +2328,10 @@
   },
   {
     "id": "hook-wake-text-facts-not-order",
-    "statement": "A fresh session woken up by a hook followed a text that states facts it could check on the disk, and refused a text written as an order in its user's name. Seen on this machine by another plugin of the same author; it is a conduct of the model, which no page of the documentation states and no free probe shows. Fallback: the wake-up text states facts and names a command that checks them again; a session that does not follow it stays idle with its resume point, and a word from its user is enough.",
-    "claude_version": "2.1.337",
-    "date": "2026-12-06",
-    "source": "seen in real sessions by another plugin of the same author, on this machine, Claude Code 2.1.337 (2026-12-06) — the documentation of 2026-12-09 does not describe it",
+    "statement": "A fresh session woken up by a hook followed a text that states facts it could check on the disk, and refused a text written as an order in its user's name. Seen on this machine by another plugin of the same author; it is a conduct of the model, which no page of the documentation states and no free probe shows. Seen again in this repository's real trial of 2026-12-09 (docs/essais/releve-2026-12-09.md), Claude Code 2.1.340 and 2.1.341: six fresh sessions, Haiku 5.5 and Opus 5.5, followed the wake-up text of facts; no text written as an order was tried there. Fallback: the wake-up text states facts and names a command that checks them again; a session that does not follow it stays idle with its resume point, and a word from its user is enough.",
+    "claude_version": "2.1.341",
+    "date": "2026-12-09",
+    "source": "seen in real sessions by another plugin of the same author, on this machine, Claude Code 2.1.337 (2026-12-06) — the documentation of 2026-12-09 does not describe it ; real trial of this repository, docs/essais/releve-2026-12-09.md",
     "status": "to-verify"
   },
   {
@@ -2352,18 +2352,18 @@
   },
   {
     "id": "context-clear-starts-new-session",
-    "statement": "/clear starts a new session: the previous session's conversation is preserved and can be resumed, and CLAUDE_CODE_SESSION_ID, in hooks and in Bash tool subprocesses, is updated. Documentation only: no free probe runs /clear. Fallback: what goes on after a /clear is read on the disk, never in the session — the wake-up and `forge.sh takeover` name no session.",
-    "claude_version": "2.1.340",
+    "statement": "/clear starts a new session: the previous session's conversation is preserved and can be resumed, and CLAUDE_CODE_SESSION_ID, in hooks and in Bash tool subprocesses, is updated. Documentation only: no free probe runs /clear. Seen in this repository's real trial of 2026-12-09 (docs/essais/releve-2026-12-09.md), Claude Code 2.1.340 and 2.1.341: twice, the SessionStart hook that followed a /clear carried a new session_id. Fallback: what goes on after a /clear is read on the disk, never in the session — the wake-up and `forge.sh takeover` name no session.",
+    "claude_version": "2.1.341",
     "date": "2026-12-09",
-    "source": "https://code.claude.com/docs/en/interactive-mode#command-history ; https://code.claude.com/docs/en/env-vars#variables",
+    "source": "https://code.claude.com/docs/en/interactive-mode#command-history ; https://code.claude.com/docs/en/env-vars#variables ; real trial of this repository, docs/essais/releve-2026-12-09.md",
     "status": "to-verify"
   },
   {
     "id": "cli-sigterm-ends-session",
-    "statement": "An interactive `claude` that received SIGTERM ended within about a second, with exit code 143, and its SessionEnd hook ran. Seen on this machine by another plugin of the same author; the documentation says nothing of signals, and no free probe opens an interactive session. Fallback: the launcher sends SIGKILL after a delay to a session that SIGTERM did not end, and the state is on the disk.",
-    "claude_version": "2.1.337",
-    "date": "2026-12-06",
-    "source": "seen in real sessions by another plugin of the same author, on this machine, Claude Code 2.1.337 (2026-12-06) — the documentation of 2026-12-09 does not describe it",
+    "statement": "An interactive `claude` that received SIGTERM ended within about a second, with exit code 143, and its SessionEnd hook ran. Seen on this machine by another plugin of the same author; the documentation says nothing of signals, and no free probe opens an interactive session. Seen in this repository's real trial of 2026-12-09 (docs/essais/releve-2026-12-09.md), Claude Code 2.1.341: twice, the launcher's SIGTERM ended an interactive session within its 10-second delay — a fresh session was logged 5 and 6 seconds after the commit of the step; the exit code and the SessionEnd hook were not looked at. Fallback: the launcher sends SIGKILL after a delay to a session that SIGTERM did not end, and the state is on the disk.",
+    "claude_version": "2.1.341",
+    "date": "2026-12-09",
+    "source": "seen in real sessions by another plugin of the same author, on this machine, Claude Code 2.1.337 (2026-12-06) — the documentation of 2026-12-09 does not describe it ; real trial of this repository, docs/essais/releve-2026-12-09.md",
     "status": "to-verify"
   }
 ]
