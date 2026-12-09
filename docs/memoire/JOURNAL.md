@@ -223,3 +223,16 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 7 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | 7 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | 7 | bash scripts/forge.sh facts check | 0 | base de faits bien formée : 140 faits, 91 sondes
+2026-12-09 | bascule | forge.sh handoff | - | consigne de l'étape 8 donnée à un contexte neuf : Documentation et vérifications finales
+2026-12-09 | 8 | bash tests/integration/test_self.sh | 1 | plugin-forge suit son propre modèle : 194 réussis, 86 échoués, 0 sautés
+2026-12-09 | 8 | bash tests/integration/test_self.sh | 1 | plugin-forge suit son propre modèle : 195 réussis, 88 échoués, 0 sautés
+2026-12-09 | 8 | bash tests/integration/test_self.sh | 0 | plugin-forge suit son propre modèle : 283 réussis, 0 échoués, 0 sautés
+2026-12-09 | 8 | bash tests/run-all.sh | 1 | suite rouge : 36 réussies, 3 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-09 | 8 | uptime, pendant bash tests/run-all.sh | 0 | charge 12,5 sur 8 cœurs : la suite de tests d'un autre dépôt tournait sur le poste, lancée par une autre session — les 9 échecs de la suite sont tous des médianes de latence de hooks (10 à 15 ms mesur
+2026-12-09 | 8 | claude plugin validate . --strict | 0 | ✔ Validation passed
+2026-12-09 | 8 | bash scripts/forge.sh check . | 0 | aucun écart au modèle
+2026-12-09 | 8 | bash scripts/forge.sh triggers . | 1 | ok release : skill manuel, aucune phrase ne le déclenche
+2026-12-09 | 8 | env PLUGIN_FORGE_SKILL_DIRS= bash scripts/forge.sh triggers . | 0 | ok release : skill manuel, aucune phrase ne le déclenche
+2026-12-09 | 8 | bash scripts/forge.sh cost . | 0 | reaudit : 100 en permanence, 860 à l'appel
+2026-12-09 | 8 | bash scripts/forge.sh memory-check . | 0 | mémoire en forme
+2026-12-09 | 8 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
