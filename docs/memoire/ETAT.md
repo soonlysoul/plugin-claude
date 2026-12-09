@@ -1,8 +1,8 @@
 # État — plugin-forge
 
 - mode : modifier
-- phase : terminé
-- étape suivante : aucune
+- phase : travail
+- étape suivante : 1. Ligne d'installation dans le bloc d'installation
 - dernière vérification verte : 2026-12-08, étape 8
 - mis à jour : 2026-12-09
 

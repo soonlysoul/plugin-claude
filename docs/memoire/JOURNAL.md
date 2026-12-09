@@ -127,3 +127,4 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | livraison | gh repo rename plugin-forge | 0 | dépôt renommé : soonlysoul/plugin-claude → soonlysoul/plugin-forge
 2026-12-09 | livraison | claude plugin tag . --push | 0 | étiquette plugin-forge--v0.1.0 posée et poussée
 2026-12-09 | livraison | gh pr merge 10 -R soonlysoul/claude-plugins | 0 | plugin-forge 0.1.0 entré au catalogue soon (PR #10), remplace plugin-plugin
+2026-12-09 | plan | forge.sh plan-new | - | nouveau plan en mode modifier ; l'ancien, 8 étape(s), est gardé dans docs/memoire/plans/PLAN-2026-12-09.md

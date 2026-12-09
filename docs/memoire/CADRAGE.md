@@ -12,6 +12,7 @@ Tiré du prompt de mission de Soon du 2026-12-07, qui tient lieu de cadrage init
 - besoin bascule : un travail long passe seul à un contexte neuf, sans rien perdre et sans rien redemander ; la reprise manuelle (ouvrir une session, relancer le skill) ne suffit plus — [dit] 2026-12-07
 - besoin mémoire à l'usage : quand le besoin d'un plugin l'exige, l'interview propose un état que le plugin tient pour ses utilisateurs ; le modèle dit où il vit, comment il est borné et comment il est testé — [dit] 2026-12-07
 - besoin marketplace : un skill qui gère la marketplace soon dans son ensemble : état du catalogue lu sur GitHub, ajout d'un plugin (même non géré par plugin-forge), mise à jour des entrées et des descriptions, retrait ou renommage d'un plugin, le catalogue lui-même (README, description) — [dit] 2026-12-08
+- correctif market-add : la ligne d'installation d'un plugin ajouté va dans le bloc d'installation du README du catalogue, pas après la dernière ligne « claude plugin install » du fichier (défaut vu au tri du 2026-12-09) ; correction dans une PR sur soonlysoul/plugin-forge — [dit] 2026-12-09
 
 ## Utilisateurs
 
