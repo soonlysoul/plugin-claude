@@ -2,7 +2,7 @@
 
 ## Accord
 
-- en attente
+- accord : « Oui » — 2026-12-09T20:08:58Z — cadrage 2d9ebcb282cda13be760b1e02bea5e87be0bfac5
 
 ## Étapes
 
@@ -67,7 +67,7 @@
 - test : aucun — essai réel, non rejouable sans session ; preuve : le compte rendu et la trace du plugin jetable (journal, git log) gardée avec lui
 - vérification : bash tests/run-all.sh && bash scripts/forge.sh facts check
 - commit : docs(essais): essai réel du changement de session
-- statut : à faire
+- statut : en cours
 
 ### 8. Documentation et vérifications finales
 
@@ -122,6 +122,7 @@
 - hypothèse : étape 6 : rectificatif de la note précédente — la phrase ajoutée au pied du point de reprise pèse 268 octets sur ce dépôt, saut de ligne compris (non 263) ; le point de reprise y fait 1 869 octets et 15 lignes au dernier relevé, sa taille suivant le dernier fait du journal, pour une borne de 4 000 octets et 60 lignes
 - hypothèse : étape 9 : « il reste une étape » se lit sur le plan — une autre étape au statut « à faire » que celle prise, avant ou après elle ; bloquées et faites ne comptent pas, ni une seconde étape « en cours » en même temps que celle prise (état que le parcours ne produit pas) ; la ligne de la dernière étape est la même sous le lanceur et sans lui, et dit « no step is left to hand over, to the launcher or to a subagent » plutôt que de nommer le lanceur seul ; l'état journalisé de la relève ne change pas (plan, étape, statut)
 - hypothèse : étape 9 : tests — dans tests/integration/test_takeover.sh le plugin aux champs démesurés gagne une étape 5 à faire, puis bloquée, pour que ses assertions d'avant gardent leur état (une autre étape à faire) : aucune assertion retirée ni changée, 144 lignes ajoutées ; la borne reste tenue avec la ligne nouvelle, la plus longue : 11 925 octets et 40 lignes mesurés au pire, dossiers du plugin et de plugin-forge de 179 octets chacun, étape en cours (11 773 avant)
+- hypothèse : étape 7 : outil d'essai — tests/real/trial.sh n'ouvre une session réelle que si le cadrage porte la ligne « essai réel du changement de session : « Oui » » et que forge.sh accord trouve valide l'accord du plan de plugin-forge ; sans eux « open » et « clear » refusent (sortie 2) hors essai à blanc — le plafond de 8 est une constante de l'outil
 
 ## Gestes sortants
 
@@ -133,3 +134,4 @@
 
 - 2026-12-09 : ligne d'accord pas encore inscrite quand l'étape 1 a fini (hook d'accord non chargé, « Oui » de Soon donné dans la session) : rien n'est commité ; l'état de chaque étape est gardé (git write-tree) pour un commit par étape dès que Soon aura inscrit la ligne
 - 2026-12-09 : étape 9 ajoutée après l'accord, faite avant l'essai réel (étape 7) : défaut relevé à l'étape 6 — la consigne de takeover dit toujours de finir le tour sous le lanceur, même à la dernière étape, où aucune marque n'est posée ; le cadrage ne change pas
+- 2026-12-09 : ligne d'accord inscrite par Soon le 2026-12-09T20:08:58Z, après les étapes 1 à 6 et 9 : leurs commits ont été faits ensuite, un par étape, à partir des arbres gardés par git write-tree, chacun dans l'état relu à la fin de son étape ; le premier commit de mémoire porte donc encore « en attente », et la ligne arrive avec le commit de mémoire qui suit
